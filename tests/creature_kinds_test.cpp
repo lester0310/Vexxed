@@ -356,7 +356,7 @@ static void TestGuard() {
   strike(2);
   CHECK(play.all.Get(one).health == 2 && play.all.Get(one).Mode() == Mode::Stunned);
   strike(3);
-  CHECK(play.all.Get(one).health == 2); // for 2 s nothing hurts it again
+  CHECK(play.all.Get(one).health == 1); // `hstime` 2 gives no safety: CCreature::Setup sets that time to 0 for every creature
   play.Run(0.5f);
   CHECK(play.all.Get(one).Mode() == Mode::Evade);
 }
@@ -1025,6 +1025,20 @@ static void TestFirstSumo() {
       return std::count_if(play.events.begin(), play.events.end(), [&](const auto& event) { return event.name == name; });
     }
   };
+
+  { // CSumo1::ExitSummonPlayerMode: the wait for the next pull begins when he takes Vexx. So he does not pull again right after Vexx broke free.
+    CreatureSettings slow = settings;
+    slow.summonEvery = 8;
+    slow.summonVaries = 0;
+    Fight fight(slow);
+    fight.Hear("RoundStarted");
+    CHECK(fight.Until(Mode::SummonPrey, 20) && fight.Sumo().NextPullIn() < 0);
+    CHECK(fight.Until(Mode::PickUp, 6) && fight.Sumo().NextPullIn() > 7.9f);
+    CHECK(fight.Until(Mode::Punch, 2));
+    fight.play.prey.breaksFree = true;
+    fight.play.Run(1.0f / 60);
+    CHECK(fight.Sumo().Mode() == Mode::Taunt && fight.Sumo().NextPullIn() > 5);
+  }
 
   for (const bool breaksFree : {false, true}) {
     Fight fight(settings);

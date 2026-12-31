@@ -61,15 +61,16 @@ void Vexx::AdvanceSlideExit() {
     if (m_slideAirTime > kAirFallTime)
       Change(Action::Fall);
   } else {
-    Change(Length(velocity) > kRunSpeed ? Action::Move : Action::Idle);
+    // Mode 89, SKID_LEFT_FACING: he skids low until he has stopped, and has no control. It shares SkidAdvance with the crouched skid,
+    // which stands in for it here; only its animation is another one.
+    Change(Length(velocity) > kRunSpeed ? Action::CrouchedSkid : Action::Idle);
   }
 }
 
-// CBasicPhysics::CorrectSpeed: nothing moves faster than 100 m/s.
+// CBasicPhysics::CorrectSpeed with the limit that CPlayerObject::Setup gives him. The 100 m/s of other things is only the default.
 void Vexx::ClampSpeed() {
-  constexpr float kMaxSpeed = 100;
-  if (const float speed = Length(velocity); speed > kMaxSpeed)
-    velocity = velocity * (kMaxSpeed / speed);
+  if (const float speed = Length(velocity); speed > maxSpeed)
+    velocity = velocity * (maxSpeed / speed);
 }
 
 // ShouldBeginGliding and GlideSetup

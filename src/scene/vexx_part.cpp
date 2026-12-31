@@ -380,10 +380,23 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     placed.places.push_back(play.Place());
 }
 
+void TellVexxDamage(Scene& scene, std::uint32_t kinds) {
+  const auto taken = scene.vexx ? scene.vexx->play.TakeDamaged() : std::nullopt;
+  if (!taken || !scene.vexxEffects || !scene.reactions)
+    return;
+  vexxed::LinkTrigger trigger;
+  trigger.kind = vexxed::CauseKind::Damaged;
+  trigger.kinds = kinds;
+  trigger.number = static_cast<int>(taken->kind); // the same numbers as in the original
+  trigger.health = std::max(taken->health, 0.0f);
+  scene.reactions->Tell(scene.vexxEffects->object, trigger);
+}
+
 // After MoveVexx: what it means for the saved values and the level if he has died, or has taken a heart
 void UpdateLife(Scene& scene) {
   auto& play = scene.vexx->play;
   auto& links = scene.reactions->Links();
+  TellVexxDamage(scene, 0); // what no creature did: a fall, fire, water, a press
   play.SetLastLife(scene.hasGameOver && links.Saved(kGameValues, kLives) == 1);
   const bool hasDied = play.TakeDeath(), isDead = hasDied || play.Get().IsDying();
   // CPlayerObject::HandleDeath, at the start of his death. His links take his power, and set back what is neither saved nor lasting: the shards

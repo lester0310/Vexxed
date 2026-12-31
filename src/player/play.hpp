@@ -65,6 +65,9 @@ public:
   void Protect(bool isProtected) { m_vexx.Protect(isProtected); }
   void ChangePower(std::string_view mode);
   bool TakeLostGlide() { return m_vexx.TakeLostGlide(); }
+  std::optional<Vexx::Taken> TakeDamaged() { return m_vexx.TakeDamaged(); }
+  void SetTarget(bool isTarget) { m_vexx.SetTarget(isTarget); }
+  void SetMaxSpeed(float speed) { m_vexx.maxSpeed = speed; }
   void LetTwitch(bool on) { m_vexx.LetTwitch(on); }
   void SetWorld(int world) { m_vexx.SetWorld(world); }
   bool Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance);

@@ -371,8 +371,7 @@ void Vexx::LeapAlongWall(const VexxSettings& settings, const SolidWorld& world, 
   }
   ControlInAir(settings);
   velocity[1] -= kGravity * settings.gravity * kStep;
-  if (velocity[1] <= -1)
-    m_fallTime += kStep;
+  CountFall();
   // The original only waits for the button, and he falls past the wall if it is held too long.
   const bool isPastTop = m_leap[1] > 0 && velocity[1] <= 0;
   if (!controls.jumpHeld || isPastTop) {

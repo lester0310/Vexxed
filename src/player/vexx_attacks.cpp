@@ -86,6 +86,7 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
   case Action::WallPeekRight:
   case Action::Idle:
   case Action::Move:
+  case Action::Skid: // mode 224, SKID_TO_STOP
     StartSlash(settings, m_isBurning ? Action::ThrowFire : Action::Slash1);
     return true;
   case Action::Crouch:
@@ -216,6 +217,8 @@ bool Vexx::Ignite() {
 
 void Vexx::StartInAir(Action next, float upSpeed) {
   Change(next);
+  if (next == Action::FlareKick || next == Action::ThrowFireInAir) // FlareKickSetup: velocity = (0, speed, 0)
+    velocity = {};
   velocity[1] = upSpeed;
   onGround = false;
   m_isStuck = false;
@@ -362,8 +365,18 @@ void Vexx::AttackInAir(const VexxSettings& settings) {
     velocity[1] -= gravity;
     break;
   }
-  if (velocity[1] <= -1)
+  CountFall();
+}
+
+// CPlayerObject::Update: the time of a fall only counts while he falls faster than 1 m/s and may steer. Any other moment in the air starts
+// it anew: the top of a jump, the pause of the ground blast, a push upwards, a launch that takes the steering away.
+void Vexx::CountFall(bool counts) {
+  if (!counts)
+    return;
+  if (velocity[1] <= -1 && m_airControl > 0)
     m_fallTime += kStep;
+  else
+    m_fallTime = 0;
 }
 
 } // namespace vexxed

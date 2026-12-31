@@ -227,10 +227,10 @@ static void TestSwimming() {
   glide.vexx.power = Power::Glide;
   glide.vexx.ChangePower("lose_powerup");
   CHECK(glide.vexx.TakeLostGlide() && !glide.vexx.TakeLostGlide());
-  // CBasicPhysics::CorrectSpeed clamps velocity to 100 m/s.
+  // CBasicPhysics::CorrectSpeed clamps velocity to the 40 m/s of CGameSettings.
   glide.vexx.velocity = {200, 0, 0};
   glide.Run(Vexx::kStep);
-  CHECK(vector_math::Length(glide.vexx.velocity) <= 100.01f);
+  CHECK(vector_math::Length(glide.vexx.velocity) <= 40.01f);
   // PutHeartInGate enters GateBlast and finishes after its clip length.
   Try gate(Floor());
   gate.Run(0.2f);

@@ -128,6 +128,8 @@ bool Creature::AdvanceFirstSumo(Context& context) {
       pulled.push = Direction(Flat(prey.position - position), {}) * (m_settings->pulls * sumo.pulledFor * kRate);
       context.events.push_back(pulled);
       if (FlatDistance(prey.position, position) < kReach) {
+        // CSumo1::ExitSummonPlayerMode starts the wait for the next pull on every way out, also when Vexx then breaks free.
+        sumo.summonIn = m_settings->summonEvery + Draw(context.random, -m_settings->summonVaries, m_settings->summonVaries);
         Enter(CreatureMode::PickUp, context);
       } else if (sumo.pulledFor > m_settings->pullsFor) {
         sumo.summonIn = m_settings->summonEvery + Draw(context.random, -m_settings->summonVaries, m_settings->summonVaries);

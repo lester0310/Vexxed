@@ -64,7 +64,8 @@ the original does exactly the same.
 **Slashes aim.** After each attack he remembers the nearest stunned creature within 5 and 60 degrees (`fMaxTargetRadius`, `fRange`). If the next slash comes within
 1.5 s, it turns him to it and not to the stick.
 
-A creature that was just hurt loses no more health for some time (`hstime`), but blows still push and stun it.
+A creature has no time of safety after a hit: each blow of a combo takes health. `hstime` is in the files of many creatures, but `CCreature::Setup` sets the
+time to 0 for every one of them, so only Vexx has it.
 
 ## The fire of the claws (240, 210, 211)
 

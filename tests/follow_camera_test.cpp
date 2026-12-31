@@ -1,6 +1,8 @@
 // What links and enemies let the camera behind Vexx do. How it goes around walls is in movement_test, and under water in water_test.
 #include "video/follow_camera.hpp"
 
+#include "game/camera_spring.hpp"
+
 #include <cmath>
 #include <cstdio>
 
@@ -195,7 +197,8 @@ static void TestSlopes() {
     return std::array<float, 2>{behind.eye[1] - him[1], behind.lookAt[1] - him[1]};
   };
   const auto level = run(0, 0), up = run(0.5f, 0), down = run(-0.5f, 0);
-  CHECK(IsNear(up[0], level[0], 0.6f) && IsNear(up[1], 0.75f, 0.3f));
+  // Uphill the eye trails him by its spring: 3 m/s up * 8.94 / 40 = 0.67 lower than on level ground.
+  CHECK(up[0] < level[0] && IsNear(up[0], level[0] - 0.67f, 0.15f) && IsNear(up[1], 0.75f, 0.3f));
   CHECK(down[0] > level[0] + 0.5f && down[0] < 6 && IsNear(down[1], 0.75f, 0.3f)); // higher, to see what is below
   CHECK(run(0.5f, 0.3f)[0] < up[0] - 0.3f); // not while the player turns it
 }
@@ -267,6 +270,8 @@ static void TestPortalApproachAndBack() {
 }
 
 int main() {
+  // CGameSettings, taken in CBlendedCamera::Setup: a little less than critically damped (12.65), so the eye swings slightly past its place.
+  CHECK(kCameraStiffness == 40.0f && kCameraDamping == 8.94f && kCameraDamping < 2 * std::sqrt(kCameraStiffness));
   TestScreenCoordsAndReleaseAll();
   TestPortalApproachAndBack();
   TestSlopes();

@@ -85,6 +85,11 @@ that their own links let them fade.
 The link `Set` with `on=8192` protects him from harm, and `off=8192` ends it. The links of this power use it because the water of the
 igloo is so cold that it kills (`ad_dk` 3). Scenes and doors in other levels use it too. What presses or crushes him, quicksand and falls
 still hurt, and end it (`HandleDamage`).
+His own links in `jinx.atr` use it as well: each slash and the uppercut protect him for a part of the animation. `VexxEffectHost::Happen` passes
+their `Set` on to the level's links for that.
+
+`on=262144` (0x40000) makes him a target of creatures, and `off` ends that: for the first 5 s of each level, during hint texts and the scenes of
+hearts, nobody comes for him, an attack that has begun ends, and no touch hurts (`CCreature::IgnoreThisTarget`, in the port `Prey::isTarget`).
 
 The game hardly uses this power. One place is in `igloo_inside_bak.atr`, whose platform (`Powerup_Platform_Water.atr`) is not on
 the disc, so there is no countdown either. The other is in `world6.atr`, for a value of `World6.hst` (36) that no `Hist` link of a level sets.

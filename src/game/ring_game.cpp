@@ -381,6 +381,7 @@ void RingGame::Step(const VexxSettings& settings, const Level& level, const Vexx
     if (ComesBack(shadow, IsOut(shadow.body.position))) {
       const float yaw = shadow.body.yaw;
       shadow.body = Vexx();
+      shadow.body.maxSpeed = Vexx::kMaxSpeedInSmallGame;
       shadow.body.position = shadow.home + Vector{0, kReturnsAbove, 0};
       shadow.body.yaw = yaw;
       shadow.outFor = -1;

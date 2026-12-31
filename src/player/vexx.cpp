@@ -28,7 +28,8 @@ bool IsSlippery(const Hit& hit) { return (hit.kinds & CollisionMesh::Face::kSlip
 
 Vector Vexx::Forward() const { return ForwardOf(yaw); }
 float Vexx::HorizontalSpeed() const { return std::hypot(velocity[0], velocity[2]); }
-bool Vexx::StandsOnSlide() const { return m_isSlippery && m_ground[1] < std::cos(5 * kRadians); }
+// SlidesOnSurface: how steep it is does not matter. On level ice he slides too.
+bool Vexx::StandsOnSlide() const { return m_isSlippery; }
 
 bool Vexx::IsJumping() const {
   return action == Action::Jump || action == Action::DoubleJump || action == Action::LongJump || action == Action::HighJump ||
@@ -38,8 +39,12 @@ bool Vexx::IsJumping() const {
 void Vexx::Change(Action next) {
   if (IsGettingPower()) // GetStonePowerupExit and the others: also if something disturbs him
     power = action == Action::GetGlide ? Power::Glide : action == Action::GetStone ? Power::Stone : Power::Swim;
-  m_ranOffEdge = (next == Action::Fall || next == Action::CarryFall) && !IsJumping() && action != Action::WallGrab && !IsHanging() && action != Action::PullUp &&
-                 (!IsAttackingInAir() || action == Action::ThrowFireInAir) && !IsOnWall() && !IsOnBar() && !IsOnPole();
+  // AttemptAirJump: for a moment after a fall begins he can still jump, unless it began with a jump, a hold on a wall or an attack in
+  // the air. So he can after he lets go of a ledge, a wall he climbs, bars or a pole. The press that let him go does not count.
+  m_ranOffEdge = (next == Action::Fall || next == Action::CarryFall) && !IsJumping() && action != Action::WallGrab &&
+                 (!IsAttackingInAir() || action == Action::ThrowFireInAir);
+  if (m_ranOffEdge && (IsHanging() || action == Action::PullUp || IsOnWall() || IsOnBar() || IsOnPole()))
+    m_sinceJumpPressed = 1000;
   if ((IsOnWall() && action != Action::ClimbLeapStart && action != Action::ClimbCatch) || action == Action::BarHangLeft || action == Action::BarHangRight)
     m_climbDelay = 0.5f; // ClimbExit, ClimbDownExit and MonkeyBarIdleExit
   m_afterLongJump = (next == Action::Fall && action == Action::LongJump) ||
@@ -68,6 +73,8 @@ void Vexx::Change(Action next) {
   else if (before == Action::Slide)
     m_fromSlide = true;
   m_landedSoftly = false;
+  if (next == Action::Move && before != Action::Move)
+    m_gaitSpeed = m_wantedSpeed;
   m_balance.reset();
   m_twitch.reset();
   m_untilTwitch = -1;
@@ -413,6 +420,8 @@ void Vexx::PressCrouch(const VexxSettings& settings) {
   constexpr float kMoving = 1;
   if (action == Action::Idle || IsSneaking()) {
     Change(Action::Crouch);
+  } else if (action == Action::Move && m_gaitSpeed < settings.walkSpeed) {
+    Change(Action::Crouch); // modes 2 and 3, SNEAK and WALK: he crouches where he is. Only from a jog or a run he skids
   } else if (action == Action::Move || action == Action::Skid) {
     Change(Action::CrouchedSkid);
   } else if (!IsStone() && (action == Action::Jump || action == Action::DoubleJump) && m_actionTime <= settings.lateCrouchTime) {
@@ -429,7 +438,7 @@ Vexx::Action Vexx::CrouchedJump() const {
 }
 
 bool Vexx::TryToJump(const VexxSettings& settings) {
-  if (m_sinceJumpPressed > settings.earlyJumpTime || action == Action::Lift || action == Action::Throw || action == Action::Push)
+  if (m_sinceJumpPressed > settings.earlyJumpTime || action == Action::Lift || action == Action::Throw)
     return false;
   if (m_carries) {
     StartJump(settings, Action::CarryJump);
@@ -478,7 +487,13 @@ void Vexx::StartJump(const VexxSettings& settings, Action jump) {
 
 // CalculateAirborneMovement
 void Vexx::ControlInAir(const VexxSettings& settings) {
-  m_lockedFor = std::max(m_lockedFor - kStep, 0.0f);
+  // UpdateAirControlLockout: a lock of -1 does not run out. After any other one, a tenth of what is missing comes back in each step.
+  constexpr float kUntilHeLands = -1, kComesBack = 0.1f, kNear = 0.001f;
+  if (m_lockedFor != kUntilHeLands) {
+    m_lockedFor = std::max(m_lockedFor - kStep, 0.0f);
+    if (m_lockedFor <= 0)
+      m_airControl = 1 - m_airControl < kNear ? 1 : m_airControl + (1 - m_airControl) * kComesBack;
+  }
   if (m_lockedFor > 0)
     return;
   // On the way back to a wall that moves, he counts from its speed.
@@ -499,7 +514,8 @@ void Vexx::ControlInAir(const VexxSettings& settings) {
   const bool isLong = action == Action::LongJump;
   constexpr float kFast = 20;
   const float slide = m_fromSlide ? 0.2f + 0.3f * (1 - std::min(HorizontalSpeed(), kFast) / kFast) : 1;
-  const float ahead = isLong ? 0 : slide, aside = isLong ? 0.7f : m_afterLongJump ? 0.25f : (IsStone() ? settings.stoneSideControl : 1) * slide;
+  const float ahead = isLong ? 0 : m_airControl * slide;
+  const float aside = isLong ? 0.7f : m_afterLongJump ? 0.25f : (IsStone() ? settings.stoneSideControl : m_airControl) * slide;
   const Vector right = {std::cos(yaw), 0, -std::sin(yaw)};
   const Vector push = change * (step / length);
   Vector next = now + Forward() * (Dot(push, Forward()) * ahead) + right * (Dot(push, right) * aside);
@@ -791,7 +807,15 @@ Vector Vexx::CameraTarget() const {
 
 // LandFromFallMode
 void Vexx::Land(const VexxSettings& settings) {
-  m_lockedFor = 0;
+  LockAirControl(0);
+  // HandleFootSphereCollision, case 32: who fell off a slide slides on, without a landing. The slide ends by its own rule.
+  if (action == Action::Fall && m_fromSlide && !StandsOnSlide()) {
+    m_fallTime = 0;
+    Change(Action::Slide);
+    m_noCarving = m_slideOffTime = m_slideOffLimit = m_slideAirTime = 0;
+    m_slidesBackwards = false;
+    return;
+  }
   const float fallTime = m_fallTime;
   const bool dives = action == Action::Dive;
   m_fallTime = 0;
@@ -800,21 +824,27 @@ void Vexx::Land(const VexxSettings& settings) {
   if (IsDying())
     return;
   if (StandsOnSlide())
-    return StartSlide();
-  if (m_carries) {
-    velocity[1] = 0;
-    return Change(m_wantedSpeed > 0 ? Action::CarryWalk : Action::CarryIdle);
+    return StartSlide(settings);
+  // With the stick pushed he has the wanted speed at once, also if he was slower in the air. The original takes the direction in
+  // which he last walked; the port takes the one he looks in.
+  if (m_isPushed) {
+    const Vector ahead = Forward();
+    velocity = velocity + ahead * (m_wantedSpeed - Dot(velocity, ahead));
   }
   if (dives) {
     velocity = {};
     return Change(Action::DiveLand);
   }
+  // A hard landing comes before everything else, so what he carries falls out of his hands.
   if (fallTime >= settings.hardLandingTime) {
     velocity = {};
+    DropWhenBusy();
     return Change(fallTime >= settings.splatLandingTime ? Action::LandSplat : Action::LandHard);
   }
-  if (m_wantedSpeed > 0)
-    velocity = Forward() * std::min(HorizontalSpeed(), m_wantedSpeed);
+  if (m_carries) {
+    velocity[1] = 0;
+    return Change(m_wantedSpeed > 0 ? Action::CarryWalk : Action::CarryIdle);
+  }
   if (m_crouchHeld) {
     velocity[1] = 0;
     return Change(Action::CrouchedSkid);
@@ -827,16 +857,24 @@ void Vexx::Land(const VexxSettings& settings) {
 }
 
 // SlideDownSlope: he begins with a push, and backwards if he looks up.
-void Vexx::StartSlide() {
+void Vexx::StartSlide(const VexxSettings& settings) {
   constexpr float kSteepest = 60, kLeast = 10;
   const float slope = std::acos(std::clamp(m_ground[1], -1.0f, 1.0f)) / kRadians;
   const Vector down = Direction({m_ground[0], 0, m_ground[2]}, Forward());
   const float push = (slope - kLeast) / kSteepest * 5 + 1;
-  if (Length(velocity) < push)
-    velocity = down * push;
+  constexpr float kAlmostLevel = 5; // degrees
+  if (slope > kAlmostLevel) {
+    if (Length(velocity) < push)
+      velocity = down * push;
+  } else if (const float speed = HorizontalSpeed(); speed < settings.slideLeastSpeed) {
+    // Nothing pulls him there: he goes on where he went, or where he looks, and not slower than this.
+    constexpr float kMoves = 0.01f;
+    const Vector way = speed > kMoves ? Vector{velocity[0] / speed, 0, velocity[2] / speed} : Forward();
+    velocity = {way[0] * settings.slideLeastSpeed, velocity[1], way[2] * settings.slideLeastSpeed};
+  }
   Change(Action::Slide);
   m_noCarving = m_slideOffTime = m_slideOffLimit = m_slideAirTime = 0;
-  m_slidesBackwards = Dot(Forward(), down) < 0;
+  m_slidesBackwards = slope > kAlmostLevel && Dot(Forward(), down) < 0;
 }
 
 // IdleAdvance and SkidToStopAdvance: he lifts a knee, turns on one foot, and puts the other one down.
@@ -951,7 +989,9 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   m_sinceAttackPressed = controls.attack ? 0 : m_sinceAttackPressed + kStep;
   m_targetAge += kStep;
   m_attackPause = controls.attack ? 0 : m_attackPause + kStep;
-  if (onGround || IsHanging() || IsOnWall() || IsOnBar() || IsOnPole() || action == Action::WallGrab)
+  // The original gives them back on the ground, at a ledge, a climbing wall, a pole and in water. Not at the wall that he only holds for
+  // a wall jump (GrabWall): one kick for each time in the air.
+  if (onGround || IsHanging() || IsOnWall() || IsOnBar() || IsOnPole())
     m_mayKick = m_mayBlast = true;
   if (action == Action::Fly) {
     const Vector before = position;
@@ -984,8 +1024,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       MoveInAir(world, Way());
     } else {
       MoveInAir(world, Way());
-      if (velocity[1] <= -1 && !IsDying() && !IsDangling())
-        m_fallTime += kStep;
+      CountFall(!IsDying() && !IsDangling());
       if (onGround) {
         HurtByFall(settings, std::exchange(m_fallTime, 0.0f));
         velocity[1] = 0;
@@ -1063,8 +1102,14 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     break;
   }
   case Action::Move:
-    if (std::fabs(yawChange) > kTurnAround || (m_wantedSpeed == 0 && HorizontalSpeed() > kFastSpeed)) {
-      Change(HorizontalSpeed() > kFastSpeed ? Action::Skid : Action::Idle);
+    // JogAdvance and RunAdvance: only to one side, the left, and not from a walk. To the right, and slower, he turns in an arc.
+    // From a jog he always skids, from a run only if he is fast.
+    if (yawChange > kTurnAround && m_gaitSpeed >= settings.walkSpeed) {
+      Change(m_gaitSpeed < settings.jogSpeed || HorizontalSpeed() > kFastSpeed ? Action::Skid : Action::Idle);
+      break;
+    }
+    if (m_wantedSpeed == 0 && HorizontalSpeed() > kFastSpeed) {
+      Change(Action::Skid);
       break;
     }
     TurnTo(turnStep);
@@ -1074,6 +1119,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       break;
     }
     Accelerate(settings, groundDirection(), m_wantedSpeed);
+    m_gaitSpeed = m_wantedSpeed; // DetermineCurrentWalkMode
     if (m_wantedSpeed == 0)
       Change(Action::Idle);
     break;
@@ -1147,8 +1193,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     else
       ControlInAir(settings);
     velocity[1] -= Weight(settings, world);
-    if (velocity[1] <= -1)
-      m_fallTime += kStep;
+    CountFall();
     // JumpAdvance: at the top of a jump he also reaches for what is ahead and above.
     if (action == Action::ThrowInAir && m_actionTime >= ClipTime(settings, Clip::ThrowInAir))
       Change(Action::Fall);
@@ -1329,7 +1374,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     else if (action == Action::Slide)
       AdvanceSlideExit();
     else if (StandsOnSlide() && !runsUp)
-      StartSlide();
+      StartSlide(settings);
   }
 
   if (m_pushTime > 0 && !IsHanging() && !IsOnWall() && !IsOnBar() && !IsOnPole() && action != Action::PullUp) {

@@ -1,5 +1,7 @@
 #include "camera_shots.hpp"
 
+#include "game/camera_spring.hpp"
+
 #include "files/tree_archive.hpp"
 
 #include <algorithm>
@@ -216,9 +218,8 @@ void CameraShots::Circle(Attractor& one, float seconds, const LevelLinks& links,
 
 // DoNextPosition: like something heavy on a spring, sliding along walls when collision is active.
 void CameraShots::StepEye(const Vector& wanted, const SolidWorld* world, bool collides) {
-  constexpr float kStiffness = 20, kRadius = 0.15f;
-  const float damping = std::sqrt(kStiffness) * 1.1f;
-  m_speed = m_speed + ((wanted - m_eye) * kStiffness - m_speed * damping) * kStep;
+  constexpr float kRadius = 0.15f;
+  m_speed = m_speed + ((wanted - m_eye) * kCameraStiffness - m_speed * kCameraDamping) * kStep;
   const Vector move = m_speed * kStep;
   if (collides && world)
     m_eye = SlideCamera(*world, m_eye, move, kRadius);

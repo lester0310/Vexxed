@@ -125,6 +125,17 @@ public:
   // What a link lets him do: "get_stone_powerup" and the like, "lose_powerup", and "idle" or "fall" to end the first ones
   void ChangePower(std::string_view mode);
   bool TakeLostGlide() { return std::exchange(m_lostGlide, false); } // LoseCurrentPowerup: end slow time when wings go
+  // CActor::HandleDamage -> HandleCause(20): each time he loses health, his own links hear "Damaged" (his cry, the red flash, the rumble).
+  struct Taken {
+    HarmKind kind = HarmKind::Usual;
+    float health = 0; // after it
+  };
+  std::optional<Taken> TakeDamaged() { return std::exchange(m_taken, std::nullopt); }
+  // Public setting 0x40000 of the original: while a link has taken it away, creatures neither notice nor attack him.
+  static constexpr float kMaxSpeed = 40, kMaxSpeedInSmallGame = 12; // CPlayerObject::Setup: the second in levels with flag 16
+  float maxSpeed = kMaxSpeed;
+  void SetTarget(bool isTarget) { m_isTarget = isTarget; }
+  bool IsTarget() const { return m_isTarget; }
   // The small movements while he stands: links and scenes switch them off, and some belong to a world (the value 52 of game.hst).
   void LetTwitch(bool on);
   void SetWorld(int world) { m_world = world; }
@@ -151,6 +162,8 @@ public:
   bool Threw() const { return m_threw; } // when he let it go for the last time
   void LoseBurden();                     // it is gone
   bool CanUse() const { return onGround && (action == Action::Idle || action == Action::Move || action == Action::Crouch); }
+  // For the buttons on a touchscreen: what Jump, Attack and Crouch would do now. The power is not his to know.
+  TouchHints ButtonHints(const VexxSettings& settings) const;
   void Guard(bool isGuarded) { m_isGuarded = isGuarded; }
   void DropFromLedge() { if (IsHanging()) LetGo(0, 0); }
   void Kill(const VexxSettings& settings); // a link says that he has no health any more
@@ -162,8 +175,6 @@ public:
   // Where the stunned creatures are: his next slash goes to one of them
   void SetTargets(std::vector<Vector> places) { m_targets = std::move(places); }
   void HasStruck(const Vector& enemy) { m_struck = enemy; } // with a slash, and it still lives
-  // For the buttons on a touchscreen: what Jump, Attack and Crouch would do now. The power is not his to know.
-  TouchHints ButtonHints(const VexxSettings& settings) const;
   bool Ignite();                                         // his claws; false: he cannot now
   void SetBurning(bool isBurning) { m_isBurning = isBurning; } // then he throws fire instead of slashing
   int Stabs() const { return action == Action::Stab ? m_stabs : 0; }
@@ -184,7 +195,12 @@ public:
   // His blow has hit something that does not give way: he goes back a little, away from `from`, or from where he looks.
   void BounceBack(const std::optional<Vector>& from);
   void Push(const Vector& speed); // for a moment, and only if nothing is in the way
-  void LockAirControl(float seconds) { m_lockedFor = seconds; } // until he lands, or for so long
+  // CPlayerObject::LockoutAirControl: so many seconds; -1 until he lands; 0 ends it. After the time he gets the control back little by little.
+  void LockAirControl(float seconds) {
+    m_lockedFor = seconds;
+    m_airControl = seconds == 0 ? 1.0f : 0.0f;
+  }
+  float AirControl() const { return m_airControl; } // from 0, none, to 1
   bool IsFallingDown() const { return !onGround && velocity[1] < 0 && (IsJumping() || IsFalling() || action == Action::FlareKick || action == Action::Dive || action == Action::CancelJump); }
 
   // What the camera follows: his middle. While he pulls himself up a ledge, his middle is inside the edge of the wall at first,
@@ -264,7 +280,7 @@ private:
   Action CrouchedJump() const;
   void Land(const VexxSettings& settings);
   void Slide(const VexxSettings& settings);
-  void StartSlide();
+  void StartSlide(const VexxSettings& settings);
   void TurnFeet();
   bool JumpOutOfBlow(const VexxSettings& settings);
   void FollowPush(const VexxSettings& settings, const SolidWorld& world);
@@ -367,6 +383,7 @@ private:
   void LosePower();
   void AdvanceSlideExit();
   void ClampSpeed();
+  void CountFall(bool counts = true);
   void Twitch(const VexxSettings& settings);
   void Fly(const VexxSettings& settings, const VexxControls& controls, float cameraYaw);
   bool StartGliding(const VexxSettings& settings, const SolidWorld& world); // if he has wings, and is high enough
@@ -445,6 +462,8 @@ private:
   float m_noCarving = 0;        // seconds, after he slid backwards
   float m_slideOffTime = 0, m_slideOffLimit = 0, m_slideAirTime = 0;
   bool m_lostGlide = false;
+  std::optional<Taken> m_taken;
+  bool m_isTarget = true;
   bool m_isFrozenDeath = false;
   Vector m_sneakWall{};         // the direction away from the wall behind him
   bool m_turnsWhileLooking = false;
@@ -520,7 +539,10 @@ private:
   float m_sincePush = 1000; // seconds
   Vector m_drift{}; // how far a region moves him in this step, without changing his speed
   Vector m_shove{}; // the way that he has not gone yet, see Shove
-  float m_lockedFor = 0; // seconds in which he cannot steer in the air
+  float m_lockedFor = 0; // seconds in which he cannot steer in the air; -1: until he lands
+  float m_airControl = 1; // how much of his steering in the air he has
+  // The speed that the stick asked for when he last walked: below 1.5 the original calls it SNEAK, below 3 WALK, below 4.5 JOG, else RUN.
+  float m_gaitSpeed = 0;
   bool m_isBounce = false;      // his jump began on the head of a creature
   std::array<float, 25> m_speeds{};
   std::size_t m_nextSpeed = 0;

@@ -296,7 +296,6 @@ std::optional<CreatureSettings> CreatureSettings::Read(const TextPart& actor, co
   } else if (out.species == Species::Podling) {
     out.circlesFor = 1.0f / 3;
   }
-  out.safeTime = numbers.Get("hstime");
   out.swingChance = numbers.Get("csp") / 100;
   out.axeWait = numbers.Get("gxwt");
   out.turnsWithin = numbers.Get("cfb2yaw");

@@ -69,11 +69,13 @@ void MiniGame::AdvanceRound() {
 }
 
 bool MiniGame::ComesBack(Player& player, bool isOut) {
-  constexpr float kReturnsAfter = 3;
-  if (!ShowsPoints() || (player.outFor < 0 && !isOut))
+  // After the round, nobody stays below: CStateEndRound::Setup brings back whoever has fallen out, and CMiniGameReferee::Update whoever
+  // falls later, after 1 s. Otherwise Vexx could never reach the heart that his last round has won.
+  constexpr float kReturnsAfter = 3, kReturnsAfterRound = 1;
+  if (!m_isPlaying || (player.outFor < 0 && !isOut))
     return false;
   player.outFor = std::max(player.outFor, 0.0f) + Vexx::kStep;
-  return player.outFor >= kReturnsAfter;
+  return player.outFor >= (IsOver() ? kReturnsAfterRound : kReturnsAfter);
 }
 
 void MiniGame::SeparatePlayers(const SolidWorld& solids, const Vector& vexxPosition, const std::vector<Shadow*>& shadows) {

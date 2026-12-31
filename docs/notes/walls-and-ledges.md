@@ -377,3 +377,36 @@ When he pulls himself up, his middle jumps to 0.7 below his hands, which is insi
 port must see its target, and so it came as close as 0.2 at 71 of 1,184 ledges in three levels. Now it follows a point that goes up in front of the wall
 and then over the edge (`Vexx::CameraTarget`), and stays where it is as long as it sees where he hung or where he will stand. Then 6 are left, where a
 real wall is between them at the end.
+
+## Walking, sliding, landing and air control
+
+Rules that the port had differently until the audit of 2026-12-30 (`plans/audit-2026-12-30.md`, section 2). `tests/movement_test.cpp`
+(`TestMovementRules`) checks each.
+
+- **Walking modes.** The original has SNEAK, WALK, JOG and RUN, by the speed the stick asks for: below 1.5, 3 and 4.5 m/s
+  (`DetermineCurrentWalkMode`). All have the top speed of a run. The port has one action, `Move`, and remembers that speed from the last
+  step (`m_gaitSpeed`), because the buttons are read before the mode changes.
+- **Crouch button.** From a sneak or a walk he crouches where he is. Only from a jog or a run he starts the crouched skid, from which
+  he can jump far (`AttemptToHandleCrouchButtonPress`).
+- **Jump while pushing** something is allowed (`AttemptToHandleJumpButtonPress`, mode 6).
+- **Turning around.** Only from a jog or a run, and only if the turn is more than 135 degrees *to the left*, he skids to a stop first
+  (`JogAdvance`, `RunAdvance`: the test has no absolute value). To the right he turns in an arc. From a jog he always skids, from a run
+  only above 3 m/s; slower he stands at once.
+- **Slippery ground** makes him slide however flat it is (`SlidesOnSurface`). Up to 5 degrees nothing pulls him: he goes on where he
+  went, not slower than `fMinSpeed`.
+- **End of a slide.** A moment after the slippery ground ends: above 2 m/s he skids low without control (mode 89, `SKID_LEFT_FACING`),
+  else he stands. The port uses the crouched skid for mode 89, which shares its rules (`SkidAdvance`) but not its animation.
+- **Falling off a slide** (mode 32): he lands in the slide again, with no hard landing and no harm from the fall.
+- **Landing** (`LandFromFallMode`). With the stick pushed he has the wanted speed at once. The original sets it along the direction
+  in which he last walked; the port along the one he looks in. A hard landing comes before the check for something he carries, so it
+  falls out of his hands.
+- **Late jump.** For 0.1 s after a fall begins he can still jump, unless the fall began with a jump, a hold on a wall or an attack in
+  the air (`AttemptAirJump`). So he can after he lets go of a ledge, a wall he climbs, bars or a pole.
+- **Loss of air control** (`LockoutAirControl`, the event `jacl`): for so many seconds, or with -1 until he lands. After the time a
+  tenth of what is missing comes back in each step (`UpdateAirControlLockout`); the setting `fAirControlFadeInTime` is not read. The
+  time of a fall does not count while he has no control at all.
+
+Still different: in the original any touch ends the loss of air control, in the port only a landing. And in a jump the original takes
+a ledge on the way up, when his body touches the wall below it (`HandleWallCollision`, `GrabCliff`); the port finds a ledge only with
+the ball around his hands, which meets the edge from above, so he takes it at the top of the jump or on the way down.
+

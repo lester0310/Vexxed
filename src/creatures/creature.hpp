@@ -27,6 +27,7 @@ struct Prey {
   float yaw = 0;
   bool canBeHurt = true; // false for some time after he was hurt
   bool isThere = true;   // false while he dies
+  bool isTarget = true;  // false while a link has taken his setting 0x40000: they leave him alone
   bool isInvincible = false; // a cheat: their touch neither hurts nor throws him. They do not know it
   bool passes = false;       // a cheat: he flies through them
   bool isInWater = false;
@@ -226,6 +227,7 @@ public:
   float ModeTime() const { return m_modeTime; }
   bool CanPair() const; // a Blast Bug with another one
   bool HasInHands() const { return m_sumo.hasPrey; } // the first Sumo, Vexx
+  float NextPullIn() const { return m_sumo.summonIn; } // seconds; below 0 he pulls Vexx, or calls rocks, as soon as he can
   bool HasPunched() const { return m_sumo.hasPrey && m_sumo.hasPunched; } // since then, he can free himself
   bool ShowsPunch() const { return HasPunched() && m_sumo.sincePunch > 0.04f; } // false for a moment, so that the animation begins again
   bool StopsPrey() const { return m_sumo.stopsFor > 0; } // Vexx can do nothing
@@ -565,7 +567,6 @@ private:
   float m_excitement = 0;      // from 0 to 1, since it saw Vexx
   float m_ignoring = 0;        // seconds
   float m_touchPause = 0;
-  float m_safeFor = 0;
   float m_lift = 0;   // how fast it still rises away from the ground, while it flies
   Vector m_carried{}; // by links of the level
   float m_squashedFor = 0;

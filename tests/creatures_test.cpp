@@ -180,6 +180,25 @@ static void TestHits() {
   CHECK(play.Count(Kind::Died) == 1 && play.Count(Kind::Gone) == 1 && body.IsGone());
 }
 
+// A Flymbee begins its attack, and then Vexx is in its way. `change` happens between the two. How often it hurts him
+template <typename Change>
+static std::ptrdiff_t Sting(Change change) {
+  const auto settings = CreatureSettings::Read(Actor("Creature: Flymbee", {Value("smtype", 384), Value("ctpd", 1), Value("ctst", 1), Value("ctap", 1), Value("capt", 30), Value("cpt", 10), Value("led", 40), Value("pad", 10), Value("cit", 0.1), Value("catt", 30),
+      Value("cflt", 0.5), Value("fspeed", 4), Value("tspeed", 360), Value("capd", 3), Value("vva", 360)}, {ModeOf("idle", false), ModeOf("approach", true), ModeOf("attack", false)}), nullptr, 1);
+  CHECK(settings.has_value());
+  Play play(Floor(60));
+  play.all.Add(*settings, {0, 2, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -8};
+  const Creature& one = play.all.Get(0);
+  for (int i = 0; i < 2400 && one.Mode() != CreatureMode::Attack; ++i)
+    play.Run(1.0f / 60);
+  CHECK(one.Mode() == CreatureMode::Attack && play.Count(Kind::Hurt) == 0);
+  change(play);
+  play.prey.position = one.position + Vector{0.5f, -0.2f, 0};
+  play.Run(0.1f);
+  return play.Count(Kind::Hurt);
+}
+
 static void TestTouch() {
   Play play(Floor(60));
   const std::size_t one = play.all.Add(Podling(), {0, 0.5f, 0}, 0);
@@ -191,18 +210,18 @@ static void TestTouch() {
   play.Run(1.0f / 60);
   CHECK(play.Count(Kind::Pushed) == 1 && play.Count(Kind::Hurt) == 0);
 
-  // A Flymbee hurts, but not somebody who was just hurt.
+  // A Flymbee that only flies about pushes him and does not hurt: CCreature::BounceAndDamagePlayerOnCollision is true in its attack alone.
   auto settings = CreatureSettings::Read(Actor("Creature: Flymbee", {Value("smtype", 384), Value("ctpd", 1), Value("ctst", 1), Value("cit", 1)}, {ModeOf("idle", false)}), nullptr, 1);
   CHECK(settings && settings->flies);
   Play other(Floor(60));
   other.all.Add(*settings, {0, 0.7f, 0}, 0);
   other.prey.position = {0.6f, Vexx::kSole, 0};
-  other.prey.canBeHurt = false;
-  other.Run(0.1f);
-  CHECK(other.Count(Kind::Hurt) == 0);
-  other.prey.canBeHurt = true;
-  other.Run(0.1f);
-  CHECK(other.Count(Kind::Hurt) == 1);
+  other.Run(0.5f);
+  CHECK(other.Count(Kind::Hurt) == 0 && other.all.Get(0).Mode() == CreatureMode::Idle);
+
+  // In its attack it hurts, but not somebody who was just hurt.
+  CHECK(Sting([](Play& play) { play.prey.canBeHurt = false; }) == 0);
+  CHECK(Sting([](Play&) {}) == 1);
 }
 
 // A Flymbee never attacks somebody who looks at it before it has gone around him. From behind it often attacks at once.
@@ -395,19 +414,28 @@ static void TestFlyAround() {
 
 // The cheats, as creatures feel them
 static void TestCheats() {
-  const auto settings = CreatureSettings::Read(Actor("Creature: Flymbee", {Value("smtype", 384), Value("ctpd", 1), Value("ctst", 1), Value("cit", 1)}, {ModeOf("idle", false)}), nullptr, 1);
-  const auto hurts = [&](auto change) {
-    Play play(Floor(60));
-    play.all.Add(*settings, {0, 0.7f, 0}, 0);
-    play.prey.position = {0.6f, Vexx::kSole, 0};
-    change(play);
-    play.Run(0.1f);
-    return play.Count(Kind::Hurt);
-  };
+  const auto hurts = [](auto change) { return Sting(change); };
   CHECK(hurts([](Play&) {}) == 1);
   CHECK(hurts([](Play& play) { play.prey.isInvincible = true; }) == 0);
   CHECK(hurts([](Play& play) { play.prey.passes = true; }) == 0);
   CHECK(hurts([](Play& play) { play.all.SetBrainDead(true); }) == 1); // its touch still hurts
+  // While Vexx is no target (the setting 0x40000, off for 5 s at the start of a level and in scenes), no touch hurts him,
+  // an attack that has begun ends, and nobody comes for him. CCreature::CanTarget
+  CHECK(hurts([](Play& play) { play.prey.isTarget = false; }) == 0);
+  for (const bool isTarget : {true, false}) {
+    Play calm(Floor(60));
+    const std::size_t one = calm.all.Add(Podling(), {0, 0.5f, 0}, 0);
+    calm.prey.position = {0, Vexx::kSole, -3};
+    calm.prey.isTarget = isTarget;
+    calm.Run(3);
+    CHECK(calm.Had(Mode::Alert) == isTarget && calm.Had(Mode::Approach) == isTarget && calm.Had(Mode::Attack) == isTarget && (isTarget || calm.Count(Kind::Hurt) == 0));
+    if (!isTarget) { // and when he is one again, it comes
+      calm.prey.isTarget = true;
+      calm.Run(3);
+      CHECK(calm.Had(Mode::Approach) || calm.Had(Mode::Attack));
+    }
+    (void)one;
+  }
 
   // Without a brain it falls and is hit, but does not walk or see him.
   Play play(Floor(60));

@@ -33,6 +33,7 @@
 #include <memory>
 #include <optional>
 #include <random>
+#include <set>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -124,13 +125,17 @@ void HandleCamera(Scene& scene, std::size_t object, const vexxed::LinkEvent& eve
 
 // Settings that a link gives him, as in CActor::PublicSettingType
 void SetVexx(Scene& scene, const vexxed::LinkParameters& parameters) {
-  constexpr std::uint32_t kProtected = 8192;
+  using Bits = vexxed::LevelLinks::VexxBits; // a new one belongs there too, or MissingForVexx reports it as missing
+  constexpr std::uint32_t kProtected = Bits::kProtected;
   const bool on = (parameters.Bits("on") & kProtected) != 0;
   if (scene.vexx && (on || (parameters.Bits("off") & kProtected) != 0))
     scene.vexx->play.Protect(on);
-  constexpr std::uint32_t kNeverUpdates = 16384;
+  constexpr std::uint32_t kNeverUpdates = Bits::kNeverUpdates;
   if (const bool stops = (parameters.Bits("on") & kNeverUpdates) != 0; scene.vexx && (stops || (parameters.Bits("off") & kNeverUpdates) != 0))
     scene.vexx->play.Freeze(stops);
+  constexpr std::uint32_t kIsTarget = Bits::kIsTarget; // CCreature::IgnoreThisTarget, AdvanceAttackMode and CGhost read it
+  if (const bool is = (parameters.Bits("on") & kIsTarget) != 0; scene.vexx && (is || (parameters.Bits("off") & kIsTarget) != 0))
+    scene.vexx->play.SetTarget(is);
 }
 
 // The event "MorphExpr": plays an expression cue on Vexx or another character's face (e.g. CinemaDarby).
@@ -367,6 +372,8 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         if (!scene.vexx)
           return;
         vexxed::Play& play = scene.vexx->play;
+        if (static std::set<std::string> told; !vexxed::KnowsLinkMode(mode) && told.insert(mode).second)
+          std::fprintf(stderr, "WARNING: a link wants something of Vexx that the port does not do. Change mode: %s\n", mode.c_str());
         play.ChangePower(mode);
         play.Pose(mode);
         play.Sit(mode);

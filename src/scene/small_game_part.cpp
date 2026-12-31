@@ -89,6 +89,7 @@ void SmallGamePart::Load(GameFiles& files, std::map<std::string, Film>& cache, S
     return;
   }
   m_game = std::move(game);
+  scene.vexx->play.SetMaxSpeed(Vexx::kMaxSpeedInSmallGame);
   scene.reactions->Links().SetSaved(kSavedGame, kPlaysSmallGame, 1);
   m_game->animators.resize(m_game->Rules().CountShadows());
   m_game->postures.resize(m_game->animators.size());

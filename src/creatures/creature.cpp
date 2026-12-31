@@ -294,6 +294,8 @@ void Creature::AdvanceApproach(Context& context) {
 void Creature::AdvanceAttack(Context& context) {
   const CreatureSettings& s = *m_settings;
   const Prey* const prey = context.prey;
+  if (prey && !prey->isTarget) // CCreature::AdvanceAttackMode: a link has made him nobody's target
+    return EnterFirst({CreatureMode::Idle, CreatureMode::Patrol}, context);
   if (s.species == Species::Puggle) { // it runs to him, and then as fast as it can
     if (Ignores(prey))
       return Enter(CreatureMode::Return, context);
@@ -868,7 +870,7 @@ void Creature::Touch(Context& context) {
   }
   const Vector away = Direction(Flat(prey->position - position), Forward());
   // The touch of a Podling or a Hulk does nothing. The Puggle must run at him.
-  if (HurtsByTouch(*prey) && m_settings->touchDamage > 0 && prey->canBeHurt && m_touchPause <= 0 && !IsStunned()) {
+  if (HurtsByTouch(*prey) && prey->isTarget && m_settings->touchDamage > 0 && prey->canBeHurt && m_touchPause <= 0 && !IsStunned()) {
     m_touchPause = std::max(m_settings->touchPause, 0.1f);
     Event hurt{Event::Kind::Hurt};
     hurt.amount = m_settings->touchDamage;
@@ -942,7 +944,6 @@ void Creature::Rest(const SolidWorld& world, const Prey* prey, Random& random, s
   if (IsMummy())
     return NoticeDeath(events);
   m_touchPause = Toward0(m_touchPause, kStep);
-  m_safeFor = Toward0(m_safeFor, kStep);
   m_squashedFor = Toward0(m_squashedFor, kStep);
   AdvanceClip();
   m_carried = {};
@@ -958,7 +959,6 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
   m_modeTime += kStep;
   m_ignoring = Toward0(m_ignoring, kStep);
   m_touchPause = Toward0(m_touchPause, kStep);
-  m_safeFor = Toward0(m_safeFor, kStep);
   m_squashedFor = Toward0(m_squashedFor, kStep);
   m_excitement = Toward0(m_excitement, kStep / m_settings->excitedFor);
   if (Sees(prey) && !IsStunned())
@@ -1055,8 +1055,8 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   }
   const auto kind = static_cast<std::size_t>(blow.kind);
   const bool isGuarding = IsGuarding() || HasShell(blow.kind, prey);
-  // For some time after a blow the next ones only push it.
-  const float damage = isGuarding || m_safeFor > 0 ? 0 : blow.damage * m_settings->damage[kind];
+  // Every blow counts: CCreature::Setup sets the time of safety after a hit (`hstime`) to 0, whatever the file of the creature says.
+  const float damage = isGuarding ? 0 : blow.damage * m_settings->damage[kind];
   using enum AttackKind;
   if (m_servant.isWeak && (blow.kind == Slash1 || blow.kind == Slash2 || blow.kind == Slash3 || blow.kind == Uppercut || blow.kind == Slam))
     health = std::min(health, 1.0f);
@@ -1079,9 +1079,6 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
     }
     return;
   }
-  if (damage > 0)
-    m_safeFor = m_settings->safeTime;
-
   const bool isHeld = prey.isStabbing && blow.kind == Slash1, isLight = blow.kind == Slash1 || blow.kind == Slash2;
   const bool wasInAir = m_mode == CreatureMode::StunnedFar || m_mode == CreatureMode::StunnedHigh;
   if (wasInAir)

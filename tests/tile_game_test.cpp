@@ -145,6 +145,18 @@ static void TestRound() {
   CHECK(last && last->isBest && last->isLastRound && last->rounds == 3);
   game->Hear("nextround");
   CHECK(game->TakeNext() == TileGame::Next::Heart && !game->HoldsVexx()); // he can take it
+  // CStateEndRound::Setup and CMiniGameReferee::Update: who falls after the last round still comes back, or the heart could never be reached.
+  CHECK(!game->TakeReturningTiles().empty()); // the level puts the tiles back
+  std::fill(other.away.begin(), other.away.end(), 0.0);
+  for (std::size_t i = 0; i < other.away.size(); ++i)
+    other.solids.SetSolid(i, true);
+  other.vexx.position = {6, -3, 6};
+  other.vexx.onGround = false;
+  other.Update(*game, 0.5f);
+  CHECK(!game->TakeReturn()); // not at once
+  other.Update(*game, 0.7f);
+  const auto back = game->TakeReturn();
+  CHECK(back && std::fabs((*back)[1] - 5) < 0.01f);
 }
 
 static void TestFalling() {

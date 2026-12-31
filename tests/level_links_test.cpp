@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <functional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -117,6 +118,49 @@ static void TestSetSolid() {
   CHECK(!scene.Get(1).IsSolid() && scene.log.shows[1] == 1);
   scene.links->SetSolid(1, true, scene.log);
   CHECK(scene.Get(1).IsSolid() && scene.log.shows[1] == 2);
+}
+
+// The original lets a link do to Vexx what it can do to any object; the port has a list. What the list leaves out must be reported,
+// and not dropped in silence: that is how the setting "is a target" (0x40000) and the mode `idle` were lost.
+static void TestMissingForVexx() {
+  using namespace vexxed::output_channel;
+  using Bits = LevelLinks::VexxBits;
+  const auto set = [](std::uint32_t on, std::uint32_t off) {
+    LinkEvent event;
+    event.kind = EventKind::Set;
+    event.parameters.values = {{"on", "", static_cast<double>(on)}, {"off", "", static_cast<double>(off)}};
+    return event;
+  };
+  CHECK(Bits::kAll == (64u | 128u | 8192u | 16384u | 0x40000u)); // rendered, collision, protected, never updates, is a target
+  for (std::uint32_t bit = 1; bit != 0; bit <<= 1) {
+    const bool isDone = (Bits::kAll & bit) != 0;
+    CHECK(LevelLinks::MissingForVexx(set(bit, 0)).empty() == isDone && LevelLinks::MissingForVexx(set(0, bit)).empty() == isDone);
+  }
+  CHECK(LevelLinks::MissingForVexx(set(Bits::kIsTarget | 0x100, 0)) == "Set: the settings 0x100"); // only what is missing
+  CHECK(LevelLinks::MissingForVexx(set(0, 0)).empty());
+
+  const auto channel = [](int number) {
+    LinkEvent event;
+    event.kind = EventKind::ChangeChannel;
+    event.parameters.values = {{"tach", "", static_cast<double>(number - 1)}};
+    return LevelLinks::MissingForVexx(event);
+  };
+  CHECK(channel(kX).empty() && channel(kHealth).empty() && channel(kSpeed).empty() && channel(kOpacity).empty() && channel(kMoveX + 2).empty());
+  CHECK(!channel(kScale).empty() && !channel(kVolume).empty() && !channel(kAnimationSpeed).empty());
+
+  // Every kind of event: either LevelLinks::ApplyToVexx does it, or it says that it does not. A new kind is in neither list by itself.
+  const std::set<EventKind> done = {EventKind::Set, EventKind::ChangeChannel, EventKind::Hide, EventKind::Unhide, EventKind::TurnInvisible,
+      EventKind::TurnVisible, EventKind::TurnOffCollision, EventKind::TurnOnCollision, EventKind::Hold, EventKind::Release};
+  for (int kind = 1; kind <= static_cast<int>(EventKind::Checkpoint); ++kind) {
+    LinkEvent event;
+    event.kind = static_cast<EventKind>(kind);
+    if (event.kind == EventKind::Set || event.kind == EventKind::ChangeChannel)
+      continue; // above
+    const std::string missing = LevelLinks::MissingForVexx(event);
+    CHECK(missing.empty() == done.contains(event.kind));
+    CHECK(missing.empty() || missing.ends_with(": the whole event"));
+  }
+  CHECK(NameOf(EventKind::Set) == "Set" && FindEvent(NameOf(EventKind::Hold)) == EventKind::Hold);
 }
 
 // Events that end the effects of an object, or change what Vexx can do
@@ -1105,6 +1149,7 @@ int main() {
   TestEndsOfSounds();
   TestSetSolid();
   TestSmallEvents();
+  TestMissingForVexx();
   TestAnswerDuringEvent();
   TestCreatureCodeDuringEvent();
   TestJoints();

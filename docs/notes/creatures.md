@@ -152,7 +152,7 @@ for which its settings give a time and an animation (`Setup`).
   that dies makes room again. None of them comes back after its death (`Creatures::Split`). Differences: a big one that grew after that limit was reached never comes back here (in the
   original it can), and a small one looks away from its mother.
 - **Yabu Guard:** guards itself with its axe, as the Shadow Minion does with its shield, and has two ways to strike. After the slow one (`csp` percent) the axe stays in the ground
-  for a moment. After a hit nothing hurts it for 2 s (`hstime`).
+  for a moment. Its `hstime` of 2 s changes nothing: `CCreature::Setup` gives no creature a time of safety.
 
 `creature_kinds.cpp` `creature_brutes.cpp`, `creature_ghosts.cpp`, `creature_holders.cpp`, `creature_diggers.cpp`, `creature_bugs.cpp`, `creature_swimmers.cpp`, `creature_dog.cpp`, `creature_sumo.cpp`, `creature_yabu.cpp`, `creature_monster.cpp` and `creature_last_yabu.cpp` have the rules of all kinds after the first four. `video/creature_things.cpp` shows what creatures hold, throw and spit: the links make it
 (`SpawnActor`) and throw it (`Vel.`), `MachConn` fixes it to the hand. `FlyingThings` lets it fly.
@@ -192,7 +192,7 @@ If Vexx falls on a creature's head, he bounces off, higher with the jump button 
 
 ## 4. Vexx is hurt
 
-He has a health of 6. After a hit nothing can hurt him for 3 s (`hstime`). He flinches (105, 106), or a Hulk throws him (102 to 104). At 0 he dies,
+He has a health of 6. After a hit nothing can hurt him for 3 s (`hstime`); after fire and lava only for 0.5 s (`OnFireSetup`). He flinches (105, 106), or a Hulk throws him (102 to 104). At 0 he dies,
 loses a life and starts again at the beginning of the level. A creature that dies leaves health behind.
 
 How far a creature throws him: `cpbb` times 5 away from it, and `cpbu` times 8 up (`kPlayerBounceBack`, `kPlayerBounceUp` in `Creature.cpp`).

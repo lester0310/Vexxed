@@ -16,7 +16,7 @@ using namespace vector_math;
 using namespace vexx_body;
 
 bool Vexx::CanLift() const {
-  return onGround && !m_carries && !IsDying() && (action == Action::Idle || action == Action::Move || IsSneaking());
+  return onGround && !m_carries && !IsDying() && (action == Action::Idle || action == Action::Move || action == Action::Skid || IsSneaking());
 }
 
 void Vexx::Lift() {

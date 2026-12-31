@@ -244,8 +244,19 @@ public:
   void ChangeVexxMode(std::string_view from, std::string_view to, Output& output);
   // An event of the links that belong to his modes. They are followed where his animations are, and the level only does what concerns it.
   void HappenToVexx(const LinkEvent& event, Output& output);
+  // The settings that a `Set` event can change on Vexx. The first two are done here, the others by the scene (SetVexx).
+  struct VexxBits {
+    static constexpr std::uint32_t kRendered = 64, kCollision = 128, kProtected = 8192, kNeverUpdates = 16384, kIsTarget = 0x40000;
+    static constexpr std::uint32_t kAll = kRendered | kCollision | kProtected | kNeverUpdates | kIsTarget;
+  };
+  // The original treats Vexx like any object: every event does to him what it does to a crate. The port gives him a list of what it
+  // lets links do. This says what of an event that list leaves out, or nothing if all of it is done. ApplyToVexx warns with it once,
+  // so a level that needs something missing says so: that was the fault behind the platforms that flip their bars.
+  static std::string MissingForVexx(const LinkEvent& event);
   // Vexx, who looks along `forward`, uses the thing before him. False: there is none
   bool Use(const Vector& position, const Vector& forward, Output& output);
+  // The thing that Use would take, or kNone. It changes nothing: the buttons on a touchscreen ask.
+  std::size_t FindUsable(const Vector& position, const Vector& forward) const;
   // Whether the player moves Vexx. A scene can take the controller away from him, let another object listen to it, or hide him.
   bool VexxListens() const { return m_vexx.object == kNone || (m_objects[m_vexx.object].listens && !m_isVexxHidden); }
   // A heart that he has taken opens the menu that saves the game. The one in the first level disappears before that. True once.
@@ -314,6 +325,7 @@ public:
   // See carried_things.cpp. Lift: he takes something in front of him, if there is anything. `hands`: where it is between his hands; without
   // them he is still lifting it, for this long.
   bool Lift(const Vector& position, float yaw, Output& output);
+  std::size_t FindCarriable(const Vector& position, float yaw) const; // what Lift would take, or kNone
   bool HasBurden() const;
   void MoveBurden(const Vector& position, float yaw, float liftTime, const std::optional<Matrix>& hands, float seconds, Output& output);
   void DropBurden(const Vector& position, float yaw, bool isThrown, Output& output);

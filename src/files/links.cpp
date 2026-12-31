@@ -383,6 +383,13 @@ CauseKind FindCause(std::string_view name) { return Find(kCauses, name); }
 ConditionKind FindCondition(std::string_view name) { return Find(kConditions, name); }
 EventKind FindEvent(std::string_view name) { return Find(kEvents, name); }
 
+std::string_view NameOf(EventKind kind) {
+  for (const auto& known : kEvents)
+    if (known.kind == kind)
+      return known.name;
+  return "?";
+}
+
 LinkSet ReadLinks(const TextPart& part, LinkNotes* notes) {
   LinkNotes unused;
   std::vector<Link> links;

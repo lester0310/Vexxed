@@ -187,6 +187,7 @@ bool SameFileName(std::string_view a, std::string_view b);
 CauseKind FindCause(std::string_view name);
 ConditionKind FindCondition(std::string_view name);
 EventKind FindEvent(std::string_view name);
+std::string_view NameOf(EventKind kind); // as the files of the game write it
 // What does not change an object, but the camera, the picture, the display or Vexx
 bool IsForScene(EventKind kind);
 

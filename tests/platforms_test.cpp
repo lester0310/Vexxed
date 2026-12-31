@@ -337,6 +337,12 @@ static void TestKindsOfHarm() {
   burning.onGround = true;
   CHECK(burning.Harm(settings, {}, 1, HarmKind::Fire, chance) && burning.action == Vexx::Action::Burn);
   CHECK(Near(burning.health, health - 1) && burning.velocity[1] == 13 && !burning.onGround);
+  // Fire leaves him safe for half a second only (the mode `burned`), so a wide fire burns him again and again.
+  CHECK(burning.UnhurtableFor() > 0 && burning.UnhurtableFor() <= 0.5f);
+  // What hurt him, and what is left: his own links hear it as the cause `Damaged`.
+  const auto taken = burning.TakeDamaged();
+  CHECK(taken && taken->kind == HarmKind::Fire && Near(taken->health, health - 1) && !burning.TakeDamaged());
+  CHECK(vexx.TakeDamaged().has_value() && vexx.TakeDamaged() == std::nullopt);
 
   Vexx falling;
   falling.position = {0, 5, 0};

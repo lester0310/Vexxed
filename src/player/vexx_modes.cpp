@@ -1,5 +1,10 @@
 #include "vexx_modes.hpp"
 
+#include "files/links.hpp"
+
+#include <algorithm>
+#include <iterator>
+
 namespace vexxed {
 
 // From the table m_ModeTable of CPlayerObject. The names are those of MODES in jinx.atr.
@@ -119,6 +124,19 @@ std::string_view ModeName(Vexx::Action action) {
   case Action::Fly: return "fly";
   }
   return {};
+}
+
+bool KnowsLinkMode(std::string_view mode) {
+  // Play::ChangePower, Pose and Sit, and the names that the scene reads itself (reactions_part.cpp)
+  static constexpr std::string_view kDone[] = {
+      "idle", "fall", "shocked", "jump", "pulse_jump", "activate_shaman", "fake_run", "sundial_idle", "sundial_turn_left", "sundial_turn_right",
+      "lose_powerup", "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "open_doors", "gate_blast_start", "put_heart_in_gate",
+      "powerup_finale", "cinema_crouch", "land_splat", "breakout_lean_left", "breakout_lean_right", "beast_get_on", "beast_idle", "beast_bumpback"};
+  // Decided: these change nothing by themselves, because what comes with them already does it.
+  static constexpr std::string_view kLeftOut[] = {"vexx_idle", "underwater_swim", "walk", "swan_dive", "nudged_intentional", "nudged_unintentional",
+                                                  "knocked_forward", "knocked_back"};
+  const auto has = [&](const auto& names) { return std::any_of(std::begin(names), std::end(names), [&](std::string_view name) { return SameName(name, mode); }); };
+  return has(kDone) || has(kLeftOut);
 }
 
 } // namespace vexxed

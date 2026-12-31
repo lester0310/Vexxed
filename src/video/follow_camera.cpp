@@ -1,5 +1,7 @@
 #include "follow_camera.hpp"
 
+#include "game/camera_spring.hpp"
+
 #include "video/flying_camera.hpp"
 
 #include <algorithm>
@@ -274,7 +276,7 @@ void FollowCamera::StepPortalApproach(const Vector& target) {
 }
 
 Vector FollowCamera::StepSpringEye(const SolidWorld& world, const Vector& wanted, bool matchSpeed) {
-  constexpr float kStiffness = 160.0f, kDamping = 26.0f, kRadius = 0.25f;
+  constexpr float kStiffness = kCameraStiffness, kDamping = kCameraDamping, kRadius = 0.25f;
   const Vector offset = wanted - m_springEye;
   Vector acceleration;
   if (matchSpeed) {

@@ -249,8 +249,8 @@ bool Creature::IsGuarding() const {
 // The touch of a Podling or a Hulk does nothing: their animations strike. The Puggle must run at him.
 bool Creature::HurtsByTouch(const Prey& prey) const {
   switch (m_settings->species) {
-  case Species::Flymbee:
-  case Species::Shark: return true;
+  case Species::Flymbee: // CCreature::BounceAndDamagePlayerOnCollision, which neither of them replaces: only in its attack
+  case Species::Shark: return m_mode == CreatureMode::Attack;
   case Species::Whisper:
   case Species::Snicker: return IsDangerousGhost();
   case Species::Flopper: return m_mode == CreatureMode::Dive || (m_mode == CreatureMode::Bump && m_modeTime > 0.15f);
@@ -520,7 +520,7 @@ bool Creature::IsOutside(const Vector& place, const CreatureSettings::Growing& r
 
 // IgnoreThisTarget and IgnoresTargetOutsideLeashRange: it does not leave its home for him, except if he is close.
 bool Creature::Ignores(const Prey* prey) const {
-  if (!prey || !prey->isThere || prey->isInWater != m_settings->swims || m_ignoring > 0)
+  if (!prey || !prey->isThere || !prey->isTarget || prey->isInWater != m_settings->swims || m_ignoring > 0)
     return true;
   if (!IsOutside(prey->position, m_settings->leash) || (m_settings->species == Species::TikTok && m_mode == CreatureMode::Attack))
     return false;

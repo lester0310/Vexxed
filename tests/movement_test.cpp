@@ -3,6 +3,7 @@
 #include "files/level.hpp"
 #include "player/play.hpp"
 #include "player/vexx.hpp"
+#include "player/vexx_modes.hpp"
 #include "player/vexx_animator.hpp"
 #include "player/vexx_settings.hpp"
 
@@ -690,6 +691,235 @@ static void TestFalling() {
   CHECK(g.vexx.onGround && g.vexx.action == Vexx::Action::Idle);
   g.Run(0.1f, {0, 0, true, true});
   CHECK(g.vexx.action == Vexx::Action::Jump);
+}
+
+// `Change mode` from a link: every name that makes Vexx do something is known, and a name that nobody has looked at is not. The scene
+// warns about those, so a level that needs a mode which the port lacks says so (reactions_part.cpp).
+static void TestLinkModes() {
+  for (const char* mode : {"open_doors", "gate_blast_start", "put_heart_in_gate", "powerup_finale", "cinema_crouch", "land_splat", "lose_powerup",
+                           "get_glide_powerup", "get_stone_powerup", "get_swim_powerup", "fall"}) {
+    Vexx vexx;
+    vexx.onGround = true;
+    vexx.power = Vexx::Power::Glide;
+    const Vexx::Action before = vexx.action;
+    vexx.ChangePower(mode);
+    vexx.Pose(mode);
+    CHECK(vexx.action != before || vexx.power != Vexx::Power::Glide || std::string_view(mode) == "fall");
+    CHECK(KnowsLinkMode(mode));
+  }
+  for (const char* mode : {"idle", "IDLE", "shocked", "jump", "pulse_jump", "activate_shaman", "fake_run", "sundial_idle", "sundial_turn_left",
+                           "sundial_turn_right", "beast_get_on", "beast_idle", "beast_bumpback", "breakout_lean_left", "breakout_lean_right"})
+    CHECK(KnowsLinkMode(mode));
+  // Decided to do nothing (docs/notes/links.md): they are known, so they do not warn.
+  for (const char* mode : {"walk", "swan_dive", "nudged_intentional", "nudged_unintentional"})
+    CHECK(KnowsLinkMode(mode));
+  // Modes of his table that no link of the game gives him. If a level or a mod does, the port must say that it does nothing.
+  for (const char* mode : {"", "jog", "slash1", "wall_grab", "die", "no_such_mode"})
+    CHECK(!KnowsLinkMode(mode));
+}
+
+// Rules of movement that the port had differently from the original (section 2 of plans/audit-2026-12-30.md).
+static void TestMovementRules() {
+  using Action = Vexx::Action;
+  constexpr VexxControls kWalk{0, 0.7f, false, false}; // asks for 2.7 m/s: the original's WALK, below 3
+  VexxControls crouch;
+  crouch.crouchHeld = true;
+
+  // The crouch button in a walk: he crouches where he is. Only from a jog or a run he skids, and so can jump far.
+  Try walk(Flat(), {0, 0, 0});
+  walk.Run(1, kWalk);
+  CHECK(walk.vexx.action == Action::Move && walk.vexx.HorizontalSpeed() < 3);
+  walk.Run(Vexx::kStep, crouch);
+  CHECK(walk.vexx.action == Action::Crouch);
+  Try run(Flat(), {0, 0, 0});
+  run.Run(1, kRun);
+  run.Run(Vexx::kStep, crouch); // the stick is let go in the same step: his mode is still RUN
+  CHECK(run.vexx.action == Action::CrouchedSkid);
+
+  // He can jump while he pushes something.
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(5, 6, -5, 5, 0, 5);
+    SolidWorld world = level.Build();
+    for (std::size_t i = 0; i < world.Objects().size(); ++i)
+      world.SetPushable(i);
+    Try push(std::move(world), {0, 0, 0});
+    push.Run(2, kRun);
+    CHECK(push.vexx.action == Action::Push);
+    push.Run(Vexx::kStep, {0, 1, true, true});
+    CHECK(push.vexx.action == Action::Jump || push.vexx.action == Action::DoubleJump);
+  }
+
+  // Air control. A lock of -1 lasts until he lands. After a lock with a time, the control comes back little by little.
+  for (const float lock : {-1.0f, 0.3f}) {
+    Try air(Flat(), {0, 30, 0});
+    air.vexx.LockAirControl(lock);
+    CHECK(air.vexx.AirControl() == 0);
+    air.Run(0.25f, kRun);
+    CHECK(air.vexx.HorizontalSpeed() == 0 && air.vexx.AirControl() == 0);
+    air.Run(0.15f, kRun); // 0.4 s
+    if (lock < 0) {
+      CHECK(air.vexx.HorizontalSpeed() == 0 && air.vexx.AirControl() == 0);
+    } else {
+      CHECK(air.vexx.AirControl() > 0.2f && air.vexx.AirControl() < 0.9f && air.vexx.HorizontalSpeed() > 0);
+      air.Run(1, kRun);
+      CHECK(air.vexx.AirControl() == 1);
+    }
+    while (!air.vexx.onGround)
+      air.Run(Vexx::kStep, kRun);
+    CHECK(air.vexx.AirControl() == 1);
+  }
+  Try unlocked(Flat(), {0, 30, 0});
+  unlocked.vexx.LockAirControl(5);
+  unlocked.vexx.LockAirControl(0); // ends it at once
+  CHECK(unlocked.vexx.AirControl() == 1);
+
+  // Turning around. Only from a jog or a run, and only when the turn goes to the left, he skids to a stop first.
+  const auto turn = [&](float stick, float side) {
+    Try t(Flat(), {0, 0, 0});
+    t.Run(1.5f, {0, stick, false, false});
+    bool skids = false;
+    const float a = 170 * kPi / 180;
+    t.Run(0.2f, {side * std::sin(a) * stick, std::cos(a) * stick, false, false}, [&] { skids = skids || t.vexx.action == Action::Skid; });
+    return skids;
+  };
+  CHECK(turn(1, -1) && !turn(1, 1));       // a run: to the left, to the right
+  CHECK(turn(0.8f, -1) && !turn(0.8f, 1)); // a jog, 4 m/s
+  CHECK(!turn(0.7f, -1) && !turn(0.7f, 1)); // a walk
+
+  // Landing with the stick pushed: he has the wanted speed at once, also after a jump on the spot.
+  Try lands(Flat(), {0, 0, 0});
+  lands.Run(Vexx::kStep, {0, 0, true, true});
+  while (lands.vexx.velocity[1] > 0 || lands.Feet() > 0.15f)
+    lands.Run(Vexx::kStep, kStand);
+  CHECK(lands.vexx.HorizontalSpeed() < 0.1f && !lands.vexx.onGround);
+  while (!lands.vexx.onGround)
+    lands.Run(Vexx::kStep, kRun);
+  CHECK(lands.vexx.action == Action::Move && Near(lands.vexx.HorizontalSpeed(), 6, 0.3f));
+
+  // A hard landing comes also while he carries something, and it falls out of his hands.
+  Try heavy(Flat(), {0, 0, 0});
+  heavy.vexx.Lift();
+  heavy.Run(3, kStand);
+  CHECK(heavy.vexx.Carries());
+  heavy.vexx.position[1] += 25;
+  heavy.vexx.onGround = false;
+  heavy.Run(Vexx::kStep, kStand);
+  while (!heavy.vexx.onGround)
+    heavy.Run(Vexx::kStep, kStand);
+  CHECK(heavy.vexx.action == Action::LandHard && !heavy.vexx.Carries());
+
+  // Slippery ground. Also where it is level he slides, and not slower than the least speed of a slide.
+  {
+    Builder level;
+    level.Floor(-100, 20, -100, 100, 0, 0, CollisionMesh::Face::kSlippery);
+    level.Floor(20, 200, -100, 100, 0, 0);
+    Try ice(level.Build(), {0, 0, 0});
+    ice.Run(0.5f, kStand);
+    CHECK(ice.vexx.action == Action::Slide && Near(ice.vexx.HorizontalSpeed(), ice.settings.slideLeastSpeed, 1.0f));
+    // Where it ends, the slide goes on for a moment. Then he skids low if he is faster than 2 m/s, and has no control.
+    ice.vexx.position[0] = 19;
+    ice.vexx.velocity = {8, 0, 0};
+    bool skidded = false, ran = false;
+    ice.Run(1.5f, kRun, [&] {
+      skidded = skidded || ice.vexx.action == Action::CrouchedSkid;
+      ran = ran || (ice.vexx.action == Action::Move && !skidded);
+    });
+    CHECK(ice.vexx.position[0] > 20 && skidded && !ran);
+  }
+  // Who falls off a slide lands in the slide again, without a hard landing.
+  {
+    Builder level;
+    level.Floor(-100, 0, -100, 100, 40, 40, CollisionMesh::Face::kSlippery);
+    level.Floor(-100, 200, -100, 100, 0, 0);
+    Try drop(level.Build(), {-3, 40, 0});
+    drop.vexx.velocity = {8, 0, 0};
+    drop.Run(0.2f, kStand);
+    CHECK(drop.vexx.action == Action::Slide);
+    Action landedAs = Action::Idle;
+    bool fell = false;
+    for (int i = 0; i < 600 && !(fell && drop.vexx.onGround); ++i) {
+      drop.Run(Vexx::kStep, kStand);
+      fell = fell || drop.vexx.action == Action::Fall;
+      landedAs = drop.vexx.action;
+    }
+    CHECK(fell && landedAs == Action::Slide && drop.vexx.health == Vexx().health);
+  }
+
+  // A moment after he lets go of a ledge he can still jump. The press that let him go is not that jump.
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(0, 10, -3, 3, 0, 5, CollisionMesh::Face::kLedge);
+    Try hang(level.Build(), {-0.6f, 5, 0});
+    hang.vexx = {};
+    hang.vexx.position = {-0.6f, 5.6f, 0};
+    hang.vexx.yaw = kCamera;
+    for (int i = 0; i < 60 && hang.vexx.action != Action::LedgeHang; ++i)
+      hang.Run(Vexx::kStep, kStand);
+    CHECK(hang.vexx.action == Action::LedgeHang);
+    hang.Run(0.5f, kStand);
+    Try waits = hang;
+    hang.Run(Vexx::kStep, {0, -1, true, true}); // lets go
+    CHECK(hang.vexx.action == Action::Fall);
+    hang.Run(0.05f, kStand);
+    CHECK(hang.vexx.action == Action::Fall); // not by itself
+    hang.Run(Vexx::kStep, {0, 0, true, true});
+    CHECK(hang.vexx.action == Action::Jump || hang.vexx.action == Action::DoubleJump);
+    waits.Run(Vexx::kStep, {0, -1, true, true});
+    waits.Run(0.2f, kStand);
+    waits.Run(Vexx::kStep, {0, 0, true, true}); // too late
+    CHECK(waits.vexx.action == Action::Fall);
+  }
+}
+
+// Numbers and rules of the original that the port once had wrong. Each one was felt in play.
+static void TestOriginalLimits() {
+  using Action = Vexx::Action;
+  // CGameSettings: nothing moves faster than 40 m/s, and in the small games 12 m/s (CMiniGameReferee::Setup).
+  CHECK(Vexx::kMaxSpeed == 40 && Vexx::kMaxSpeedInSmallGame == 12);
+  for (const float most : {Vexx::kMaxSpeed, Vexx::kMaxSpeedInSmallGame}) {
+    Try fast(Flat(), {0, 50, 0});
+    fast.vexx.maxSpeed = most;
+    fast.vexx.velocity = {0, 200, 0}; // upwards, where nothing else slows him
+    fast.Run(Vexx::kStep, kStand);
+    CHECK(Length(fast.vexx.velocity) <= most + 0.01f && Length(fast.vexx.velocity) > most - 1);
+  }
+
+  // The time of a fall starts again whenever he does not fall at 1 m/s or faster, and does not count while he cannot steer in the air:
+  // what throws him up, or far, does not make the landing hard.
+  const auto land = [](int change) {
+    Try t(Flat(), {0, 20, 0});
+    t.Run(0.8f, kStand);
+    if (change == 1)
+      t.vexx.velocity[1] = 0;
+    if (change == 2)
+      t.vexx.LockAirControl(10);
+    for (int i = 0; i < 600 && !t.vexx.onGround; ++i)
+      t.Run(Vexx::kStep, kStand);
+    return t.vexx.action;
+  };
+  CHECK(land(0) == Action::LandHard);
+  CHECK(land(1) != Action::LandHard && land(2) != Action::LandHard);
+
+  // The kick in the air stops his speed over the ground.
+  Try kick(Flat(), {0, 0, 0});
+  kick.Run(1, kRun);
+  kick.Run(0.3f, {0, 1, true, true});
+  CHECK(kick.vexx.velocity[0] > 4);
+  VexxControls press;
+  press.attack = press.attackHeld = true;
+  kick.Run(Vexx::kStep, press);
+  CHECK(kick.vexx.action == Action::FlareKick && Near(kick.vexx.velocity[0], 0, 0.3f) && Near(kick.vexx.velocity[2], 0, 0.3f));
+
+  // He can strike while he skids.
+  Try skid(Flat(), {0, 0, 0});
+  skid.Run(1.5f, kRun);
+  skid.Run(0.1f, kStand);
+  CHECK(skid.vexx.action == Action::Skid);
+  skid.Run(Vexx::kStep, press);
+  CHECK(skid.vexx.action == Action::Slash1);
 }
 
 // Long falls hurt, and a run into a wall throws him back.
@@ -2016,52 +2246,6 @@ static void TestLookingFromBar() {
   CHECK(!play.IsLooking() && play.Get().HangsStill());
 }
 
-int main() {
-  TestSitting();
-  TestPushes();
-  TestHeld();
-  TestHanging();
-  TestCarry();
-  TestLinkModesAndFlip();
-  TestSceneCamera();
-  TestCameraAtLedge();
-  TestBackToClimb();
-  TestCameraAtClimb();
-  TestGroundVanishes();
-  TestFakeRun();
-  TestPoses();
-  TestAllow();
-  TestRunning();
-  TestFriction();
-  TestJumping();
-  TestCrouching();
-  TestTwitches();
-  TestObstacles();
-  TestShove();
-  TestWalls();
-  TestLedges();
-  TestClimbing();
-  TestTouchedTypes();
-  TestBars();
-  TestPoles();
-  TestAttacks();
-  TestSlopes();
-  TestFalling();
-  TestBumps();
-  TestSneaking();
-  TestCarrying();
-  TestPushing();
-  TestLooking();
-  TestLookingFromBar();
-  TestBouncing();
-  TestDash();
-  TestPlay();
-  TestAnimator();
-  TestSettings();
-  if (failures == 0)
-    std::printf("All checks passed\n");
-  return failures == 0 ? 0 : 1;
-}
 // What the buttons on a touchscreen show must be what a press then does.
 static void TestButtonHints() {
   using Action = Vexx::Action;
@@ -2112,4 +2296,53 @@ static void TestButtonHints() {
   CHECK(air.vexx.ButtonHints(air.settings).attack == TouchIcon::Fireball);
 }
 
+int main() {
   TestButtonHints();
+  TestSitting();
+  TestPushes();
+  TestHeld();
+  TestHanging();
+  TestCarry();
+  TestLinkModesAndFlip();
+  TestSceneCamera();
+  TestCameraAtLedge();
+  TestBackToClimb();
+  TestCameraAtClimb();
+  TestGroundVanishes();
+  TestFakeRun();
+  TestPoses();
+  TestAllow();
+  TestRunning();
+  TestOriginalLimits();
+  TestMovementRules();
+  TestLinkModes();
+  TestFriction();
+  TestJumping();
+  TestCrouching();
+  TestTwitches();
+  TestObstacles();
+  TestShove();
+  TestWalls();
+  TestLedges();
+  TestClimbing();
+  TestTouchedTypes();
+  TestBars();
+  TestPoles();
+  TestAttacks();
+  TestSlopes();
+  TestFalling();
+  TestBumps();
+  TestSneaking();
+  TestCarrying();
+  TestPushing();
+  TestLooking();
+  TestLookingFromBar();
+  TestBouncing();
+  TestDash();
+  TestPlay();
+  TestAnimator();
+  TestSettings();
+  if (failures == 0)
+    std::printf("All checks passed\n");
+  return failures == 0 ? 0 : 1;
+}

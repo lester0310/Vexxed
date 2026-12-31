@@ -5,6 +5,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <set>
+#include <string>
 #include <utility>
 
 namespace vexxed {
@@ -409,11 +412,54 @@ void LevelLinks::ReadVexx() {
     SetPlace(other);
 }
 
+namespace {
+
+bool ChannelReachesVexx(int channel) {
+  return (channel >= kX && channel < kLocalX + 3) || (channel >= kMoveX && channel < kMoveX + 3) || channel == kAngleX + 1 || channel == kOpacity ||
+         channel == kFractionOfDay || channel == kHealth || channel == kSpeed || (channel >= kSpeedX && channel < kLocalSpeedX + 3);
+}
+
+} // namespace
+
+std::string LevelLinks::MissingForVexx(const LinkEvent& event) {
+  const LinkParameters& parameters = event.parameters;
+  char text[96] = "";
+  switch (event.kind) {
+    case EventKind::Set:
+      if (const std::uint32_t rest = (parameters.Bits("on") | parameters.Bits("off")) & ~VexxBits::kAll; rest != 0)
+        std::snprintf(text, sizeof text, "Set: the settings 0x%X", rest);
+      break;
+    case EventKind::ChangeChannel:
+      if (const int channel = parameters.Integer("tach") + 1; !ChannelReachesVexx(channel))
+        std::snprintf(text, sizeof text, "ChCh: the channel %d", channel);
+      break;
+    case EventKind::Hide:
+    case EventKind::Unhide:
+    case EventKind::TurnInvisible:
+    case EventKind::TurnVisible:
+    case EventKind::TurnOffCollision:
+    case EventKind::TurnOnCollision:
+    case EventKind::Hold:
+    case EventKind::Release:
+      break;
+    default: {
+      const std::string_view name = NameOf(event.kind);
+      std::snprintf(text, sizeof text, "%.*s: the whole event", static_cast<int>(name.size()), name.data());
+    }
+  }
+  return text;
+}
+
 // What links may do with him. All else would take him away from the player.
 void LevelLinks::ApplyToVexx(const LinkEvent& event) {
   const LinkParameters& parameters = event.parameters;
   State& state = m_objects[m_vexx.object].state;
-  constexpr std::uint32_t kRendered = 64, kCollision = 128;
+  constexpr std::uint32_t kRendered = VexxBits::kRendered, kCollision = VexxBits::kCollision;
+  if (const std::string missing = MissingForVexx(event); !missing.empty()) {
+    static std::set<std::string> told;
+    if (told.insert(missing).second)
+      std::fprintf(stderr, "WARNING: a link wants something of Vexx that the port does not do. %s\n", missing.c_str());
+  }
   switch (event.kind) {
     case EventKind::Set:
       state.isRendered = (state.isRendered || (parameters.Bits("on") & kRendered) != 0) && (parameters.Bits("off") & kRendered) == 0;
@@ -441,9 +487,7 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
       Hold(m_vexx.object, 0);
       break;
     case EventKind::ChangeChannel: {
-      const int channel = parameters.Integer("tach") + 1;
-      if ((channel >= kX && channel < kLocalX + 3) || (channel >= kMoveX && channel < kMoveX + 3) || channel == kAngleX + 1 || channel == kOpacity ||
-          channel == kFractionOfDay || channel == kHealth || channel == kSpeed || (channel >= kSpeedX && channel < kLocalSpeedX + 3))
+      if (ChannelReachesVexx(parameters.Integer("tach") + 1))
         ChangeChannel(m_vexx.object, parameters);
       break;
     }

@@ -108,6 +108,7 @@ void Vexx::HurtByFall(const VexxSettings& settings, float fallTime) {
   if (fallTime < kLeastTime || velocity[1] >= settings.hurtingFallSpeed || m_isProtected || m_isGuarded || IsDying() || health <= 0)
     return;
   health -= std::floor(std::min(fallTime, kMostDamage));
+  m_taken = Taken{HarmKind::Fall, health};
   m_unhurtable = settings.unhurtableTime;
   if (health <= 0) {
     velocity = {};
@@ -179,6 +180,8 @@ void Vexx::KickOutOfBlow(const VexxSettings& settings) { StartInAir(Action::Flar
 
 void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
   health -= std::ceil(damage);
+  if (damage > 0)
+    m_taken = Taken{HarmKind::Usual, health};
   // BounceAndDamage still throws Vexx when the Sumo has no touch damage, but skips hit stun and its red flash.
   if (!thrown || damage > 0)
     m_unhurtable = settings.unhurtableTime;
@@ -247,6 +250,7 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
     return false;
   if (isFall && damage >= health) {
     health = 0;
+    m_taken = Taken{kind, 0};
     m_wall.reset();
     onGround = false;
     m_fallHeight = position[1];
@@ -258,6 +262,8 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
   if (kind == HarmKind::Crushed)
     damage = health;
   TakeDamage(settings, source, damage, std::nullopt);
+  if (m_taken)
+    m_taken->kind = kind;
   if (IsDying() && IsSwimming() && kind == HarmKind::Frozen)
     m_isFrozenDeath = true;
   if (IsDying() && !IsSwimming()) { // SetSuggestedDeathMode
@@ -278,6 +284,8 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
     m_wall.reset();
     onGround = false;
     velocity = {std::sin(angle) * -speed, between(settings.leastBurnRise, settings.mostBurnRise), std::cos(angle) * -speed};
+    constexpr float kBurnSafeTime = 0.5f;
+    m_unhurtable = std::min(m_unhurtable, kBurnSafeTime); // OnFireSetup: fire hurts again much sooner than a blow
     Change(Action::Burn);
   }
   return true;

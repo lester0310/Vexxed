@@ -43,6 +43,7 @@ vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx) {
   const bool isSneaking = vexx.action == vexxed::Vexx::Action::Move && vexx.averageSpeed < 2;
   vexxed::Prey prey{vexx.position, vexx.yaw, !vexx.SeemsHurt(), !vexx.IsDying(), vexx.IsUnderWater() || vexx.IsAtSurface(), isSneaking, vexx.IsHanging(), vexx.IsFallingDown(), 0};
   prey.isInvincible = vexx.isInvincible;
+  prey.isTarget = vexx.IsTarget();
   prey.passes = vexx.IsFlying();
   return prey;
 }
@@ -145,6 +146,8 @@ void HurtByCreature(Scene& scene, std::size_t object, float damage, const std::o
   auto& play = scene.vexx->play;
   const float before = play.Get().health;
   play.Hurt(scene.vexx->settings, scene.reactions->Links().Get(object).position, damage, thrown);
+  const auto& self = scene.links->objects[object];
+  TellVexxDamage(scene, self.kinds.value_or(self.type ? self.type->kinds : 0));
   vexxed::LinkTrigger trigger;
   trigger.kind = vexxed::CauseKind::HitByCreature;
   trigger.other = vexxed::LevelLinks::OtherOf(scene.vexxEffects->object);

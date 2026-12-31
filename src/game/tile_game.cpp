@@ -262,6 +262,7 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
     if (const auto place = wait(i + 1, shadow, shadow, shadow.body.position)) {
       const float yaw = shadow.body.yaw;
       shadow.body = Vexx();
+      shadow.body.maxSpeed = Vexx::kMaxSpeedInSmallGame;
       shadow.body.position = *place;
       shadow.body.yaw = yaw;
       shadow.goal = shadow.before = kNone;

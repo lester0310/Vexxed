@@ -266,7 +266,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `Hide` | 1195 | 22 | 0 | It is neither moved nor drawn nor solid; `T` seconds, 0 for ever |
 | `CoCh` | 1008 | 67 | 0 | Connects channels of the source with those of the target (`MachineConnection`): the formula reads `ChA` times `A` and `ChB` times `B`, and changes `TaCh` + 1 within `Min` and `Max` for `T` seconds; `App` 1 sets it, otherwise it is added; `AE`, `BE` and `CE` tell which of the shapes `E1` to `E3` change `A`, `B` and their sum. See "Machines and paths" |
 | `Controller` | 891 | 15 | 0 | Who controls it: `TAct` 0 and 1 player `CNum`, 2 nobody, 3 as before, 4 and 5 controllers off and on, 6 and 7 not in use, in use; `PAct` |
-| `Set` | 815 | 59 | 23 | Settings of the object: bits `On` and `Off`, as `A_SON`, `A_SOFF`: 64 drawn, 128 solid, 16384 never updated: it and its animation stand still |
+| `Set` | 815 | 59 | 23 | Settings of the object: bits `On` and `Off`, as `A_SON`, `A_SOFF`: 64 drawn, 128 solid, 16384 never updated: it and its animation stand still. On Vexx also 8192 protected and 262144 is a target of creatures |
 | `Focus.` | 683 | 6 | 0 | Menu: `A` 0 choose the target, 1 nothing, 2 to 5 go to a neighbor; `F` 2 around the edge, 4 one for each controller `CN` |
 | `Change mode` | 609 | 48 | 19 | It does `New`, if it now does `Old` or `Old` is empty; `New` empty: the usual one. `SpTa` 2 for the player. `UseP`: what the object does that moves it, or `DefM` |
 | `CounterE` | 643 | 21 | 0 | Counter `N` (0 all): `A` 0 set to `V`, 1 add, 2 between 0 and 1, 3 hold, 4 let go, 5 to 9 write it to channel 1 to 5 of the calculator, 10 to 14 read it from there. The original adds 1 to `A` when it reads the file, so its code has the numbers 1 to 15 |
@@ -611,6 +611,21 @@ The bouncers with yellow plates work with links alone (`Embarked by`, then `Forc
 | `walk`, `swan_dive`, `beast_...` | One level each, some of them never shown | `walk` and `swan_dive` are ignored. `beast_...` are the poses at the cannon of `world6` (`Vexx::Sit`) |
 
 *Decision:* an unknown mode changes nothing, so that a forgotten link cannot hold him for ever.
+
+## What links want of Vexx and the port does not do
+
+In the original Vexx is an object like any other: every event does to him what it does to a crate, and every mode of his table can be given to him.
+The port lets links do a list of things (`LevelLinks::ApplyToVexx`, `SetVexx` and the mode names in `scene/reactions_part.cpp`). What is not on the
+list used to be dropped in silence. Three faults came from that: the mode `idle` (he hung in the air under bars that had turned away), the setting
+"is a target" and the protection during his slashes.
+
+Now the game writes one line for each such thing, once: `WARNING: a link wants something of Vexx that the port does not do. ...`
+(`LevelLinks::MissingForVexx` for events, settings and channels, `KnowsLinkMode` for modes). `tools/check_levels.py` plays every level and lists
+these lines by what is missing; with `--strict` they make it fail. Modes that were decided to do nothing are in `kLeftOut` of
+`player/vexx_modes.cpp`, so they do not warn.
+
+When he is hurt, his own links hear the cause `Damaged` (`TellVexxDamage` in `scene/vexx_part.cpp`), with the kind of harm, his health and the
+kinds of what hurt him: that starts his sound, the red flash and the rumble.
 
 ## Things that Vexx uses
 

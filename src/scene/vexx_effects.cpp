@@ -164,7 +164,8 @@ public:
       return m_scene.shakes.Start(event.parameters, m_scene.vexx->play.Get().position, AnyNumber);
     if (event.kind == vexxed::EventKind::Rumble)
       return m_scene.rumble.Start(event.parameters, {}, {});
-    if (event.kind == vexxed::EventKind::History || event.kind == vexxed::EventKind::Countdown) { // his powers have both
+    // His powers have the first two. `Set` is in his attacks: for a moment of each slash and of the uppercut nothing can hurt him (8192).
+    if (event.kind == vexxed::EventKind::History || event.kind == vexxed::EventKind::Countdown || event.kind == vexxed::EventKind::Set) {
       if (m_scene.reactions)
         m_scene.reactions->HappenToVexx(event);
       return;

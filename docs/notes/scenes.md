@@ -30,7 +30,7 @@ one of about 90 seconds. Then the lessons follow, each with a short scene of its
 - A `CameraPath` is such an object that moves along its path, as far as a `LineMonitor` tells it: 0 is the start, 1 the end, and each part of the path counts by its length.
   So the camera goes beside Vexx through a corridor with pistons. With `preventusercameracontrol` 0 the player can still turn the camera. With `Behavior` 2 the object slides along its path by itself, and keeps 4 to 6 metres from Vexx: around the cage with a heart in `world3_ext` (in `castle_interior` it has no path, and stays).
 - Several points share the camera: it is in their middle, and each one moves it to itself by its strength.
-- The camera follows its place like a weight on a spring (20, damped by 1.1 times the root of 20). The point where it looks
+- The camera follows its place like a weight on a spring (40, damped by 8.94, as `CBlendedCamera::Setup` takes them from the settings of the game). The point where it looks
   follows the mean of its last three steps. Walls do not stop it.
 - The event `Camera` with `do` 16 changes the angle from left to right to `tfv` degrees in `fvct` seconds (-1: the usual one).
   128 leans by `rdt` degrees in `rtm` seconds, 256 stands upright again. The other bits are not done.
