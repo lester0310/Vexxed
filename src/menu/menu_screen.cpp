@@ -295,7 +295,7 @@ const Texture* MenuScreen::GetPicture(const Widget& widget) {
       const auto file = m_files->Read(other + "x", error);
       return file ? Texture::Parse(*file, error) : std::nullopt;
     };
-    if (isNew && m_files && m_host.words && IsMadeWord(name))
+    if (isNew && m_files && m_host.words && IsMadeWord(name) && !m_files->IsFromMod(name + "x"))
       if (Texture word = m_host.words->Sharpen(name, {}, read); word.width != 0)
         place->second = std::make_unique<Texture>(std::move(word));
     if (isNew && !place->second && m_files && m_files->Has(name + "x")) { // .tga became .tgax on the disc

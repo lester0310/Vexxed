@@ -90,6 +90,9 @@ The Spanish, French, German and Italian texts of the discs have many mistakes. T
 Some wrong menu words are pictures, so they are set anew in `made_words.cpp`: "Archivo Eliminado" (file deleted) for "Delete File", "Volver a Intenarlo", "Optionen Spreichern", "Si" without its accent,
 "Rumble" on the GameCube, and the words that are English on the Xbox. The prototypes have English pictures in all languages, and most of them stay.
 
+The disc always has the last word: a text without a correction stays as it is, none can become empty, and a word is set anew only if both its normal and its bright picture can be made. A mod's own
+picture of such a word counts more, too.
+
 The voices still say what they said, so a few lines of the films may differ from them.
 
 ## Not certain, or missing

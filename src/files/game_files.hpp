@@ -34,6 +34,7 @@ public:
   const std::vector<TreeArchive>& Inner();
 
   bool Has(const std::string& name);
+  bool IsFromMod(const std::string& name) const { return ReadFromMods(name, nullptr).has_value(); }
   // Returns nothing, and a message in `error`, if the file does not exist or is damaged.
   // Lists of levels (.ati) also get the changes of the mods, see level_changes.hpp.
   std::optional<std::vector<std::uint8_t>> Read(const std::string& name, std::string& error);

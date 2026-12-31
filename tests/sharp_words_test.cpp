@@ -177,7 +177,31 @@ static void TestKept() {
   std::filesystem::remove_all(folder, error);
 }
 
+// The menu first asks for a word of the port, without a picture. If the port keeps that of the disc, it must still get it then.
+static void TestDiscWord() {
+  const std::string name = "data\\textures\\frontend\\spanish\\opt_rumble-dark.tga";
+  const Texture disc = Ring(12, 4);
+  const auto read = [&](const std::string& from) { return from.find("spanish") != std::string::npos ? std::optional(disc) : std::nullopt; };
+  SharpWords words;
+  CHECK(words.Sharpen(name, {}, read).width == 0);
+  CHECK(words.Sharpen(name, disc, read).width != 0);
+  // "Retry" can be set from these letters in one of its two pictures only, so both stay as on the disc.
+  const std::string retry = "data\\textures\\frontend\\spanish\\opt_retry";
+  for (const char* const missing : {"-dark", "-light", ""}) {
+    const auto letters = [&](const std::string& from) {
+      Texture all;
+      all.width = 512, all.height = 64;
+      all.pixels.assign(TextureLevelSize(all.format, all.width, all.height), 200);
+      return *missing != 0 && from.find(missing) != std::string::npos ? std::nullopt : std::optional(all);
+    };
+    SharpWords others;
+    for (const char* const kind : {"-dark.tga", "-light.tga"})
+      CHECK((others.Sharpen(retry + kind, {}, letters).width != 0) == (*missing == 0));
+  }
+}
+
 int main() {
+  TestDiscWord();
   TestKept();
   TestLetters();
   TestIsWord();

@@ -36,7 +36,7 @@ using Image = SharpWords::Image;
 std::size_t PlaceOf(int x, int y, int width) { return static_cast<std::size_t>((y / 4 * ((width + 3) / 4) + x / 4) * 64 + (y % 4 * 4 + x % 4) * 2); }
 
 std::optional<Image> Unpack(const Texture& texture) {
-  if (texture.format != Texture::Format::RGBA8 || texture.pixels.size() < TextureLevelSize(texture.format, texture.width, texture.height))
+  if (texture.width == 0 || texture.format != Texture::Format::RGBA8 || texture.pixels.size() < TextureLevelSize(texture.format, texture.width, texture.height))
     return std::nullopt;
   Image out(texture.width, texture.height);
   for (int y = 0; y < out.height; ++y)
@@ -600,17 +600,19 @@ Texture SharpWords::Sharpen(const std::string& name, const Texture& texture, con
     });
     return made ? Unpack(*made) : std::nullopt;
   };
-  auto picture = make(name);
-  const bool isMade = picture.has_value();
-  if (!isMade)
-    picture = load(name, texture);
+  const bool isMade = texture.width == 0;
+  auto picture = isMade ? make(name) : load(name, texture);
   if (!picture)
     return texture;
   const bool isLight = KindOf(name) == Kind::Light;
   std::optional<Image> dark;
-  if (isLight && isMade)
-    dark = make(name.substr(0, name.rfind("light")) + "dark.tga");
-  else if (isLight) {
+  if (isMade) { // Both or none: else the word would change when it gets the focus.
+    auto other = make(name.substr(0, name.rfind('-')) + (isLight ? "-dark.tga" : "-light.tga"));
+    if (!other || other->width != picture->width || other->height != picture->height)
+      return texture;
+    if (isLight)
+      dark = std::move(other);
+  } else if (isLight) {
     // The dark picture of the same word
     const std::size_t end = name.rfind("light");
     for (const char* const other : {"dark", "night"}) // "opt_loadgame-night" has a name of its own

@@ -37,7 +37,8 @@ public:
   // Gives a picture of the disc, or nothing if there is none.
   using Read = std::function<std::optional<Texture>(const std::string& name)>;
   // The first translated word takes longer, because the English ones are read first. Remembers what it has made.
-  // For a word that is not on the disc, `texture` is empty. Returns `texture` if the other pictures are not as expected.
+  // An empty `texture` asks for the word that the port sets itself. Returns `texture` if the other pictures are not as expected. So if that
+  // is empty, the caller shows the picture of the disc.
   Texture Sharpen(const std::string& name, const Texture& texture, const Read& read);
 
   // The same for the picture with the letters of a font. Returns another kind of picture as it is.

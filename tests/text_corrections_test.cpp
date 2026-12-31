@@ -32,6 +32,20 @@ static void TestTexts() {
   CHECK(places.at(6) == "Tempel von\nNanyk" && places.at(7) == "Dolchfels");
 }
 
+// Whatever happens, no text is lost, and one without a correction stays the same.
+static void TestFallback() {
+  for (const int language : {3, 4, 6, 7})
+    for (const TextCorrection& one : CorrectionsOf(language)) {
+      GameTexts texts{{one.number, TranslateEscapeSequences(one.wrong)}, {9999, "Other"}, {9998, ""}};
+      const std::string file = TranslatedName("data\\text\\" + std::string(one.file) + ".txm", language);
+      CorrectTexts(file, texts);
+      CHECK(texts.size() == 3 && !texts.at(one.number).empty() && texts.at(9999) == "Other" && texts.at(9998).empty());
+      GameTexts none{{9999, "Other"}}; // a disc without this text
+      CorrectTexts(file, none);
+      CHECK(none.size() == 1 && none.at(9999) == "Other");
+    }
+}
+
 // Every code <...> and %i of the wrong words, in their order
 static std::string CodesOf(std::string_view text) {
   std::string codes;
@@ -66,6 +80,7 @@ int main() {
   TestText();
   TestTexts();
   TestTables();
+  TestFallback();
   std::printf(failures == 0 ? "All tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;
 }
