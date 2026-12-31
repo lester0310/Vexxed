@@ -240,7 +240,10 @@ void Play::Carry(const Matrix& change) {
 bool Play::Shove(const SolidWorld& world, const Vector& way) {
   const Vector before = m_vexx.position;
   const bool isStuck = m_vexx.Shove(world, way);
-  m_last.position = m_last.position + (m_vexx.position - before);
+  const Vector moved = m_vexx.position - before;
+  m_last.position = m_last.position + moved;
+  if (Length(moved) > 0.0001f) // ManageCamera: a jolt from something that pushes him does not shake the picture
+    m_camera.SoftLookAt();
   return isStuck;
 }
 
@@ -399,8 +402,6 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
         const float climb = -Dot(ground, Direction(flat, {})) / ground[1];
         constexpr float kSteep = 0.70710678f; // of a slope of 45 degrees
         slope = climb / std::sqrt(1 + climb * climb) / kSteep;
-        if (std::fabs(slope) > 0.1f)
-          m_camera.SoftLookAt();
       }
       m_camera.Walks(m_vexx.onGround, slope, m_vexx.position[1] - place[1], std::min(Length(flat) * settings.slowDownTime / settings.runSpeed, 1.0f));
     }

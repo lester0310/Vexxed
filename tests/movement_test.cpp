@@ -636,6 +636,22 @@ static void TestJoints() {
     t.Run(3, kRun, [&] { slowest = std::min(slowest, Length(t.vexx.velocity)); });
     CHECK(slowest > 2 && t.vexx.position[0] > 15);
   }
+
+  // The picture does not jump there: the camera never looks up or down much faster or slower than one step before.
+  const SolidWorld world = level.Build();
+  const VexxSettings settings;
+  Play play({-3, kSole, 0}, kCamera, -20);
+  float before = 0, turnBefore = 0, jolt = 0;
+  for (int i = 0; i < 220; ++i) {
+    play.Update(settings, world, kRun, {}, 1.0f / 60);
+    const Vector way = play.Camera().lookAt - play.Camera().eye;
+    const float tilt = std::atan2(way[1], std::hypot(way[0], way[2])) * 180 / kPi, turn = tilt - before;
+    if (i > 1)
+      jolt = std::max(jolt, std::fabs(turn - turnBefore));
+    before = tilt;
+    turnBefore = turn;
+  }
+  CHECK(jolt < 0.5f && play.Get().position[0] > 10);
 }
 
 static void TestSlopes() {
