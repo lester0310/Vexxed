@@ -94,7 +94,9 @@ public:
   float TimeScale() const { return m_timeScale; }  // of the last Update
   float HeldPart(const VexxSettings& settings) const { return m_isHeld ? 1 - m_struggle / settings.breakValue : 0; } // 1 to 0
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
-  void Carry(const Matrix& change);
+  // What he stands on or holds on to has moved. `world`, for the ground: a wall in the way keeps him back, as it does a passenger of
+  // the original (CActor::Move); `carrier` is the object that carries him, which is not in his way.
+  void Carry(const Matrix& change, const SolidWorld* world = nullptr, std::size_t carrier = SolidWorld::kNone);
   bool Shove(const SolidWorld& world, const Vector& way); // Vexx::Shove
   void EndShove() { m_vexx.EndShove(); }
   void SetPushes(std::function<RegionPush(const Vector&)> at) { m_pushAt = std::move(at); } // wind and currents, for all steps from now on

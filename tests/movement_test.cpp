@@ -2360,6 +2360,23 @@ static void TestCarry() {
   const Matrix pivot = PlaceObject({0, 5, 0}, {}, {1, 1, 1}), invPivot = PlaceObject({0, -5, 0}, {}, {1, 1, 1});
   flipped.Carry(Multiply(pivot, Multiply(PlaceObject({}, {0, 0, 180}, {1, 1, 1}), invPivot)));
   CHECK(Near(flipped.Get().position[0], -2) && Near(flipped.Get().position[1], 5) && Near(flipped.Get().position[2], 0));
+
+  // What carries him does not take him through a wall: he stays in front of it and goes on along it, as a passenger of the original.
+  Builder ground, wall;
+  ground.Floor(-10, 10, -10, 10, 0, 0);
+  wall.Box(5, 6, -10, 10, -5, 20);
+  SolidWorld world = ground.Build(); // object 0 carries him
+  wall.Build();
+  world.Place(world.AddMesh(wall.mesh), kNoChange);
+  const auto carried = [&](const Vector& way, bool withWorld) {
+    Play one({2, Vexx::kSole, 0}, 0, -100);
+    one.Carry(PlaceObject(way, {}, {1, 1, 1}), withWorld ? &world : nullptr, 0);
+    return one.Get().position;
+  };
+  CHECK(Near(carried({5, 0, 0}, false)[0], 7)); // as before, where nothing is known of the level
+  const Vector stopped = carried({5, 2, 1}, true);
+  CHECK(stopped[0] > 4.6f && stopped[0] < 4.71f && Near(stopped[1], Vexx::kSole + 2) && Near(stopped[2], 1));
+  CHECK(Near(carried({1, 3, -2}, true)[0], 3) && Near(carried({-4, 0, 0}, true)[0], -2)); // free, and away from it
 }
 
 // Link mode changes ("idle", "fall", "shocked") and steep flipping platforms (>45 degrees).

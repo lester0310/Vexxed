@@ -218,13 +218,44 @@ void Play::Bounce(const VexxSettings& settings, bool isHigh) {
   m_changesBetween.push_back({before, m_vexx.action, false});
 }
 
-void Play::Carry(const Matrix& change) {
+// How far of `way` his body gets from `from`: a wall stops it, and what is left goes along the wall.
+static Vector PastWalls(const SolidWorld& world, std::size_t carrier, const Vector& from, const Vector& way) {
+  constexpr float kRadius = 0.3f, kBalls[] = {-0.32f, -0.02f, 0.26f}, kWall = 0.5f, kGap = 0.002f; // as in player/vexx_body.hpp
+  const auto blocked = [&](const Vector& start, const Vector& move) {
+    std::optional<Hit> first;
+    for (const float height : kBalls) {
+      const auto hit = world.FindHit(start + Vector{0, height, 0}, move, kRadius, carrier);
+      if (hit && std::fabs(hit->normal[1]) < kWall && Dot(hit->normal, move) < 0 && (!first || hit->fraction < first->fraction))
+        first = hit;
+    }
+    return first;
+  };
+  if (Length(way) < 1e-6f)
+    return way;
+  const auto wall = blocked(from, way);
+  if (!wall)
+    return way;
+  const Vector reached = way * std::max(wall->fraction - kGap / Length(way), 0.0f), left = way - reached;
+  const Vector along = left - wall->normal * Dot(left, wall->normal);
+  if (Length(along) < 1e-6f)
+    return reached;
+  const auto next = blocked(from + reached, along);
+  return reached + (next ? along * std::max(next->fraction - kGap / Length(along), 0.0f) : along);
+}
+
+void Play::Carry(const Matrix& change, const SolidWorld* world, std::size_t carrier) {
   const Vector ahead = {std::sin(m_vexx.yaw), 0, std::cos(m_vexx.yaw)};
   const float x = Dot({change[0][0], change[0][1], change[0][2]}, ahead), z = Dot({change[2][0], change[2][1], change[2][2]}, ahead);
   const float turned = x == 0 && z == 0 ? 0 : std::remainder(std::atan2(x, z) - m_vexx.yaw, 2 * 3.14159265f);
   const Vector before = m_vexx.position;
-  for (Vector* const position : {&m_vexx.position, &m_last.position})
-    *position = Transform(change, *position); // CActor::Turn: WorldPosition(before * PositionOf(*passenger))
+  const Vector wanted = Transform(change, before) - before, got = world ? PastWalls(*world, carrier, before, wanted) : wanted;
+  if (got != wanted) { // CActor::Move of a passenger: with its collision
+    m_vexx.position = before + got;
+    m_last.position = m_last.position + got;
+  } else {
+    for (Vector* const position : {&m_vexx.position, &m_last.position})
+      *position = Transform(change, *position); // CActor::Turn: WorldPosition(before * PositionOf(*passenger))
+  }
   m_vexx.CarryHands(change);
   const Vector movement = m_vexx.position - before;
   m_carried = m_carried + movement;

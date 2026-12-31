@@ -137,6 +137,37 @@ static void TestCarried() {
   CHECK(!now.mayBeCarried && !scene.links->Lift({0, 0.7f, now.position[2] + 1}, 0, scene.log)); // its link has forbidden it
 }
 
+// A loose thing rides on what it has come down on, if that is made to carry (kind 256). On anything else it stays behind.
+static void TestLooseThingsRide() {
+  for (const bool carries : {true, false}) {
+    Scene scene;
+    LinkedLevel::Object& platform = scene.Add({LinkOf(Cause("Name", {Words("name", "Go")}), {Event("ChCh", {Value("tach", 0), Value("app", 1), Value("v", 10), Value("time", 1)})})}, {0, 0, 0});
+    platform.kinds = carries ? 256 : 1;
+    const std::size_t ground = scene.level.objects.size() - 1;
+    auto& thing = scene.Add({}, {0, 0.6f, 0}, 1);
+    auto type = std::make_shared<LinkedLevel::Type>(*thing.type);
+    type->fallRadius = 0.5f;
+    type->gravity = 1;
+    type->friction = 10;
+    type->elasticity = 0.125f;
+    type->isBall = true; // so it falls from the start
+    thing.type = type;
+    const std::size_t crate = scene.level.objects.size() - 1;
+    scene.log.floor = 0;
+    scene.log.floorObject = ground;
+    scene.vexx.middle = {50, 1, 50}; // out of the way
+    scene.Start();
+    scene.Step(1 / 60.0f, 30); // it comes to rest
+    vexxed::LinkTrigger go;
+    go.kind = vexxed::CauseKind::Name;
+    go.name = "go";
+    scene.links->Tell(ground, go, scene.log);
+    scene.Step(1 / 60.0f, 70);
+    CHECK(std::fabs(scene.links->Get(ground).position[0] - 10) < 0.01f);
+    CHECK(carries ? std::fabs(scene.links->Get(crate).position[0] - 10) < 0.2f : std::fabs(scene.links->Get(crate).position[0]) < 0.2f);
+  }
+}
+
 // A ball lies still until Vexx strikes it or runs into it. Then it rolls, and comes to rest.
 static void TestBalls() {
   Scene scene;
@@ -608,6 +639,7 @@ int main() {
   RUN(TestFlyingBall);
   RUN(TestSeat);
   RUN(TestCarried);
+  RUN(TestLooseThingsRide);
   RUN(TestBalls);
   RUN(TestTakingOnce);
   RUN(TestTrackingFire);

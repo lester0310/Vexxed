@@ -1,5 +1,6 @@
 // Checks how creatures behave and are hit, on a made-up floor. Needs no game files.
 #include "creature_builder.hpp"
+#include "files/level.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -92,6 +93,23 @@ static void TestForgetsWhenStunned() {
     play.Run(0.5f);
     CHECK(play.Had(Mode::Approach) || play.Had(Mode::Attack));
   }
+}
+
+// It stands on slopes of up to 60 degrees. On a steeper one it finds no ground and slips down.
+static void TestSteepGround() {
+  const auto stands = [](float degrees) {
+    Play play(Floor(60));
+    play.world.Move(0, PlaceObject({0, 0, 0}, {0, 0, degrees}, {1, 1, 1}));
+    const std::size_t one = play.all.Add(Podling(), {0, 1, 0}, 0);
+    play.Run(0.5f);
+    int steps = 0;
+    for (int i = 0; i < 30; ++i) {
+      play.Run(1.0f / 60);
+      steps += play.all.Get(one).onGround ? 1 : 0;
+    }
+    return steps > 15;
+  };
+  CHECK(stands(0) && stands(50) && !stands(65));
 }
 
 // The repeated stabs: he holds the creature that he has struck in front of him, and it dies only after the last one.
@@ -629,6 +647,7 @@ int main() {
   TestSettings();
   TestLife();
   TestForgetsWhenStunned();
+  TestSteepGround();
   TestStabs();
   TestCarry();
   TestHits();

@@ -345,6 +345,26 @@ static void TestHits() {
 // The game forgets that a corner needs a test when it goes on to the next edge. So it matters which corner is the first.
 // The expected results are those of the game's own code, built for this computer.
 // Links hide objects, make them solid again and move them.
+// The direction of a surface of an object that is wider than high is only turned, as in the original (GetUnscaledWorldDirection):
+// its slope looks as steep to the game as it was made.
+static void TestDirectionsOfStretchedObjects() {
+  CollisionMesh mesh;
+  mesh.corners = {{0, 0, 5}, {10, 10, 5}, {10, 10, -5}, {0, 0, -5}};
+  const Vector normal = {-0.70710678f, 0.70710678f, 0};
+  mesh.faces.push_back({{0, 1, 2}, normal, 0});
+  mesh.faces.push_back({{0, 2, 3}, normal, 0});
+  mesh.faceLists = {0, 1};
+  mesh.nodes = {CollisionMesh::Node{{-1000, -1000, -1000}, {1000, 1000, 1000}, {}, 0, 2}};
+  SolidWorld world;
+  const std::size_t number = world.AddMesh(mesh);
+  world.Place(number, PlaceObject({0, 0, 0}, {0, 0, 0}, {2, 1, 1}));
+  auto hit = world.FindHit({10, 20, 0}, {0, -30, 0}, 0.5f);
+  CHECK(hit && Near(hit->normal, normal) && Near(hit->surface, normal));
+  world.Move(0, PlaceObject({0, 0, 0}, {0, 90, 0}, {1, 3, 1}));
+  hit = world.FindHit({0, 40, -5}, {0, -60, 0}, 0.5f);
+  CHECK(hit && Near(hit->normal[1], normal[1]) && Near(std::fabs(hit->normal[2]), normal[1]));
+}
+
 static void TestChanges() {
   SolidWorld world;
   const auto mesh = world.AddMesh(Triangle(0));
@@ -472,6 +492,7 @@ int main() {
   TestGameCode();
 #endif
   TestBounceAndSignedDistance();
+  TestDirectionsOfStretchedObjects();
   TestReader();
   TestFriction();
   TestHits();
