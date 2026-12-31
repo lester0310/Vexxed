@@ -20,6 +20,8 @@ float g_shape = kShape;
 float g_wanted = 0; // see SetPictureShape
 float g_columns = kScreenWidth;
 GXAnisotropy g_samples = GX_ANISO_1;
+// Aurora has room for 10. A picture of 1024 points has an 11th level, a single point, which would be written over other memory.
+constexpr std::uint32_t kMostLevels = 10;
 
 // Aurora knows a texture by its GXTexObj. For a new one, it reads all of the pixels again to find out whether
 // it has seen them before, so each is made only once.
@@ -39,7 +41,7 @@ GXTexObj MakeObject(const Texture& texture, GXTexWrapMode wrap, float sharper) {
   GXInitTexObj(&object, texture.pixels.data(), texture.width, texture.height, static_cast<GXTexFmt>(texture.format),
                wrap, wrap, texture.levels > 1);
   if (texture.levels > 1)
-    GXInitTexObjLOD(&object, GX_LIN_MIP_LIN, GX_LINEAR, 0, static_cast<float>(texture.levels - 1), -sharper, GX_FALSE, GX_FALSE,
+    GXInitTexObjLOD(&object, GX_LIN_MIP_LIN, GX_LINEAR, 0, static_cast<float>(std::min(texture.levels, kMostLevels) - 1), -sharper, GX_FALSE, GX_FALSE,
                     g_samples);
   return object;
 }
