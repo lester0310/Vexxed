@@ -145,6 +145,22 @@ static void TestAsInOriginal() {
     CHECK(steps == 45);
   }
   {
+    // In a slash, links see and change only what is left of his run, not what the animation adds. One of them stops him when his
+    // claws hit a wall; then the animation alone moves him.
+    Try t = stands;
+    t.settings.Get(Clip::Slash1).length = 0.78f;
+    t.Run(1, kRun);
+    t.Run(Vexx::kStep, {0, 1, false, false, false, true, true});
+    t.Run(0.1f, kStand);
+    CHECK(t.vexx.action == Action::Slash1 && Length(t.vexx.LinkSpeed()) > 2 && Length(t.vexx.LinkSpeed()) < t.vexx.HorizontalSpeed());
+    Try stopped = t;
+    stopped.vexx.SetLinkSpeed({});
+    t.Run(0.3f, kStand);
+    stopped.Run(0.3f, kStand);
+    CHECK(Near(Length(stopped.vexx.LinkSpeed()), 0) && Length(t.vexx.LinkSpeed()) > 1);
+    CHECK(stopped.vexx.action == Action::Slash1 && Length(stopped.vexx.position - t.vexx.position) > 0.5f);
+  }
+  {
     // A jump that he wants up to 0.3 seconds before he lands
     const auto jumps = [](int early) {
       Try t(Flat(), {0, 4, 0});
@@ -662,6 +678,45 @@ static void TestLedges() {
   CHECK(up.vexx.action == Action::Idle && up.vexx.onGround && Near(up.Feet(), 5) && up.vexx.position[0] > -0.1f);
   up.Run(0.5f, kRun);
   CHECK(up.vexx.position[0] > 1 && Near(up.Feet(), 5));
+  {
+    // The animation also carries him forward, onto the ledge, after it has leaned him back a little.
+    Try onto = t;
+    onto.settings.ledge.pullUpForward = {0, -0.1f, 0.24f};
+    const float hands = place(onto, LedgeHands::kLeft)[0];
+    onto.Run(Vexx::kStep, {0, 0, true, false});
+    float least = 1000;
+    onto.Run(1.2f, kStand, [&] { least = std::min(least, onto.vexx.position[0]); });
+    // (It ends a picture early, so a little before the end of the way.)
+    CHECK(onto.vexx.action == Action::Idle && Near(onto.vexx.position[0], hands + 0.22f, 0.02f) && Near(least, hands - 0.1f, 0.02f));
+    // He begins slowly, as his file says for a change of animations.
+    const auto value = [](std::string name, double number) { return vexxed::TextPart{std::move(name), "", {number}, {}}; };
+    Try slow = t, fast = t;
+    slow.settings.transitions = vexxed::Transitions::Read({"actor", "", {}, {{"deft", "", {}, {value("blnd", 4), value("time", 0.2)}}}});
+    slow.Run(0.07f, {0, 0, true, false});
+    fast.Run(0.07f, {0, 0, true, false});
+    CHECK(slow.vexx.action == Action::PullUp && slow.vexx.position[1] < fast.vexx.position[1] - 0.02f && slow.vexx.position[1] > t.vexx.position[1] - 0.25f);
+    slow.Run(1.2f, kStand);
+    CHECK(slow.vexx.action == Action::Idle && Near(slow.Feet(), 5));
+    // Something else than what he holds on to is in his way: it throws him back from the ledge. A part of what he holds does not.
+    const auto withRock = [&](bool isOther) {
+      Builder level, rock;
+      level.Floor(-100, 100, -100, 100, 0, 0);
+      level.Box(0, 10, -3, 3, 0, 5, kLedge);
+      (isOther ? rock : level).Box(0.45f, 1, -1, 1, 5, 6);
+      Try with = t;
+      with.world = level.Build();
+      if (isOther) {
+        rock.Build();
+        with.world.Place(with.world.AddMesh(rock.mesh), kNoChange);
+      }
+      with.settings.ledge.pullUpForward = {0, -0.1f, 0.24f};
+      with.Run(Vexx::kStep, {0, 0, true, false});
+      bool fell = false;
+      with.Run(1.2f, kStand, [&] { fell = fell || (with.vexx.action == Action::Fall && with.vexx.velocity[0] < -3); });
+      return fell;
+    };
+    CHECK(withRock(true) && !withRock(false));
+  }
   Try crouches = t;
   crouches.Run(1.2f, {0, 0, true, false, true});
   CHECK(crouches.vexx.action == Action::Crouch);

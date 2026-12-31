@@ -304,7 +304,9 @@ bool Vexx::LeapToShore(const VexxSettings& settings, const SolidWorld& world, co
 
 // WaterLeapToShoreAdvance: his animation carries him. After it he still moves forward for a moment.
 void Vexx::AdvanceLeapToShore(const VexxSettings& settings, const SolidWorld& world) {
-  const auto step = [&](const std::vector<float>& way) { return ClipSpeed(settings, Clip::LeapToShore, way); };
+  const float time = ClipTime(settings, Clip::LeapToShore), end = ClipEnd(settings, Clip::LeapToShore);
+  const auto place = [&](const std::vector<float>& way, float at) { return At(way, std::min(at, end) / time) * CarriedPart(settings, at); };
+  const auto step = [&](const std::vector<float>& way) { return (place(way, m_actionTime + kStep) - place(way, m_actionTime)) / kStep; };
   lean = bank = 0;
   // He keeps the speed that he has, and the animation comes on top of it.
   m_drift = (Forward() * step(settings.swim.leapForward) + Vector{0, step(settings.swim.leapUp), 0}) * kStep;

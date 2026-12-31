@@ -1755,13 +1755,20 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
     return state.scale[at(kScaleX) % 3] / FullSize(object)[at(kScaleX) % 3];
   if (channel >= kSpeedX && channel < kSpeedX + 3)
     return object == m_vexx.object ? m_order.worldSpeed[at(kSpeedX)].value_or(m_vexx.velocity[at(kSpeedX)]) : state.speed[at(kSpeedX)];
+  if (channel >= kLocalSpeedX && channel < kLocalSpeedX + 3) { // CMachinePartFormula::ChannelValue: along its own axes
+    const std::size_t axis = at(kLocalSpeedX);
+    if (object == m_vexx.object)
+      return m_order.speed[axis].value_or(Dot(m_vexx.velocity, ColumnOf(PlaceObject({}, state.degrees, {1, 1, 1}), axis)));
+    const Vector way = ColumnOf(state.place, axis);
+    return Dot(state.speed, way) / std::max(Length(way), 1e-6f);
+  }
   if (channel >= kVolume && channel < kPitch + 2)
     return m_output ? m_output->SoundValue(object, (channel - kVolume) % 2 + 1, channel >= kPitch) : 0;
   if (channel == kSpeed)
     return SpeedOf(object);
   if (channel == kAnimationSpeed)
     return state.animationSpeed;
-  return channel == kOpacity ? state.opacity : 0; // also the local ones, as in the original
+  return channel == kOpacity ? state.opacity : 0; // also the local places, as in the original
 }
 
 void LevelLinks::SetChannel(std::size_t object, int channel, float value) {

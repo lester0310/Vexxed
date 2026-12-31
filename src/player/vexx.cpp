@@ -58,7 +58,7 @@ void Vexx::Change(Action next) {
   if ((action >= Action::Slash1 && action <= Action::Launch && action != Action::Charge && action != Action::ChargeHold) || action == Action::ThrowFire ||
       (action >= Action::Uppercut && action <= Action::GroundBlast))
     FindTarget();
-  const Action before = std::exchange(action, next);
+  const Action before = m_cameFrom = std::exchange(action, next);
   if (next != Action::WallGrab && !IsSwimming() && !IsGliding())
     lean = 0;
   if (before >= Action::Glide && before <= Action::GlideBrake && !IsGliding())
@@ -639,7 +639,7 @@ bool Vexx::GrabLedgeNear(const SolidWorld& world, const Vector& before) {
 std::optional<std::array<Vector, 2>> Vexx::PullUpEnds() const {
   if (action != Action::PullUp)
     return std::nullopt;
-  return std::array{m_hungAt, Vector{position[0], m_pullUpStart + m_pullUpHeight, position[2]}};
+  return std::array{m_hungAt, Vector{m_pullUpEnd[0], m_pullUpStart + m_pullUpHeight, m_pullUpEnd[2]}};
 }
 
 Vector Vexx::CameraTarget() const {
@@ -921,7 +921,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
       StartJump(settings, Action::WallJump);
   } else if (IsHanging()) {
     if (m_sinceJumpPressed <= kLatestWallJump)
-      PressJumpAtLedge(world, controls);
+      PressJumpAtLedge(settings, world, controls);
   } else if (IsOnPole()) {
     if (m_sinceJumpPressed <= kLatestWallJump)
       LeapFromPole(settings);

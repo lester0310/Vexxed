@@ -320,8 +320,10 @@ bool LevelReactions::StopsBlow(const Vector& start, const Vector& way, float rad
     const auto solid = std::find_if(m_solids.begin(), m_solids.end(), [&](const Solid& one) { return one.solid == hit.object; });
     if (solid == m_solids.end())
       return true;
+    // The level itself is the first object. The original gives it the kind 2 (CLevel sets it where it makes the actor of the world).
+    constexpr std::uint32_t kLevelKinds = 2;
     const LinkedLevel::Object& object = m_scene.level.objects[solid->object];
-    const std::uint32_t kinds = object.kinds.value_or(object.type ? object.type->kinds : 0);
+    const std::uint32_t kinds = solid->object == 0 ? kLevelKinds : object.kinds.value_or(object.type ? object.type->kinds : 0);
     return solid->health <= 0 && (kinds & kObstacleKinds) != 0;
   });
 }
@@ -452,7 +454,7 @@ void LevelReactions::Update(float passed, const Vexx* vexx, float day) {
     m_visitor.object = vexx->object;
     m_visitor.middle = vexx->body.position;
     m_visitor.place = vexx->place;
-    m_visitor.velocity = vexx->body.velocity;
+    m_visitor.velocity = vexx->body.LinkSpeed();
     m_visitor.eye = Vector{vexx->eye[0][3], vexx->eye[1][3], vexx->eye[2][3]};
     m_visitor.eyeDegrees = DegreesOf(vexx->eye);
     m_visitor.health = vexx->body.health;

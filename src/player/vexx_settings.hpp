@@ -34,6 +34,8 @@ inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 // vexx_animator.hpp takes the real ones from the animations.
 struct LedgeMoves {
   std::vector<float> pullUp = {0, 1.3f}; // how much higher he is
+  // The same to his right and forward: he leans back first, and ends a step in front of where his hands were.
+  std::vector<float> pullUpRight = {0, 0}, pullUpForward = {0, 0};
   // How far the left and the right hand are to the right of his middle
   using Hands = std::vector<std::array<float, 2>>;
   std::vector<float> sneakLeft = {0, 1}, sneakRight = {0, 1}; // with his back to a wall: how far one step takes him

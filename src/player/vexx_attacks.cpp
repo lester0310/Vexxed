@@ -4,6 +4,7 @@
 #include "vexx.hpp"
 
 #include "player/vexx_body.hpp"
+#include "player/vexx_modes.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -219,6 +220,26 @@ bool Vexx::StartStabs(const VexxSettings& settings) {
   return true;
 }
 
+// How much an animation that carries him does so at this time after it began. The original blends from the pose that he had into
+// the animation, and moves him by what the blended body does: so he begins slowly, as slowly as his files say for the two modes.
+float Vexx::CarriedPart(const VexxSettings& settings, float time) const {
+  return settings.transitions.Between(ModeName(m_cameFrom), ModeName(action)).Amount(time);
+}
+
+// Forward along the ground: where his own speed goes in a slash
+Vector Vexx::SlashWay() const { return Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()); }
+
+// His speed as the original keeps it, and as links read and change it. In a slash that is only what is left of his run: the animation
+// moves him on top of it, and is no part of it (CMachinePartFormula::ChannelValue reads the velocity of the physics).
+Vector Vexx::LinkSpeed() const { return IsSlashing() ? SlashWay() * m_slashSpeed : velocity; }
+
+void Vexx::SetLinkSpeed(const Vector& speed) {
+  if (IsSlashing())
+    m_slashSpeed = std::max(Dot(speed, SlashWay()), 0.0f);
+  else
+    velocity = speed;
+}
+
 // FuryAttackAdvance, and PunchAttackAdvance for the last one
 void Vexx::Stab(const VexxSettings& settings) {
   constexpr float kGrip = 0.25f, kLunge = 15, kLungeTime = 0.1f;
@@ -240,7 +261,7 @@ void Vexx::Stab(const VexxSettings& settings) {
   // SetVelocityOverride(forward * 15, 0.1, 1): on top of his own speed, and it gets evenly slower until the time is over.
   const bool lunges = action == Action::Stab && m_stabs > 1 && m_stabTime < kLungeTime;
   const float lunge = lunges ? kLunge * std::max(1 - (m_stabTime + kStep) / kLungeTime, 0.0f) : 0;
-  velocity = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()) * (m_slashSpeed + lunge);
+  velocity = SlashWay() * (m_slashSpeed + lunge);
 }
 
 // AttemptToHandleMightyGauntlets. The original can do it wherever he is, also on a wall or a pole. That was not tried.
@@ -317,7 +338,7 @@ void Vexx::Slash(const VexxSettings& settings, const SolidWorld& world, bool att
                             : action == Action::Slash3 ? &settings.attack.slash3
                                                        : nullptr)
     carried = ClipSpeed(settings, clip, *forward);
-  velocity = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()) * (m_slashSpeed + carried);
+  velocity = SlashWay() * (m_slashSpeed + carried);
   // The three slashes do not carry him over an edge.
   if ((action == Action::Slash1 || action == Action::Slash2 || action == Action::Slash3) && IsAtEdge(world)) {
     m_slashSpeed = 0;

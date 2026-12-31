@@ -197,6 +197,8 @@ public:
   void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on
   // His blow has hit something that does not give way: he goes back a little, away from `from`, or from where he looks.
   void BounceBack(const std::optional<Vector>& from);
+  Vector LinkSpeed() const;                // his speed for links: in a slash without what the animation adds
+  void SetLinkSpeed(const Vector& speed);
   void Push(const Vector& speed); // for a moment, and only if nothing is in the way
   // CPlayerObject::LockoutAirControl: so many seconds; -1 until he lands; 0 ends it. After the time he gets the control back little by little.
   void LockAirControl(float seconds) {
@@ -297,7 +299,7 @@ private:
   bool TryToGrabLedge(const SolidWorld& world, const Hit& hit);
   bool CanStandAt(const SolidWorld& world, const Vector& place, float deeper = 0) const;
   bool CanPullUp(const SolidWorld& world) const;
-  void PressJumpAtLedge(const SolidWorld& world, const VexxControls& controls);
+  void PressJumpAtLedge(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   void Hang(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   void MoveHand(const VexxSettings& settings, const SolidWorld& world);
   bool MoveTo(const SolidWorld& world, const Vector& place, float backward);
@@ -462,6 +464,9 @@ private:
   float m_stabTime = 0;            // of this one
   bool m_endsStabs = false;
   float m_attackPause = 1000;      // since the button was pressed, also if that had an effect
+  Vector SlashWay() const;
+  Action m_cameFrom = Action::Idle; // what he did before
+  float CarriedPart(const VexxSettings& settings, float time) const;
   float m_slashSpeed = 0;       // what is left of his speed while he slashes
   std::optional<Clip> m_turn;   // how his feet turn while he stands or skids
   float m_side = 0;             // the stick, to the right
@@ -523,9 +528,11 @@ private:
   float m_attackDelay = 0; // no attack in the air for so long: he has just let go of a wall or bars with that button
   bool m_barKeepsYaw = false;   // he came from a wall
   float m_pullUpStart = 0;      // his height then
+  Vector m_pullUpWay{};         // how far the animation has carried him since
   Vector m_hungAt{};            // where he hung before
   float m_pullUpPart = 0;       // how much of it is done, from 0 to 1
   float m_pullUpHeight = 0;     // how much higher he is at the end
+  Vector m_pullUpEnd{};         // where he stands then; only x and z
   float m_pushBackTime = 0;     // how long he still moves backward, out from under something low
   float m_fallHeight = 0; // where he began to fall to his death
   float m_swimForce = 0, m_lastSwimForce = 0; // the second one: a step earlier

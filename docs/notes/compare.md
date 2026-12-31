@@ -7,14 +7,14 @@ Two things compare the port with the original:
 - **Traces**, described here: the original game runs in Dolphin, the port runs beside it with the same input, and both write down
   what Vexx does in each frame. This covers every rule of the game that shows in his place, speed, angles, health or mode.
 
-**State (31 December 2026): it works.** 26 scenes are recorded from the original in `tests/scenes`. 24 are the same in the port, and 2
-differ for a reason that is written down (see [Scenes](#scenes)).
+**State (31 December 2026): it works.** 28 scenes are recorded from the original in `tests/scenes`, and all are the same in the port
+(see [Scenes](#scenes)).
 
 ```bash
 python3 tools/compare_scene.py orig/rom.rvz
 ```
 
-plays all scenes in the port (about 5 seconds, no window, no Dolphin) and fails if one is not as expected.
+plays all scenes in the port (about 6 seconds, no window, no Dolphin) and fails if one is not as expected.
 
 ## The parts
 
@@ -82,11 +82,30 @@ What the scenes have shown, fixed on 31 December 2026 (`TestAsInOriginal` in `te
 - The fastest fall is 40 m/s, not 40.5. In a fall out of the level he flies on to the side.
 - After a death the picture gets black for 2 s before the level begins again.
 
-What still differs:
+What the last two scenes that differed have shown, fixed on the same day (`TestAsInOriginal` and `TestLedges` in
+`tests/movement_test.cpp`, `TestOwnSpeedOfVexx` in `tests/level_links_test.cpp`):
 
-- `ledge_tower`: near the end of a pull-up onto uneven rock his body touches it, and the original throws him off. The port looks only over
-  his head: with the original's rule he would fall from good ledges, too, because the port does not move him sideways with the animation.
-- `slash_against_a_slope`: at a slope in the temple the original brings him back down in a slash, the port lets him go up. Not explained yet.
+- **The level itself stops his claws** (`slash_against_a_slope`). A slash looks for an obstacle between him and its blow, among objects of
+  the kinds 1, 2 and 256 without health. The original gives the level the kind 2; the port gave it none, so only objects threw him back
+  (`LevelReactions::StopsBlow`). The scene hit a low mound, not a wall.
+- **A link then brings his speed forward to 0 in 0.2 s**, slowly at first. It reads the speed along his own axes
+  (`CMachinePartFormula::ChannelValue`), which the port answered with 0, so the change began at 0 and did nothing. In a slash this speed
+  is only what is left of his run (`Vexx::LinkSpeed`): the animation moves him on top of it and is no part of it.
+- **A pull-up follows its animation all the way** (`ledge_tower`, `ledge_pull_up`): he leans back 8 cm, and ends 24 cm in front of where
+  his hands were. The port only lifted him, so he stood at the very edge. What he holds on to does not stop him on the way
+  (`ShouldCollideWith`), everything else does: in the first 0.2 s he slides along it, after that it throws him back from the ledge. At the
+  tower his head pushes him 3 cm aside from the next rock at once, and his feet touch it 0.6 s later.
+- **An animation that carries him begins slowly**, because the original blends from the pose that he had and moves him by what the
+  blended body does. How slowly is in his file (`trns` and `deft`: 0.2 s, slow at both ends). The pull-up and the leap to the shore do
+  this now (`Vexx::CarriedPart`); the leap was 0.49 m away from the original before, and is 0.09 m now.
+
+What still differs, inside the limits:
+
+- The slashes do not begin slowly yet: their first frames are up to 0.1 m away. The pose before them is not at the same place as their
+  first picture, which the rule above does not cover.
+- At the mound the original's speed slides a little to the side along it (0.1 m in the scene).
+- When he catches a ledge, the original swings him in for a moment (0.25 m).
+- That the level stops his claws is checked only by the scene, so only with the disc.
 
 ## How the recorder reads the game
 

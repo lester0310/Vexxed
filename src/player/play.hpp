@@ -119,6 +119,7 @@ public:
   // He came through a rift, as he was in another level before: `through` leads from there to here. See FollowCamera::GoThrough
   void GoThrough(const Play& before, const Matrix& through, const Vector& middle, const Vector& front);
   void SetSpeed(const Vector& speed) { m_vexx.velocity = speed; }
+  void SetLinkSpeed(const Vector& speed) { m_vexx.SetLinkSpeed(speed); } // what a link has changed, see Vexx::LinkSpeed
 
   // What he began to do in the last Update, in order. There can be several, or none.
   struct Change {

@@ -308,14 +308,22 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         if (order.position || order.degrees)
           play.Put(order.position.value_or(play.Get().position), order.degrees ? *order.degrees * kRadians : play.Get().yaw);
         const vexxed::Vector back = play.Get().Forward() * -1, up{0, 1, 0}, right = Cross(up, back);
-        vexxed::Vector speed = play.Get().velocity;
+        vexxed::Vector speed = play.Get().LinkSpeed();
+        bool changesSpeed = false;
         const vexxed::Vector axes[] = {right, up, back};
         for (std::size_t i = 0; i < 3; ++i)
-          if (order.speed[i])
+          if (order.speed[i]) {
             speed = speed + axes[i] * (*order.speed[i] - Dot(speed, axes[i]));
-        for (std::size_t i = 0; i < 3; ++i)
+            changesSpeed = true;
+          }
+        for (std::size_t i = 0; i < 3; ++i) {
           speed[i] = order.worldSpeed[i].value_or(speed[i]);
-        play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
+          changesSpeed = changesSpeed || order.worldSpeed[i];
+        }
+        if (order.isHeld)
+          play.SetSpeed({});
+        else if (changesSpeed)
+          play.SetLinkSpeed(speed);
         if (order.isHeld)
           play.Stay();
         if (order.isSeated)
