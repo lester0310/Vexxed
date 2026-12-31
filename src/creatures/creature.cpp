@@ -911,6 +911,9 @@ void Creature::Touch(Context& context) {
   }
   if (IsGhost() || m_settings->swims) // it flies through him
     return;
+  // CommonStunSetup: what is stunned, or held on his claws, is not in his way. Only a Boulder Dasher that stands stunned is.
+  if (IsStunned() && !(m_settings->species == Species::BoulderDasher && m_mode == CreatureMode::Stunned))
+    return;
   constexpr float kPush = 6;
   Event push{Event::Kind::Pushed};
   push.push = away * kPush;

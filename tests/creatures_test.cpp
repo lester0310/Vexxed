@@ -150,6 +150,28 @@ static void TestStabs() {
   air.all.Strike(blow);
   air.Run(0.05f);
   CHECK(air.all.Get(flying).Mode() == Mode::StunnedByFury);
+
+  // A large one reaches him while he holds it. It must not push him back (CCreature::CommonStunSetup), but it does before he strikes.
+  Play large(Floor(60));
+  settings.radius = 0.9f;
+  settings.health = 20;
+  const std::size_t big = large.all.Add(settings, {0, 0.9f, -1}, 0);
+  large.prey.position = play.prey.position;
+  large.Run(0.05f);
+  CHECK(large.Count(Kind::Pushed) > 0);
+  blow.number = 1;
+  large.all.Strike(blow);
+  large.Run(0.05f);
+  CHECK(large.all.Get(big).Mode() == Mode::Stunned);
+  const auto pushes = large.Count(Kind::Pushed);
+  large.Run(0.2f);
+  large.prey.isStabbing = true;
+  for (blow.number = 2; blow.number < 6; ++blow.number) {
+    large.all.Strike(blow);
+    large.Run(0.15f);
+    CHECK(large.all.Get(big).Mode() == Mode::StunnedByFury);
+  }
+  CHECK(large.Count(Kind::Pushed) == pushes);
 }
 
 // A link of the game pushes a Podling forward while it attacks. A wall must stop it.

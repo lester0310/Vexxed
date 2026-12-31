@@ -59,6 +59,8 @@ the original does exactly the same.
 - They go on as long as the button is pressed at least every 0.2 s, but for 12 stabs at most. Then comes the last one, which strikes like a third slash.
 - The creature (mode 11, `StunnedByFury`) is held 0.8 in front of him, and 0.35 (`cfapyo`) below his middle. Only it is struck. Even without health it
   dies only after the last stab, once it has landed.
+- What is stunned or held is not in his way (`CommonStunSetup` turns its contact with him off; only a Boulder Dasher that stands stunned turns it on
+  again). Until 2026-12-31 a large creature that he held pushed him back at 6 a second, further than his stabs carried him forward.
 - He can jump out of them, or kick up with the crouch button.
 
 **Slashes aim.** After each attack he remembers the nearest stunned creature within 5 and 60 degrees (`fMaxTargetRadius`, `fRange`). If the next slash comes within
