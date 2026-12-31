@@ -273,6 +273,11 @@ vexxed::TouchHints ButtonHints(const Scene& scene) {
   if (!scene.reactions)
     return out;
   const auto& links = scene.reactions->Links();
+  if (out.isWatching && links.StickSteers() && !(scene.stage && scene.stage->HasController())) {
+    out.isWatching = false; // the stick turns a sundial, and Jump gets him off it
+    out.jumpFaded = !links.OthersFeel(vexxed::MenuButton::kA);
+    out.attackFaded = !links.OthersFeel(vexxed::MenuButton::kB);
+  }
   if (listens && vexx.CanLift() && links.FindCarriable(vexx.position, vexx.yaw) != vexxed::LevelLinks::kNone) // as in MoveVexx
     out.attack = TouchIcon::Lift, out.attackFaded = false;
   else if (listens && vexx.CanUse() && links.FindUsable(vexx.position, vexx.Forward()) != vexxed::LevelLinks::kNone)

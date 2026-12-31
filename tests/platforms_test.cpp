@@ -649,7 +649,25 @@ static void TestTurnPastPoint() {
   CHECK(last && std::fabs(std::remainder(*last - 90, 360.0f)) < 1);
 }
 
+// While the player turns a sundial, the stick on a touchscreen has to stay. In a scene there is nothing to steer.
+static void TestSteering() {
+  const auto give = [](int target, int vexx) { return Event("Controller", {Value("targetid", 1), Value("tact", target), Value("pact", vexx)}); };
+  constexpr std::uint32_t kA = 0x40, kB = 0x80; // the sundials name A by its number, 6
+  for (const bool hasStick : {true, false}) {
+    Scene scene({}, {LinkOf(Cause("Embarked by"), {give(1, 2), Event("CoCh", {Value("targetid", 1), Value("cha", hasStick ? 31 : 36), Value("a", 0.002), Value("tach", 28)})}),
+                     LinkOf(Cause("CoBu", {Value("b", 6)}), {give(2, 1)})});
+    CHECK(!scene.links->StickSteers());
+    scene.Step(true, 2);
+    CHECK(!scene.links->VexxListens() && scene.links->StickSteers() == hasStick);
+    CHECK(scene.links->OthersFeel(kA) && !scene.links->OthersFeel(kB));
+    scene.links->SetButtons({kA, 0, kA}); // the jump gives the controller back
+    scene.Step(true);
+    CHECK(scene.links->VexxListens() && !scene.links->StickSteers() && !scene.links->OthersFeel(kA));
+  }
+}
+
 int main() {
+  TestSteering();
   TestTurnPastPoint();
   TestBounces();
   TestStop();

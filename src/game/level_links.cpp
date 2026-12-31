@@ -850,7 +850,6 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   if (one.state.heldFor > 0 && (one.state.heldFor -= seconds) <= 0)
     Hold(object, 0);
   // CWindShip::Update: the airship of the sixth world flies faster while Vexx, who sits at its cannon, holds this button.
-  constexpr std::uint32_t kFasterButton = 0x80;
   constexpr float kFaster = 3;
   if (one.listens && (m_buttons.held & kFasterButton) != 0 && SameName(m_level.objects[object].type->code, "WindShip"))
     seconds *= kFaster;

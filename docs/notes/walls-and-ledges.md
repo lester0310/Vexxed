@@ -392,6 +392,9 @@ Rules that the port had differently until the audit of 2026-12-30 (`plans/audit-
 - **Turning around.** Only from a jog or a run, and only if the turn is more than 135 degrees *to the left*, he skids to a stop first
   (`JogAdvance`, `RunAdvance`: the test has no absolute value). To the right he turns in an arc. From a jog he always skids, from a run
   only above 3 m/s; slower he stands at once.
+- **Edges and small dips.** He moves along the slope that his foot ball touches, not along the surface that ends there. Only where that
+  touch is steeper than 45 degrees, the ground just below counts (`HandleFootSphereCollision`, `CheckForGroundJustBelowFeet`). With the
+  slope of the surface he got stuck at each joint of the tail in Dragonsreach, because it led him down into the dip.
 - **Slippery ground** makes him slide however flat it is (`SlidesOnSurface`). Up to 5 degrees nothing pulls him: he goes on where he
   went, not slower than `fMinSpeed`.
 - **End of a slide.** A moment after the slippery ground ends: above 2 m/s he skids low without control (mode 89, `SKID_LEFT_FACING`),

@@ -54,7 +54,7 @@ struct TouchHints {
   bool attackSwims = false; // he is in water, where Attack is the button that moves him
   bool isHeld = false;      // something holds him: only the stick helps
   bool hasVexx = false;     // a level with him runs. Without him there are no buttons at all
-  bool isWatching = false;  // the player does not move him now, as in a scene: nothing but Pause is shown, and a tap anywhere is A
+  bool isWatching = false;  // the player moves neither him nor, say, a sundial, as in a scene: nothing but Pause is shown, and a tap anywhere is A
   std::vector<TouchAnswer> answers; // while a question waits. Then a tap beside them does nothing.
 
   // The power of his claws

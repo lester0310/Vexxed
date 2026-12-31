@@ -47,7 +47,7 @@ public:
   void Release(std::size_t object);
   // CFreeFollowCameraBehavior::RemoveAllActorsToKeepInView / CJinxedCamera::RemoveAllActorsToKeepInView
   void ReleaseAll();
-  // CBlendedCamera::DoNextLookAtPosition: slows look-at changes briefly (e.g. slope transitions).
+  // CBlendedCamera::DoNextLookAtPosition: slows look-at changes briefly, when something pushes him. Not on slopes: the picture jumps when it ends.
   void SoftLookAt(float seconds = 0.07f) { m_softLookAtTime = std::max(m_softLookAtTime, seconds); }
   // CBlendedCamera::NormalizedScreenCoordinates: x in [0, 1] from center to horizontal edge, y in [-1, 1] from bottom to top.
   std::array<float, 2> NormalizedScreenCoordinates(const Vector& point, float aspect = 4.0f / 3.0f, float partX = 1.0f, float partY = 1.0f) const;

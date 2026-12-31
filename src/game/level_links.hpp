@@ -262,6 +262,10 @@ public:
   bool VexxListens() const { return m_vexx.object == kNone || (m_objects[m_vexx.object].listens && !m_isVexxHidden); }
   // A heart that he has taken opens the menu that saves the game. The one in the first level disappears before that. True once.
   bool TakeSaveWish() { return std::exchange(m_wantsSave, false); }
+  // Whether the stick moves something else in place of Vexx, such as a sundial or the cannon of the airship
+  bool StickSteers() const;
+  static constexpr std::uint32_t kFasterButton = 0x80; // of the airship
+  bool OthersFeel(std::uint32_t buttons) const; // whether something besides him has the controller and waits for one of them
   void LetVexxListen(bool listens = true) { if (m_vexx.object != kNone) m_objects[m_vexx.object].listens = listens; }
   std::size_t Focus() const { return m_focus; } // the widget that has it, or kNone
   // For a finger: the same as if the buttons had led there. False: nothing in this menu feels the buttons now.

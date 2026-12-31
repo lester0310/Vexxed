@@ -691,6 +691,42 @@ static void TestLedges() {
   }
 }
 
+// The first bones of the tail in Dragonsreach: at each joint a small dip crosses the way up. He runs through without getting stuck.
+static void TestJoints() {
+  // Distance along the way and height, as in the level
+  constexpr float kShape[][2] = {{0, 0},           {2, 0.648f},      {2.947f, 0.864f}, {3.13f, 0.695f},  {3.361f, 0.814f}, {3.813f, 1.001f},
+                                 {3.972f, 1.108f}, {4.109f, 1.208f}, {7.553f, 1.202f}, {7.635f, 1.081f}, {7.785f, 1.006f}, {8.226f, 1.039f},
+                                 {8.381f, 1.19f},  {8.493f, 1.278f}, {9.147f, 1.647f}, {10.117f, 1.975f}, {40, 1.975f}};
+  Builder level;
+  level.Floor(-50, 0, -50, 50, 0, 0);
+  for (std::size_t i = 1; i < std::size(kShape); ++i)
+    level.Floor(kShape[i - 1][0], kShape[i][0], -50, 50, kShape[i - 1][1], kShape[i][1]);
+  // How his steps fall on the joints decides how much they hold him, so he starts from different places.
+  for (int i = 0; i < 10; ++i) {
+    Try t(level.Build(), {-3 + 0.01f * static_cast<float>(i), 0, 0});
+    t.Run(0.65f, kRun);
+    float slowest = 100;
+    t.Run(3, kRun, [&] { slowest = std::min(slowest, Length(t.vexx.velocity)); });
+    CHECK(slowest > 2 && t.vexx.position[0] > 15);
+  }
+
+  // The picture does not jump there: the camera never looks up or down much faster or slower than one step before.
+  const SolidWorld world = level.Build();
+  const VexxSettings settings;
+  Play play({-3, kSole, 0}, kCamera, -20);
+  float before = 0, turnBefore = 0, jolt = 0;
+  for (int i = 0; i < 220; ++i) {
+    play.Update(settings, world, kRun, {}, 1.0f / 60);
+    const Vector way = play.Camera().lookAt - play.Camera().eye;
+    const float tilt = std::atan2(way[1], std::hypot(way[0], way[2])) * 180 / kPi, turn = tilt - before;
+    if (i > 1)
+      jolt = std::max(jolt, std::fabs(turn - turnBefore));
+    before = tilt;
+    turnBefore = turn;
+  }
+  CHECK(jolt < 0.5f && play.Get().position[0] > 10);
+}
+
 static void TestSlopes() {
   // Up and down 40 degrees
   Builder level;
@@ -2610,6 +2646,7 @@ int main() {
   TestBars();
   TestPoles();
   TestAttacks();
+  TestJoints();
   TestSlopes();
   TestFalling();
   TestBumps();
