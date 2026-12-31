@@ -66,9 +66,23 @@ struct LinkedLevel {
     std::string expressions{}; // the face that plays together with it; may be empty
     std::vector<Clip> clips{}; // all anim entries with freq weights (CActor::GetModeAnimation)
   };
+  // CPartInfo::ParseProperty: what the number FLAG of a shape means. Without any of its bits a shape does everything; with 1 all
+  // but stopping at the level; with 2 it only stops at the level. The other bits are taken as they are.
+  static constexpr std::uint8_t kStopsAtLevel = 8, kMeetsObjects = 16, kFeelsBlows = 64;
+  static std::uint8_t ShapeFlags(int given) {
+    auto flags = static_cast<std::uint8_t>(given);
+    if ((flags & 0x7B) == 0)
+      flags |= 0x78;
+    if ((flags & 1) != 0)
+      flags = static_cast<std::uint8_t>((flags | 0x78) & ~8);
+    if ((flags & 2) != 0)
+      flags = static_cast<std::uint8_t>((flags & ~0x78) | 8);
+    return flags;
+  }
   struct Ball { // a part of the shape of an object that is not a model, in its own space
     std::array<float, 3> middle{};
     float radius = 0;
+    std::uint8_t flags = 0x78; // as ShapeFlags gives them
   };
   // Where the saved values keep whether this has been collected: a file as in LevelLinks::SavedName, and a number in it
   struct OwnValue {
@@ -112,8 +126,16 @@ struct LinkedLevel {
     bool goesOn = false;  // it hears of what it hits, but nothing stops it
     float elasticity = 1; // this part of its speed it keeps when it hits something
     float friction = 0;
-    float mass = 1;       // 0: none; kImmovable: nothing moves it
+    float mass = 1;       // 0: none; kImmovable: nothing moves it, which is what a file without a weight gives
     bool isBall = false; // Vexx can kick it, see kicked_balls.cpp
+    // CActor::UpdateBasicPhysics: every thing that has a weight and a gravity falls in each frame, also one that has not moved yet. So
+    // it lies on what is under it, and rides on it if that carries. Only what has a ball that stops at the level takes part: without
+    // one a thing of the original falls through the level, or rests on a shape that the port does not have. Creatures, Vexx and rings
+    // fall by their own code.
+    bool FallsFromTheStart() const {
+      const bool hasBall = fallRadius > 0 || (hitRadius > 0 && !goesOn) || flyRadius > 0 || !balls.empty();
+      return hasBall && !creature && code != "Player" && code != kRing;
+    }
     std::vector<Ball> targets; // only of what has no model and feels blows, see blow_targets.hpp
     float gravity = 0;       // of the usual one. Only spares fall.
     TypeLinks links;

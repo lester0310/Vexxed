@@ -27,6 +27,18 @@ static Vector Movement(const RegionSettings& region, const Vector& at, const Mat
   return push.movement;
 }
 
+// The drag of a region counts for what is in it, unless it is water: there swimming slows him.
+static void TestDrag() {
+  RegionSettings air, water;
+  air.drag = water.drag = 2;
+  water.density = 1;
+  RegionPush inAir, inWater;
+  AddPush(inAir, air, kNoChange, nullptr, {});
+  AddPush(inAir, air, kNoChange, nullptr, {});
+  AddPush(inWater, water, kNoChange, nullptr, {});
+  CHECK(inAir.drag == 4 && inWater.drag == 0 && inAir.IsNothing());
+}
+
 static void TestEffects() {
   RegionSettings region;
   CHECK(!region.Pushes());
@@ -97,6 +109,7 @@ static void TestPath() {
 }
 
 int main() {
+  TestDrag();
   TestEffects();
   TestFields();
   TestPath();

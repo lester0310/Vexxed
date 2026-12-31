@@ -149,13 +149,18 @@ void Apply(const TextPart& settings, LinkedLevel::OwnValue& own) {
 }
 
 // Those that only show where something is, or that others use, have the bit 1 in FLAG.
-void ReadBalls(const TextPart& shapes, std::vector<LinkedLevel::Ball>& balls) {
+// `forBlows`: those that his blows can hit (CRecentPlayerAttacks::FindAttack and ApplyPlayerAttack look for the bit 64 alone), whatever
+// else they do. Else the port's own choice, which has not been checked against the original: all but those with the bit 1.
+void ReadBalls(const TextPart& shapes, std::vector<LinkedLevel::Ball>& balls, bool forBlows = false) {
   for (const TextPart& shape : shapes.parts) {
     const TextPart *kind = shape.Find("type"), *settings = shape.Find("prps");
-    if (shape.name != "coll" || !kind || !SameName(kind->text, "S") ||
-        (static_cast<int>(Real(ReadNumber(settings && settings->Find("flag") ? *settings : shape, "flag", 0))) & 1) != 0)
+    if (shape.name != "coll" || !kind || !SameName(kind->text, "S"))
       continue;
-    balls.push_back({ReadVector(shape, "pos", {}), ReadVector(shape, "size", {})[0] / 2});
+    const int given = static_cast<int>(Real(ReadNumber(settings && settings->Find("flag") ? *settings : shape, "flag", 0)));
+    const std::uint8_t flags = LinkedLevel::ShapeFlags(given);
+    if (forBlows ? (flags & LinkedLevel::kFeelsBlows) == 0 : (given & 1) != 0)
+      continue;
+    balls.push_back({ReadVector(shape, "pos", {}), ReadVector(shape, "size", {})[0] / 2, flags});
   }
 }
 
@@ -347,7 +352,8 @@ private:
         out.gravity = out.code.ends_with("Region") ? 0 : Real(ReadNumber(part, "gravity", 0));
         out.elasticity = std::clamp(Real(ReadNumber(part, "elasticity", 1)), 0.0f, 1.0f);
         out.friction = std::max(Real(ReadNumber(part, "friction", 0)), 0.0f);
-        out.mass = part.Find("mass") ? LinkedLevel::MassFrom(ReadNumber(part, "mass", 0)) : 1;
+        // CBasicPhysics::ResetMass: a file that gives no weight means that nothing moves the thing, as with the weight 0.
+        out.mass = LinkedLevel::MassFrom(ReadNumber(part, "mass", 0));
         if (SameName(out.code, GeneratorSettings::kCode))
           type.generator.emplace().Apply(part);
         type.path.Apply(part);
@@ -378,7 +384,7 @@ private:
     if (const TextPart* shapes = actor->Find("cols"); shapes && ((out.kinds & LinkedLevel::kPickup) != 0 || LinkedLevel::IsFire(out)))
       ReadBalls(*shapes, out.balls);
     else if (shapes && out.model.empty() && out.health > 0 && SameName(out.code, "Creature"))
-      ReadBalls(*shapes, out.targets);
+      ReadBalls(*shapes, out.targets, true);
     else if (shapes && out.model.empty() && SameName(out.code, "Actor"))
       ReadBalls(*shapes, out.touchBalls);
     else if (std::vector<LinkedLevel::Ball> balls; shapes && !out.model.empty() && !out.isCharacter && out.gravity > 0 && out.elasticity < 1) {

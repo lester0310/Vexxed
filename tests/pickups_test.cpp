@@ -150,8 +150,7 @@ static void TestLooseThingsRide() {
     type->gravity = 1;
     type->friction = 10;
     type->elasticity = 0.125f;
-    type->isBall = true; // so it falls from the start
-    thing.type = type;
+    thing.type = type; // no ball to kick: it falls from the start all the same, as everything with a weight and a gravity does
     const std::size_t crate = scene.level.objects.size() - 1;
     scene.log.floor = 0;
     scene.log.floorObject = ground;

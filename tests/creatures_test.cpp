@@ -295,6 +295,10 @@ static void TestTouch() {
 
   // In its attack it hurts, but not somebody who was just hurt.
   CHECK(Sting([](Play& play) { play.prey.canBeHurt = false; }) == 0);
+  // CRecentPlayerAttacks::FindAttack: while one of his blows of this mode covers the creature, its touch does nothing to him. A blow
+  // that is somewhere else does not protect him.
+  CHECK(Sting([](Play& play) { play.prey.blows = {{play.all.Get(0).position + Vector{2, 0, 0}, play.all.Get(0).position, 0.5f}}; }) == 0);
+  CHECK(Sting([](Play& play) { play.prey.blows = {{play.all.Get(0).position + Vector{9, 0, 0}, play.all.Get(0).position + Vector{5, 0, 0}, 0.5f}}; }) == 1);
   CHECK(Sting([](Play&) {}) == 1);
 }
 

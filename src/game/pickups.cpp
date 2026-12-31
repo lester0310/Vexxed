@@ -315,7 +315,10 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
   std::size_t other = kNone;
   // CActor::Update and HandleCollisionToActor: it rides on what it comes down on in this step, if that is made to carry. While it
   // lies still, nothing changes.
-  std::erase_if(m_passengers, [&](const auto& pair) { return pair.second == object; });
+  // UpdateBasicPhysics: what rode on something in the last step and does not rise is pressed down a little, so that it stays on it.
+  constexpr float kPressed = 0.1f, kRises = 0.01f;
+  if (std::erase_if(m_passengers, [&](const auto& pair) { return pair.second == object; }) > 0 && state.speed[1] <= kRises)
+    way[1] -= kPressed;
   std::size_t carrier = kNone;
   for (int i = 0; i < 3 && Length(way) > 0; ++i) {
     const auto bump = state.isSolid ? m_output->FindBump(object, state.position, way, radius) : std::nullopt;

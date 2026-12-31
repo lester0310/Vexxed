@@ -25,7 +25,9 @@ enum class Clip {
   SurfaceIdle, SurfaceSwim, WaterIdle, WaterSwim, WaterSwimUp, WaterSwimDown, LeapToShore,
   StoneRun, Glide, GlideDive, GlideBrake, Drown,
   Flinch, FlinchBackwards, KnockedBack, KnockedBackLand, GetUp, Dangle, PickedUp, Punched, Shocked, Struggle, BreakFree, Burn, FakeRun, OpenDoors, GateBlast, Finale, SceneCrouch, Balance, BalanceRight, BalanceLeft, LeanLeft, LeanRight, GetOnCannon, SitAtCannon, CannonRecoil, GetGlide, GetStone, GetSwim, BurstLeap, Die, DieSquashed, DieLava, DieQuicksand, DieInAir, LandDead, Celebrate, WallKnockback, SlideLeanLeft, SlideLeanRight, TurnKneeUp, TurnLowerKnee, TurnLeft, TurnRight, WallSneak, WallSneakLeft, WallSneakRight, WallPeekLeft, WallPeekRight, LookOver, LookTurn, Push, CarryIdle, CarryWalk, CarryJump, CarryFall, Lift, Throw, ThrowInAir,
-  LookAround, ScratchEar, Startle, LookLeft, LookRight, LookAtClaws, Scout, Count // when he has stood still for a while
+  LookAround, ScratchEar, Startle, LookLeft, LookRight, LookAtClaws, Scout, // when he has stood still for a while
+  SlideSkid, // out of a slide
+  Count
 };
 inline constexpr std::size_t kClips = static_cast<std::size_t>(Clip::Count);
 

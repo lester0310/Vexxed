@@ -209,6 +209,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       object.gravity = from.Gravity();
       m_balls.push_back({i});
     }
+    if (!from.isSpare && !type.isBall && type.FallsFromTheStart()) // CActor::UpdateBasicPhysics
+      object.gravity = from.Gravity();
     if (from.platform.DoesSomething())
       m_platforms.push_back({i, &from.platform, Sinker(from.platform)});
     if (from.tilt.Turns())
@@ -252,7 +254,8 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
   for (std::size_t r = 0; r < m_regions.size(); ++r) {
     constexpr std::uint32_t kVexx = 1 | 8;
     const LinkedLevel::Object& object = m_level.objects[m_regions[r].object];
-    if (!object.region.Pushes() || (object.region.appliesTo & kVexx) == 0)
+    const bool slows = object.region.density <= 0 && object.region.drag > 0; // CRegion::ApplyTo: its drag alone is enough
+    if ((!object.region.Pushes() && !slows) || (object.region.appliesTo & kVexx) == 0)
       continue;
     const LevelPath* path = object.region.path.effect != RegionSettings::Effect::None ? m_level.FindPath(object.pathId) : nullptr;
     m_pushers.push_back({r, path ? std::optional(path->WithLengthOne()) : std::nullopt});

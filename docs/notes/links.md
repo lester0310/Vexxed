@@ -676,8 +676,28 @@ they stand.
 - Seen in the running original: the keystones of the Podling garden, with 40 and 1 in their file, have the weight "nothing moves it" and
   the gravity 0, and stay where they are.
 
-Still different: a type whose file gives no weight has the weight 1 here, and "nothing moves it" in the original. A moving object whose
-only shape is its model or a box goes through the level in the original; only its balls stop it (`CActor::FindPartCollisionToActor`).
+A type whose file gives no weight is one that nothing moves, as in the original (`CBasicPhysics::ResetMass`). 1,247 types have none;
+six of them have a gravity, which so does nothing.
+
+Every thing with a weight, a gravity and a ball that stops at the level falls in each frame from the start of the level, not only once
+something has moved it (`CActor::UpdateBasicPhysics`). So it rides on a carrier that it stands on, and is pressed 0.1 down while it rides
+and does not rise. In the levels of the game this concerns eight objects; all others have their weight or gravity set to 0 by their level.
+
+Still different: a moving object whose only shape is its model or a box goes through the level in the original, and can rest on a ball
+or box of another object; only its balls stop it at the level (`CActor::FindPartCollisionToActor`). Here such a thing does not fall.
+
+## The flag of a collision shape (checked against the original on 31 December 2026)
+
+`CPartInfo::ParseProperty` turns the number FLAG of a shape into what it does: 8 it stops at the level, 16 it meets other objects, 64
+blows hit it. Without any of the bits 1, 2, 8, 16, 32 and 64 it does all of it; with 1 all but stopping at the level; with 2 it only stops
+at the level. `LinkedLevel::ShapeFlags` does the same. Of the 238 shapes in the object files, 105 do everything, 35 have the 1, 17 the 2,
+34 the 16, 8 the 24 and one the 64.
+
+- The shapes that blows hit (`targets`) are now those with the bit 64. Before, those with the 1 were left out and those with 2, 16 or 24
+  were taken.
+- Not changed, because what the original does with them was not read: the shapes for touching and for taking a pickup still leave out
+  those with the 1 (the wide second ball of a health pickup is one), and the readers for creatures and for solid shapes
+  (creatures/creature_settings.cpp, video/creature_things.cpp, files/level.cpp) keep their own rules.
 
 A run without a window that counts its frames (`--headless --frames`) steps the game by 1/60 s, like a run that writes a trace, so two such
 runs give the same result.

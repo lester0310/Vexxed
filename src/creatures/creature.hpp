@@ -40,6 +40,13 @@ struct Prey {
   bool isStabbing = false; // one stab after another: he holds the creature that he struck before, and strikes only this one
   int attack = 0;        // the number of his attack, while he attacks; else 0
   AttackKind attackKind = AttackKind::None;
+  // His blows since his mode changed: a ball on the way from where each began to where it is now. A creature that one of them
+  // covers does not touch him (CCreature::HandleCollisionToActor asks CRecentPlayerAttacks::FindAttack).
+  struct Cover {
+    Vector from{}, to{};
+    float radius = 0;
+  };
+  std::vector<Cover> blows;
 };
 
 // A blow of Vexx: a ball that moves from one point to another

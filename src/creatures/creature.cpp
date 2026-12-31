@@ -848,6 +848,9 @@ void Creature::Touch(Context& context) {
   const Vector low = prey->position + Vector{0, kPreyBottom + kPreyRadius, 0}, high = prey->position + Vector{0, kPreyTop - kPreyRadius, 0};
   if (Distance(middle, low, high) > m_settings->radius + kPreyRadius + 0.02f && !TouchesWithPart(low, high))
     return;
+  for (const Prey::Cover& blow : prey->blows)
+    if (Distance(middle, blow.from, blow.to) <= m_settings->radius + blow.radius)
+      return; // his blow is there: this is no touch
   auto& events = context.events;
   events.push_back({Event::Kind::Touched});
   if (m_settings->species == Species::MiniGooBeast) {
