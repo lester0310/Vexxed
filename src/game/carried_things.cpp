@@ -121,7 +121,7 @@ void LevelLinks::DropBurden(const Vector& position, float yaw, bool isThrown, Ou
   one.state.degrees = {0, yaw * kDegrees, 0};
   one.state.speed = isThrown ? Turned(kThrow, yaw) : Vector{};
   one.state.isSolid = true;
-  one.gravity = m_level.objects[object].type->gravity;
+  one.gravity = m_level.objects[object].Gravity();
   SetPlace(object);
   m_output->ShowChange(object);
   Handle(object, TriggerByVexx(CauseKind::Dropped));

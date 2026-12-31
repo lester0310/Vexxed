@@ -154,10 +154,10 @@ void LevelLinks::ForEachRider(std::size_t ground, const std::function<void(const
     act(m_vexx.middle, kVexxMass);
   for (const Rider& rider : m_riders)
     if (rider.ground == ground && !m_objects[rider.creature].state.isRemoved)
-      act(rider.position, m_level.objects[rider.creature].type->mass);
+      act(rider.position, m_level.objects[rider.creature].Weight());
   for (const auto& [carrier, passenger] : m_passengers)
     if (carrier == ground && m_objects[passenger].state.IsActive())
-      act(m_objects[passenger].state.position, m_level.objects[passenger].type->mass);
+      act(m_objects[passenger].state.position, m_level.objects[passenger].Weight());
 }
 
 void LevelLinks::UpdatePlatforms(float seconds) {

@@ -168,6 +168,31 @@ static void TestLooseThingsRide() {
   }
 }
 
+// The level decides whether one of its things falls: with its own weight or gravity of 0 it stays in the air, whatever its type says.
+static void TestTheLevelKeepsAThingInTheAir() {
+  for (const int kind : {0, 1, 2}) { // as its type; the level gives the gravity 0; the level gives the weight 0
+    Scene scene;
+    auto& thing = scene.Add({}, {0, 5, 0}, 1);
+    auto type = std::make_shared<LinkedLevel::Type>(*thing.type);
+    type->fallRadius = 0.5f;
+    type->gravity = 1;
+    type->mass = 40;
+    type->isBall = true; // so it falls from the start
+    thing.type = type;
+    if (kind == 1)
+      thing.gravity = 0;
+    if (kind == 2)
+      thing.mass = LinkedLevel::MassFrom(0);
+    const std::size_t object = scene.level.objects.size() - 1;
+    scene.log.floor = 0;
+    scene.vexx.middle = {50, 1, 50}; // out of the way
+    scene.Start();
+    scene.Step(1 / 60.0f, 30);
+    const float height = scene.links->Get(object).position[1];
+    CHECK(kind == 0 ? height < 4.5f : height == 5);
+  }
+}
+
 // A ball lies still until Vexx strikes it or runs into it. Then it rolls, and comes to rest.
 static void TestBalls() {
   Scene scene;
@@ -640,6 +665,7 @@ int main() {
   RUN(TestSeat);
   RUN(TestCarried);
   RUN(TestLooseThingsRide);
+  RUN(TestTheLevelKeepsAThingInTheAir);
   RUN(TestBalls);
   RUN(TestTakingOnce);
   RUN(TestTrackingFire);

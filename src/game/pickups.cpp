@@ -332,13 +332,13 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
       types |= bump->types;
       other = bump->object != kNone ? bump->object : other;
       const Vector side = state.speed - normal * into;
-      const float drop = type.friction * kGravity * type.gravity * std::max(normal[1], 0.0f) * seconds, length = Length(side);
+      const float drop = m_level.objects[object].Friction() * kGravity * m_level.objects[object].Gravity() * std::max(normal[1], 0.0f) * seconds, length = Length(side);
       // A boulder on a path does not bounce off the floor that it first drops onto, but off all that it hits later. So the first
       // one in Timberdale rolls off its ledge and comes down on its ramp; with a bounce there, it flies over it.
       bool& hasDropped = m_objects[object].hasDropped;
       const bool isFirstDrop = m_objects[object].slidePath && !hasDropped && normal[1] > 0.5f;
       hasDropped = hasDropped || isFirstDrop;
-      state.speed = (length > drop ? side * (1 - drop / length) : Vector{}) - normal * (into * (isFirstDrop ? 0 : type.elasticity));
+      state.speed = (length > drop ? side * (1 - drop / length) : Vector{}) - normal * (into * (isFirstDrop ? 0 : m_level.objects[object].Elasticity()));
       if (isFirstDrop) // it rests on the floor for now, and must not stick in it
         state.position = state.position + normal * 0.002f;
     }

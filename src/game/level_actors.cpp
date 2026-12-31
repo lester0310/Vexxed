@@ -250,7 +250,7 @@ void LevelLinks::ApplyFloatingPhysics(std::size_t object, float seconds) {
   const RegionPush push = PushAt(state.position);
   if (push.speed)
     state.speed = *push.speed;
-  const float mass = std::max(m_level.objects[object].type->mass, 0.01f);
+  const float mass = std::max(m_level.objects[object].Mass(), 0.01f);
   state.speed = state.speed + push.force * (seconds / mass) + push.dragForce * (seconds / mass);
   state.position = state.position + push.movement * seconds;
   const float depth = EstimateDepth(object);

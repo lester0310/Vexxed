@@ -347,7 +347,7 @@ private:
         out.gravity = out.code.ends_with("Region") ? 0 : Real(ReadNumber(part, "gravity", 0));
         out.elasticity = std::clamp(Real(ReadNumber(part, "elasticity", 1)), 0.0f, 1.0f);
         out.friction = std::max(Real(ReadNumber(part, "friction", 0)), 0.0f);
-        out.mass = std::max(Real(ReadNumber(part, "mass", 1)), 0.01f);
+        out.mass = part.Find("mass") ? LinkedLevel::MassFrom(ReadNumber(part, "mass", 0)) : 1;
         if (SameName(out.code, GeneratorSettings::kCode))
           type.generator.emplace().Apply(part);
         type.path.Apply(part);
@@ -478,6 +478,14 @@ private:
         object.flags = static_cast<std::uint32_t>(std::min(flags, 4294967295.0));
       object.isUsable = (object.flags.value_or(0) & kUsable) != 0;
       Apply(*settings, object.own);
+      if (settings->Find("mass"))
+        object.mass = LinkedLevel::MassFrom(ReadNumber(*settings, "mass", 0));
+      if (settings->Find("gravity") && !type->shared->code.ends_with("Region")) // as for the type: a region has no body
+        object.gravity = Real(ReadNumber(*settings, "gravity", 0));
+      if (settings->Find("friction"))
+        object.friction = std::max(Real(ReadNumber(*settings, "friction", 0)), 0.0f);
+      if (settings->Find("elasticity"))
+        object.elasticity = std::clamp(Real(ReadNumber(*settings, "elasticity", 1)), 0.0f, 1.0f);
       path.Apply(*settings);
       object.shadow.Apply(*settings);
       if (type->shared->creature)

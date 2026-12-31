@@ -661,3 +661,23 @@ most 45 degrees to the side. It gets the cause `PlUse`, and he does not strike. 
 The names of the buttons are those of another console: number 0x20, called B in the links, is **X** on the controller of the GameCube, and 0x80, called X, is **B**. The table
 `ControllerButtonCauseButtonToJoystickButtonMappings` with the buttons of `s_actions` (jump 0x1000, attack 0x2000) says so. So the solution is A, X, B there, and the space key, X and
 Backspace on the keyboard. **Open:** what hint the original gives, and which letters it shows.
+
+## The weight and gravity of one object (checked against the original on 31 December 2026)
+
+A level gives its objects a weight, a gravity, a friction and a bounce of their own (`Mass`, `Gravity`, `Friction`, `Elasticity` in the
+entry of the object); they replace those of the type (`CBasicPhysics::ParseProperty`). 2,105 objects of the game have a weight or a
+gravity that differs from their type. Most of them are crates, platforms and pickups whose level sets both to 0, so that they stay where
+they stand.
+
+- The weight 0 means that nothing moves the thing; a weight below 0 that it has none. Only a thing with a weight falls
+  (`CActor::UpdateBasicPhysics`), and a thing that nothing moves does not weigh on what carries it.
+- `LinkedLevel::Object::Mass`, `Gravity`, `Friction`, `Elasticity` and `Weight` give the values of one object. Nothing reads those of the
+  type directly any more.
+- Seen in the running original: the keystones of the Podling garden, with 40 and 1 in their file, have the weight "nothing moves it" and
+  the gravity 0, and stay where they are.
+
+Still different: a type whose file gives no weight has the weight 1 here, and "nothing moves it" in the original. A moving object whose
+only shape is its model or a box goes through the level in the original; only its balls stop it (`CActor::FindPartCollisionToActor`).
+
+A run without a window that counts its frames (`--headless --frames`) steps the game by 1/60 s, like a run that writes a trace, so two such
+runs give the same result.

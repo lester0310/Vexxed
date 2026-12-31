@@ -202,11 +202,11 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     object.own = from.own;
     if (from.isSpare) {
       state.isRemoved = true;
-      object.gravity = type.creature || SameName(type.code, LinkedLevel::kRing) ? 0 : type.gravity; // creatures and rings fall on their own
+      object.gravity = type.creature || SameName(type.code, LinkedLevel::kRing) ? 0 : from.Gravity(); // creatures and rings fall on their own
       m_spares.push_back(i);
     }
     if (type.isBall) {
-      object.gravity = type.gravity;
+      object.gravity = from.Gravity();
       m_balls.push_back({i});
     }
     if (from.platform.DoesSomething())
