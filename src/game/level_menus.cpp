@@ -80,14 +80,17 @@ bool LevelLinks::Use(const Vector& position, const Vector& forward, Output& outp
   return true;
 }
 
+// AGC is for the GameCube, ANY for all consoles. A single button B counts only without them.
+static std::uint32_t WantedButtons(const LinkParameters& cause) {
+  const std::uint32_t wanted = cause.Bits("agc") != 0 ? cause.Bits("agc") : cause.Bits("any");
+  return wanted != 0 ? wanted : 1u << std::clamp(cause.Integer("b"), 0, 24);
+}
+
 bool LevelLinks::FitsButtons(const LinkParameters& cause) const {
   const std::uint32_t down = cause.Bits("down"), up = cause.Bits("up");
   if ((m_buttons.held & down) != down || (m_buttons.held & up) != 0)
     return false;
-  // AGC is for the GameCube, ANY for all consoles. A single button B counts only without them.
-  std::uint32_t wanted = cause.Bits("agc") != 0 ? cause.Bits("agc") : cause.Bits("any");
-  if (wanted == 0)
-    wanted = 1u << std::clamp(cause.Integer("b"), 0, 24);
+  const std::uint32_t wanted = WantedButtons(cause);
   switch (cause.Integer("c")) {
     case 0:
       return (m_buttons.pressed & wanted) != 0;
@@ -225,7 +228,7 @@ bool LevelLinks::FeelsHeld(std::size_t object, std::uint32_t buttons) const { re
 bool LevelLinks::Feels(std::size_t object, std::uint32_t buttons, int how) const {
   const auto feels = [&](const Link& link) {
     const LinkParameters& cause = link.cause.parameters;
-    return link.cause.kind == CauseKind::ControllerButton && cause.Integer("c") == how && ((cause.Bits("agc") | cause.Bits("any")) & buttons) != 0;
+    return link.cause.kind == CauseKind::ControllerButton && cause.Integer("c") == how && (WantedButtons(cause) & buttons) != 0;
   };
   const LinkedLevel::Object& from = m_level.objects[object];
   const auto &own = from.links.All(), &all = from.type->links.links.All();
@@ -248,6 +251,23 @@ void LevelLinks::ChangeController(std::size_t target, const LinkParameters& para
     default:
       break;
   }
+}
+
+bool LevelLinks::StickSteers() const {
+  constexpr int kStick = 31; // to the right, and 32 forward: CMachinePartFormula::InputChannelType
+  const auto isStick = [](int channel) { return channel == kStick || channel == kStick + 1; };
+  const auto steers = [&](const Drive& drive) { return isStick(drive.formula.FirstChannel()) || isStick(drive.formula.SecondChannel()); };
+  return !VexxListens() && std::any_of(m_objects.begin(), m_objects.end(), [&](const auto& one) {
+    return one.listens && std::any_of(one.drives.begin(), one.drives.end(), steers);
+  });
+}
+
+bool LevelLinks::OthersFeel(std::uint32_t buttons) const {
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    if (i != m_vexx.object && m_objects[i].listens &&
+        (FeelsPressed(i, buttons) || FeelsHeld(i, buttons) || ((buttons & kFasterButton) != 0 && SameName(m_level.objects[i].type->code, "WindShip"))))
+      return true;
+  return false;
 }
 
 // CHistories::Copy: items S1 to S2 of the one file, to T1 and those behind it of the other

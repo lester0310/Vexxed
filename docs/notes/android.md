@@ -98,7 +98,8 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
   - The **stick** is a shard: it appears where the left thumb comes down and follows it, and the thumb drags its flame. The meter of his
     health is in the upper right corner, so the thumb has the lower left one. A finger on the right half turns the camera.
   - They appear when the player moves Vexx. While he only watches, as in a scene, only Pause is shown, and a tap anywhere is A, for a
-    message that waits. Without Vexx, as in a movie, nothing is shown and a tap skips it.
+    message that waits. Where the player steers something else with the stick, such as a sundial or the cannon of the airship
+    (`LevelLinks::StickSteers`), they stay, and those that its links wait for are bright. Without Vexx, as in a movie, nothing is shown and a tap skips it.
   - The game says what each button would do (`Vexx::ButtonHints` and `ButtonHints(scene)`, in `input/touch_hints.hpp`).
     `input/touch_controls` has no graphics and is tested on the computer; `video/touch_overlay` draws. An input script can move fingers
     (`finger`, see `input/input_script.hpp`), so a run without a window shows them.
