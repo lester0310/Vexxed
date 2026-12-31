@@ -313,24 +313,32 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
   float hardest = 0; // how fast it went into what it hit
   std::uint32_t types = 0;
   std::size_t other = kNone;
+  // CActor::Update and HandleCollisionToActor: it rides on what it comes down on in this step, if that is made to carry. While it
+  // lies still, nothing changes.
+  std::erase_if(m_passengers, [&](const auto& pair) { return pair.second == object; });
+  std::size_t carrier = kNone;
   for (int i = 0; i < 3 && Length(way) > 0; ++i) {
     const auto bump = state.isSolid ? m_output->FindBump(object, state.position, way, radius) : std::nullopt;
     state.position = state.position + way * (bump ? bump->part : 1);
     if (!bump)
       break;
     const Vector& normal = bump->normal;
+    constexpr float kUp = 0.01f; // ShouldBeCarriedBy
+    if (normal[1] >= kUp && bump->object != kNone && bump->object < m_objects.size() &&
+        Carries(m_level.objects[bump->object].kinds.value_or(m_level.objects[bump->object].type->kinds)))
+      carrier = bump->object;
     if (const float into = Dot(state.speed, normal); into < 0) {
       hardest = std::max(hardest, -into);
       types |= bump->types;
       other = bump->object != kNone ? bump->object : other;
       const Vector side = state.speed - normal * into;
-      const float drop = type.friction * kGravity * type.gravity * std::max(normal[1], 0.0f) * seconds, length = Length(side);
+      const float drop = m_level.objects[object].Friction() * kGravity * m_level.objects[object].Gravity() * std::max(normal[1], 0.0f) * seconds, length = Length(side);
       // A boulder on a path does not bounce off the floor that it first drops onto, but off all that it hits later. So the first
       // one in Timberdale rolls off its ledge and comes down on its ramp; with a bounce there, it flies over it.
       bool& hasDropped = m_objects[object].hasDropped;
       const bool isFirstDrop = m_objects[object].slidePath && !hasDropped && normal[1] > 0.5f;
       hasDropped = hasDropped || isFirstDrop;
-      state.speed = (length > drop ? side * (1 - drop / length) : Vector{}) - normal * (into * (isFirstDrop ? 0 : type.elasticity));
+      state.speed = (length > drop ? side * (1 - drop / length) : Vector{}) - normal * (into * (isFirstDrop ? 0 : m_level.objects[object].Elasticity()));
       if (isFirstDrop) // it rests on the floor for now, and must not stick in it
         state.position = state.position + normal * 0.002f;
     }
@@ -341,6 +349,8 @@ void LevelLinks::Roll(std::size_t object, Vector way, float radius, float second
   if (const float speed = Length(state.speed); speed > kMaxSpeed)
     state.speed = state.speed * (kMaxSpeed / speed);
   SetPlace(object);
+  if (carrier != kNone)
+    AddPassenger(carrier, object);
   constexpr float kLoud = 1; // a ball does not hop for ever, so it must not sound for ever
   if (other != kNone || (hardest > kLoud && (type.isBall || type.hitRadius > 0)))
     Collide(object, other, types);

@@ -4,6 +4,7 @@
 #include "vexx.hpp"
 
 #include "player/vexx_body.hpp"
+#include "player/vexx_modes.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -30,6 +31,19 @@ float Vexx::ClipTime(const VexxSettings& settings, Clip clip) {
   return animation.length / animation.speed;
 }
 
+// CSkeletonStream::UpdateTime: an animation that plays once stops one of its pictures before the last.
+float Vexx::ClipEnd(const VexxSettings& settings, Clip clip) {
+  constexpr float kPicture = 1.0f / 30;
+  const auto& animation = settings.Get(clip);
+  return std::max(animation.length - kPicture, 0.0f) / animation.speed;
+}
+
+// How fast an animation moves him in this step. It has moved on when it does, so this is the way until the end of the step.
+float Vexx::ClipSpeed(const VexxSettings& settings, Clip clip, const std::vector<float>& way) const {
+  const float time = ClipTime(settings, clip), end = ClipEnd(settings, clip);
+  return (At(way, std::min(m_actionTime + kStep, end) / time) - At(way, std::min(m_actionTime, end) / time)) / kStep;
+}
+
 // ActivateAutoTargetSystem, after each attack
 void Vexx::FindTarget() {
   constexpr float kFar = 5, kAside = kPi / 3;
@@ -54,6 +68,7 @@ void Vexx::StartSlash(const VexxSettings& settings, Action slash) {
     yaw = ModAngle(yaw + *m_toTarget);
   else
     TurnTo(settings.slashTurn * kRadians);
+  m_turnLeft = 0;
 }
 
 // Returns false if the button does nothing at this moment. Then it is tried again for a short time.
@@ -205,11 +220,31 @@ bool Vexx::StartStabs(const VexxSettings& settings) {
   return true;
 }
 
+// How much an animation that carries him does so at this time after it began. The original blends from the pose that he had into
+// the animation, and moves him by what the blended body does: so he begins slowly, as slowly as his files say for the two modes.
+float Vexx::CarriedPart(const VexxSettings& settings, float time) const {
+  return settings.transitions.Between(ModeName(m_cameFrom), ModeName(action)).Amount(time);
+}
+
+// Forward along the ground: where his own speed goes in a slash
+Vector Vexx::SlashWay() const { return Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()); }
+
+// His speed as the original keeps it, and as links read and change it. In a slash that is only what is left of his run: the animation
+// moves him on top of it, and is no part of it (CMachinePartFormula::ChannelValue reads the velocity of the physics).
+Vector Vexx::LinkSpeed() const { return IsSlashing() ? SlashWay() * m_slashSpeed : velocity; }
+
+void Vexx::SetLinkSpeed(const Vector& speed) {
+  if (IsSlashing())
+    m_slashSpeed = std::max(Dot(speed, SlashWay()), 0.0f);
+  else
+    velocity = speed;
+}
+
 // FuryAttackAdvance, and PunchAttackAdvance for the last one
 void Vexx::Stab(const VexxSettings& settings) {
   constexpr float kGrip = 0.25f, kLunge = 15, kLungeTime = 0.1f;
   m_slashSpeed = std::max(m_slashSpeed - kGrip * settings.runSpeed / settings.slowDownTime * kStep, 0.0f);
-  const float length = ClipTime(settings, CurrentClip(settings));
+  const float length = ClipEnd(settings, CurrentClip(settings));
   if (action == Action::LastStab) {
     if (m_actionTime >= length)
       return Change(Action::Idle);
@@ -226,7 +261,7 @@ void Vexx::Stab(const VexxSettings& settings) {
   // SetVelocityOverride(forward * 15, 0.1, 1): on top of his own speed, and it gets evenly slower until the time is over.
   const bool lunges = action == Action::Stab && m_stabs > 1 && m_stabTime < kLungeTime;
   const float lunge = lunges ? kLunge * std::max(1 - (m_stabTime + kStep) / kLungeTime, 0.0f) : 0;
-  velocity = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()) * (m_slashSpeed + lunge);
+  velocity = SlashWay() * (m_slashSpeed + lunge);
 }
 
 // AttemptToHandleMightyGauntlets. The original can do it wherever he is, also on a wall or a pole. That was not tried.
@@ -296,14 +331,14 @@ void Vexx::Slash(const VexxSettings& settings, const SolidWorld& world, bool att
   constexpr float kGrip = 0.25f;
   m_slashSpeed = std::max(m_slashSpeed - kGrip * settings.runSpeed / settings.slowDownTime * kStep, 0.0f);
   Clip clip = CurrentClip(settings);
-  const float time = ClipTime(settings, clip);
+  const float time = ClipEnd(settings, clip);
   float carried = 0;
   if (const auto* forward = action == Action::Slash1   ? &settings.attack.slash1
                             : action == Action::Slash2 ? &settings.attack.slash2
                             : action == Action::Slash3 ? &settings.attack.slash3
                                                        : nullptr)
-    carried = (At(*forward, m_actionTime / time) - At(*forward, (m_actionTime - kStep) / time)) / kStep;
-  velocity = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()) * (m_slashSpeed + carried);
+    carried = ClipSpeed(settings, clip, *forward);
+  velocity = SlashWay() * (m_slashSpeed + carried);
   // The three slashes do not carry him over an edge.
   if ((action == Action::Slash1 || action == Action::Slash2 || action == Action::Slash3) && IsAtEdge(world)) {
     m_slashSpeed = 0;
@@ -338,7 +373,7 @@ void Vexx::Slash(const VexxSettings& settings, const SolidWorld& world, bool att
 // The advance functions of the attacks in the air
 void Vexx::AttackInAir(const VexxSettings& settings) {
   const float gravity = kGravity * settings.gravity * kStep;
-  const float time = ClipTime(settings, CurrentClip(settings));
+  const float time = ClipEnd(settings, CurrentClip(settings));
   const auto end = [&] {
     if (onGround)
       Land(settings);
@@ -347,17 +382,19 @@ void Vexx::AttackInAir(const VexxSettings& settings) {
   };
   switch (action) {
   case Action::Uppercut: { // his animation carries him up
-    const auto& rise = settings.attack.uppercut;
-    const float last = At(rise, (m_actionTime - kStep) / time);
-    // First he only bends his knees. That does not move him.
-    velocity = {0, (std::max(At(rise, m_actionTime / time), 0.0f) - std::max(last, 0.0f)) / kStep, 0};
+    std::vector<float> rise = settings.attack.uppercut;
+    for (float& height : rise)
+      height = std::max(height, 0.0f); // first he only bends his knees, which does not move him
+    velocity = {0, ClipSpeed(settings, CurrentClip(settings), rise), 0};
     if (m_dash) { // DashUppercutAdvance
       const float part = m_actionTime / settings.dashSpeedUpTime;
       const float left = 1 - std::clamp((m_actionTime - settings.dashSpeedUpTime) / settings.dashSlowDownTime, 0.0f, 1.0f);
       velocity = velocity + Forward() * (part < 1 ? *m_dash + part * part * (settings.dashSpeed - *m_dash) : settings.dashSpeed * left * left);
     }
-    if (m_actionTime >= time)
+    if (m_actionTime >= time) {
+      velocity[1] = -gravity; // it was his animation that moved him, so nothing is left of that
       end();
+    }
     break;
   }
   case Action::ThrowFireInAir:
@@ -374,14 +411,14 @@ void Vexx::AttackInAir(const VexxSettings& settings) {
       end();
     break;
   case Action::GroundBlast: // GroundBlastAdvance: he stops in the air for a moment. Then he shoots down, which pushes him up.
-    if (m_actionTime < settings.blastHoldTime) {
+    if (constexpr float kHold = 0.5f; /* not the 0.33 of jinx.atr, which the released game does not read */ m_actionTime + kStep < kHold) {
+      constexpr float kSlowerFall = 0.6f * 0.6f; // so he still sinks a little
       const float slower = settings.blastSlowing * settings.blastSlowing;
-      velocity = {velocity[0] * slower, 0, velocity[2] * slower};
-    } else {
-      velocity[1] -= gravity;
+      velocity = {velocity[0] * slower, velocity[1] * kSlowerFall, velocity[2] * slower};
     }
+    velocity[1] -= gravity;
     if (m_actionTime >= settings.blastShotTime && m_actionTime - kStep < settings.blastShotTime)
-      velocity[1] = settings.blastRecoil;
+      velocity[1] = settings.blastRecoil - gravity;
     if (m_actionTime >= time)
       end();
     break;

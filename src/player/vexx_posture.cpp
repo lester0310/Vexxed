@@ -215,4 +215,19 @@ std::vector<Matrix> VexxPosture::PoseBones(const Character& character, const std
   });
 }
 
+// IdleAdvance and SkidToStopAdvance: he lifts a knee, turns on one foot, and puts the other one down.
+void Vexx::TurnFeet() {
+  constexpr float kLeast = 10 * kRadians, kAlmost = 110 * kRadians;
+  const float turn = m_turnLeft;
+  if (turn != 0) {
+    if (std::fabs(turn) >= kLeast && m_turn != Clip::TurnKneeUp)
+      m_turn = turn < 0 ? Clip::TurnRight : Clip::TurnLeft;
+  } else if (m_turn && m_turn != Clip::TurnLowerKnee) {
+    m_turn = Clip::TurnLowerKnee;
+    m_actionTime = 0;
+  }
+  if ((m_turn == Clip::TurnLeft || m_turn == Clip::TurnRight) && m_wantedSpeed == 0 && std::fabs(turn) < kAlmost)
+    m_turn = Clip::TurnKneeUp;
+}
+
 } // namespace vexxed

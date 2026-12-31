@@ -12,6 +12,7 @@ using namespace creature_helpers;
 
 namespace {
 
+constexpr float kGround = 0.5f; // CGroundInfo::m_lowestNormal of what steps: it stands on slopes of up to 60 degrees
 constexpr float kWalkable = 0.70710678f; // height of the direction of a slope of 45 degrees
 constexpr float kArrived = 0.5f;
 constexpr float kPreyRadius = 0.3f, kPreyTop = 0.56f, kPreyBottom = -0.62f; // the body of Vexx, from his middle
@@ -422,8 +423,14 @@ void Creature::Advance(Context& context) {
   }
   case CreatureMode::Stunned:
     if (m_isOver) {
+      // CommonStunSetup forgets whom it hunts, and what stands stunned looks for nobody (IgnoreThisTarget). So one that does not
+      // recover has to notice him again, as from idle, before it attacks. Held on his claws, it has found him again by then.
+      const bool forgot = m_mode == CreatureMode::Stunned;
       if (health <= 0)
         Enter(CreatureMode::Die, context);
+      else if (forgot)
+        EnterFirst({CreatureMode::StunRecover, CreatureMode::Recover, CreatureMode::Idle, CreatureMode::Patrol, CreatureMode::Approach, CreatureMode::Attack,
+                    CreatureMode::Return}, context);
       else
         EnterFirst({CreatureMode::StunRecover, CreatureMode::Recover, CreatureMode::Approach, CreatureMode::Attack, CreatureMode::Return}, context);
     }
@@ -802,7 +809,7 @@ void Creature::Fall(const SolidWorld& world, float wanted) {
   const float down = std::max(-velocity[1] * kStep, reach);
   const auto hit = world.FindHit(from, {0, -(lift + down), 0}, small);
   const float drop = hit ? hit->fraction * (lift + down) - lift : down;
-  if (hit && hit->normal[1] > 0.3f) {
+  if (hit && hit->normal[1] >= kGround) {
     position[1] -= drop - 0.002f;
     onGround = true;
     groundTypes = hit->types;
@@ -904,6 +911,9 @@ void Creature::Touch(Context& context) {
     return EnterFirst({CreatureMode::Retreat, CreatureMode::Patrol}, context);
   }
   if (IsGhost() || m_settings->swims) // it flies through him
+    return;
+  // CommonStunSetup: what is stunned, or held on his claws, is not in his way. Only a Boulder Dasher that stands stunned is.
+  if (IsStunned() && !(m_settings->species == Species::BoulderDasher && m_mode == CreatureMode::Stunned))
     return;
   constexpr float kPush = 6;
   Event push{Event::Kind::Pushed};

@@ -308,14 +308,22 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         if (order.position || order.degrees)
           play.Put(order.position.value_or(play.Get().position), order.degrees ? *order.degrees * kRadians : play.Get().yaw);
         const vexxed::Vector back = play.Get().Forward() * -1, up{0, 1, 0}, right = Cross(up, back);
-        vexxed::Vector speed = play.Get().velocity;
+        vexxed::Vector speed = play.Get().LinkSpeed();
+        bool changesSpeed = false;
         const vexxed::Vector axes[] = {right, up, back};
         for (std::size_t i = 0; i < 3; ++i)
-          if (order.speed[i])
+          if (order.speed[i]) {
             speed = speed + axes[i] * (*order.speed[i] - Dot(speed, axes[i]));
-        for (std::size_t i = 0; i < 3; ++i)
+            changesSpeed = true;
+          }
+        for (std::size_t i = 0; i < 3; ++i) {
           speed[i] = order.worldSpeed[i].value_or(speed[i]);
-        play.SetSpeed(order.isHeld ? vexxed::Vector{} : speed);
+          changesSpeed = changesSpeed || order.worldSpeed[i];
+        }
+        if (order.isHeld)
+          play.SetSpeed({});
+        else if (changesSpeed)
+          play.SetLinkSpeed(speed);
         if (order.isHeld)
           play.Stay();
         if (order.isSeated)
@@ -476,7 +484,10 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   if (const auto day = scene.reactions->Links().TakeDay()) // Vexx turns a sundial
     scene.sky.SetDayFraction(*day);
   if (scene.reactions->Carried() && vexx) {
-    scene.vexx->play.Carry(*scene.reactions->Carried());
+    if (const auto carrier = scene.reactions->CarrierSolid())
+      scene.vexx->play.Carry(*scene.reactions->Carried(), &scene.solids, *carrier);
+    else
+      scene.vexx->play.Carry(*scene.reactions->Carried());
     for (auto& place : scene.levelCharacters[scene.vexx->number].places) // MoveVexx was before
       place = scene.vexx->play.Place();
   }

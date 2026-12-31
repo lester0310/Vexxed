@@ -606,7 +606,7 @@ void LevelLinks::StartFlight(std::size_t self, const LinkEvent& event, std::size
     return Work(object);
   }
   motion.duration = time;
-  motion.gravity = kUsualGravity * m_level.objects[object].type->gravity;
+  motion.gravity = kUsualGravity * m_level.objects[object].Gravity();
   if (motion.duration <= 0 || motion.gravity <= 0)
     return;
   motion.start = state.position;

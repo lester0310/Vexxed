@@ -132,6 +132,8 @@ const std::vector<Animation::Key>& VexxAnimator::Update(const Animations& animat
     // These animations carry him up or forward. The class Vexx does that already.
     if ((clip == Clip::PullUp || clip == Clip::PoleOnto || clip == Clip::Uppercut) && !m_pose.empty())
       m_pose[0].move[1] = animation.keys[0].move[1];
+    if (clip == Clip::PullUp && !m_pose.empty())
+      m_pose[0].move[0] = animation.keys[0].move[0], m_pose[0].move[2] = animation.keys[0].move[2];
     if ((clip == Clip::Slash1 || clip == Clip::Slash2 || clip == Clip::Slash3) && !m_pose.empty())
       m_pose[0].move[2] = animation.keys[0].move[2];
     if ((clip == Clip::WallSneakLeft || clip == Clip::WallSneakRight) && !m_pose.empty())
@@ -182,6 +184,8 @@ void SetLedgeMoves(VexxSettings& settings, const Character& character, const Vex
       way.push_back((animation.keys[frame * animation.bones].move[axis] - animation.keys[0].move[axis]) * sign);
   };
   readWay(Clip::PullUp, settings.ledge.pullUp);
+  readWay(Clip::PullUp, settings.ledge.pullUpRight, 0);
+  readWay(Clip::PullUp, settings.ledge.pullUpForward, 2, -1);
   readWay(Clip::WallSneakLeft, settings.ledge.sneakLeft, 0);
   readWay(Clip::WallSneakRight, settings.ledge.sneakRight, 0);
   readWay(Clip::PoleOnto, settings.climb.poleOnto);

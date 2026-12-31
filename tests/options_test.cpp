@@ -54,6 +54,19 @@ static void TestLevelPlayAndFlags() {
   CHECK(options.HasMusic());
 }
 
+// Two runs for a check must give the same result, so their frames must not last as long as the computer happens to need.
+static void TestRunsThatRepeat() {
+  Options counted, traced, played, shown;
+  CHECK(Parse({"vexxed", "game.rvz", "--headless", "--frames", "600"}, counted));
+  CHECK(HasFixedStep(counted));
+  CHECK(Parse({"vexxed", "game.rvz", "--trace", "trace.tsv"}, traced));
+  CHECK(HasFixedStep(traced));
+  CHECK(Parse({"vexxed", "game.rvz"}, played));
+  CHECK(!HasFixedStep(played));
+  CHECK(Parse({"vexxed", "game.rvz", "--frames", "600"}, shown)); // in a window, it plays at the speed of the screen
+  CHECK(!HasFixedStep(shown));
+}
+
 static void TestInvalidOptions() {
   Options a, b, c, d;
   CHECK(!Parse({"vexxed", "--play"}, a));
@@ -94,6 +107,7 @@ static void TestMenuAudioHelpers() {
 int main() {
   TestDefaultMenu();
   TestLevelPlayAndFlags();
+  TestRunsThatRepeat();
   TestInvalidOptions();
   TestBenchmarkControls();
   TestMenuAudioHelpers();

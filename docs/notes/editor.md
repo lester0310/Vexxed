@@ -119,6 +119,16 @@ What no tool covers can be made by hand: **What happens when**, at the right, li
 - An arch to a world of your own works in the game when both worlds are installed. Export them in one project. Vexx has the hearts and jars of the world that he is in, not those of the one he came from.
 - A point that you pull keeps its seconds, so the platform becomes faster or slower there. Change *speed* to make it the same everywhere again.
 
+## Settings
+
+The panel at the right shows the settings of the selected object with plain names. Rest the mouse on a name to see what it does and what the files of the game call it.
+
+- What was a sum of numbers is a list with checkboxes now, such as *Stopped by*, *Hurts* or *Made of*. What the editor has no word for stays a number behind a plus: *Vexx + 1048576*. Do not change that part if
+  you do not know it. *as a number* at the end of the list shows and takes the whole sum.
+- Where only one of several things is possible, such as *How it pushes* or *Kind of damage*, there is a list to choose from.
+- The links use the same words. *Waits before* are the seconds until an event happens.
+- A setting that still has a short name in capital letters is not known to the editor. *Drawing flags* and *Flags of the scenery* have a name, but nobody knows yet what they do.
+
 ## What to know
 
 - **Copies of pickups:** the game remembers what was taken by *Saved in* and *Saved as number*. A copy has the same number until you change it.
@@ -139,6 +149,7 @@ What no tool covers can be made by hand: **What happens when**, at the right, li
 - `editor/map_file` reads a map and writes its parts, `editor/solid_file` writes its collision with a search tree, and `editor/world` has the paint and puts the files
   of a world together. `editor/world_objects` has the start, sky, music and heart, and the checks. The settings of a world are a part `EDITOR_WORLD` in its document,
   which is only in the project and never in the mod.
+- `editor/setting_info` has the names, explanations and choices for the settings and for the parameters of links.
 - `editor/link_parts` makes and describes links, `editor/path_edit` the paths. `editor/zones`, `editor/puzzles` and `editor/arenas` make the objects of the tab **Action**.
   An arena is copied from the level where the boss lives: he, all that is linked to him in either direction, and what his type calls by a name. The repository only has the names of the levels
   and of those objects.

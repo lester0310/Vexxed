@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <map>
 #include <string>
 
@@ -103,6 +104,49 @@ static void TestRegionStays() {
     return found == files.end() ? std::nullopt : std::optional(found->second);
   }, error);
   CHECK(level && level->objects.size() == 3 && level->objects[1].type->gravity == 0 && level->objects[2].type->gravity == 1);
+}
+
+// A level gives its objects a weight and a gravity of their own. The crates of the Podling garden have 40 and 1 in their file, and the level
+// sets both to 0: they stay where they stand (CBasicPhysics::ParseProperty).
+static void TestOwnWeightOfAnObject() {
+  const auto real = [](const char* name, float value) {
+    std::uint32_t bits;
+    std::memcpy(&bits, &value, sizeof bits);
+    Bytes number = Num(name, {static_cast<int>(bits)});
+    number[0] = static_cast<std::uint8_t>((number[0] & 0xE0) | 10); // a number with a point
+    return number;
+  };
+  std::map<std::string, Bytes> files;
+  files["data\\l.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\l.ati")})});
+  files["data\\l.ati"] = File('i', {
+      Group("ACTOR", "Y:\\Data\\crate.atr", {}),
+      Group("ACTOR", "Y:\\Data\\crate.atr", {Group("ACTOR_VARIABLES", "", {real("MASS", 0), real("GRAVITY", 0), real("FRICTION", 1)})}),
+      Group("ACTOR", "Y:\\Data\\crate.atr", {Group("ACTOR_VARIABLES", "", {real("MASS", 5), real("GRAVITY", 2), real("ELASTICITY", 0.25f)})}),
+      Group("ACTOR", "Y:\\Data\\crate.atr", {Group("ACTOR_VARIABLES", "", {real("MASS", -1)})}),
+      Group("ACTOR", "Y:\\Data\\rock.atr", {}),
+  });
+  files["data\\crate.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Actor"),
+      Group("ACTOR_VARIABLES", "", {real("MASS", 40), real("GRAVITY", 1), real("FRICTION", 0.1f), real("ELASTICITY", 0.5f)})})});
+  files["data\\rock.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Actor"), Group("ACTOR_VARIABLES", "", {real("MASS", 0), real("GRAVITY", 1)})})});
+  std::string error;
+  const auto level = LinkedLevel::Load("Data/l.atr", [&](const std::string& file, std::string&) -> std::optional<Bytes> {
+    const auto found = files.find(file);
+    return found == files.end() ? std::nullopt : std::optional(found->second);
+  }, error);
+  CHECK(level && level->objects.size() == 6);
+  if (!level || level->objects.size() != 6)
+    return;
+  const auto& objects = level->objects;
+  // As its type
+  CHECK(objects[1].Mass() == 40 && objects[1].Gravity() == 1 && objects[1].Friction() == 0.1f && objects[1].Elasticity() == 0.5f && objects[1].Weight() == 40);
+  // The weight 0 means that nothing moves it: it does not fall and does not weigh on what carries it
+  CHECK(objects[2].Mass() == LinkedLevel::kImmovable && objects[2].Gravity() == 0 && objects[2].Friction() == 1 && objects[2].Weight() == 0);
+  // Its own values; what the level leaves out stays that of the type
+  CHECK(objects[3].Mass() == 5 && objects[3].Gravity() == 2 && objects[3].Elasticity() == 0.25f && objects[3].Friction() == 0.1f);
+  // Below 0: it has no weight, so it does not fall
+  CHECK(objects[4].Mass() == 0 && objects[4].Gravity() == 0);
+  // The same holds for the file of a type
+  CHECK(objects[5].Mass() == LinkedLevel::kImmovable && objects[5].Gravity() == 0);
 }
 
 static void TestLevel() {
@@ -289,6 +333,7 @@ int main() {
   TestLevel();
   TestWarpFireball();
   TestRegionStays();
+  TestOwnWeightOfAnObject();
   TestPlaces();
   TestBone();
   std::printf(failures == 0 ? "ok\n" : "%d failures\n", failures);

@@ -94,7 +94,7 @@ bool Vexx::CanPullUp(const SolidWorld& world) const {
 }
 
 // AttemptToHandleJumpButtonPress, LedgeHangLetGoAndFall and LedgePullupSetup
-void Vexx::PressJumpAtLedge(const SolidWorld& world, const VexxControls& controls) {
+void Vexx::PressJumpAtLedge(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
   constexpr float kPulledBack = 0.3f, kDropBack = 0.3f, kDropSpeed = 0.1f, kDropDelay = 0.5f;
   if (controls.forward < -kPulledBack) {
     const Vector back = Forward() * -kDropBack;
@@ -108,6 +108,8 @@ void Vexx::PressJumpAtLedge(const SolidWorld& world, const VexxControls& control
     m_pullUpPart = 0;
     position = m_hands.Middle() - Vector{0, kBelowHands, 0};
     m_pullUpStart = position[1];
+    m_pullUpWay = {};
+    m_pullUpEnd = position + Turned({At(settings.ledge.pullUpRight, 1), 0, -At(settings.ledge.pullUpForward, 1)}, yaw);
     Change(Action::PullUp);
   } else {
     return;
@@ -166,21 +168,40 @@ void Vexx::MoveHand(const VexxSettings& settings, const SolidWorld& world) {
     m_hands.Move(world, side, step, position, yaw);
 }
 
-// LedgePullupAdvance: his animation carries him.
+// LedgePullupAdvance: his animation carries him, also back a little at first and then forward onto the ledge.
 void Vexx::PullUp(const VexxSettings& settings, const SolidWorld& world) {
-  const float part = m_actionTime / settings.Get(Clip::PullUp).length;
-  // LedgePullupAdvance: something solid touches him after the first moment. He falls back from the ledge.
+  const float length = ClipTime(settings, Clip::PullUp), end = ClipEnd(settings, Clip::PullUp), part = std::min(m_actionTime + kStep, end) / length;
+  const auto wayAt = [&](float at) {
+    return Turned({At(settings.ledge.pullUpRight, at), At(settings.ledge.pullUp, at), -At(settings.ledge.pullUpForward, at)}, yaw);
+  };
+  const Vector way = wayAt(part) * CarriedPart(settings, m_actionTime + kStep); // he begins slowly
+  Vector step = way - m_pullUpWay;
+  m_pullUpWay = way;
+  // What he holds on to does not stop him here (ShouldCollideWith), everything else does. After the first moment it throws him back from
+  // the ledge instead (m_blockingTouches in LedgePullupAdvance); before that he only slides along it.
   constexpr float kFirstTime = 0.2f;
-  const float height = m_pullUpStart + At(settings.ledge.pullUp, part);
-  // The wall that he climbs past does not count here: only what has come over his head since he began (CanPullUp).
+  const std::size_t held = m_hands.Object();
+  std::optional<Hit> first;
+  for (const float height : {kFeet, kMiddle, kHead})
+    for (const Hit& hit : world.FindTouches(position + Vector{0, height, 0}, step, kRadius))
+      if (hit.object != held && (!first || hit.fraction < first->fraction))
+        first = hit;
+  // The wall that he climbs past does not count: only what has come over his head since he began (CanPullUp).
   constexpr float kThin = 0.15f;
-  if (m_actionTime > kFirstTime && height > position[1] && world.FindHit(position + Vector{0, kHead, 0}, {0, height - position[1], 0}, kThin))
+  const bool isUnderSomething = step[1] > 0 && world.FindHit(position + Vector{0, kHead, 0}, {0, step[1], 0}, kThin);
+  if (m_actionTime > kFirstTime && (first || isUnderSomething))
     return LetGo(5, 5);
-  position[1] = height;
-  m_pullUpPart = std::min(part, 1.0f);
+  if (first) {
+    const Vector rest = step * (1 - first->fraction);
+    step = step * first->fraction + rest - first->normal * Dot(rest, first->normal);
+  }
+  position = position + step;
+  m_pullUpPart = std::min(m_actionTime / end, 1.0f);
   m_pullUpHeight = At(settings.ledge.pullUp, 1);
-  if (part < 1)
+  m_pullUpEnd = position + wayAt(end / length) - way;
+  if (m_actionTime < end)
     return;
+  position[1] = m_pullUpStart + m_pullUpHeight; // the animation ends a picture early
   onGround = true;
   m_ground = {0, 1, 0};
   m_isSlippery = false;

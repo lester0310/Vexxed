@@ -94,14 +94,17 @@ public:
   float TimeScale() const { return m_timeScale; }  // of the last Update
   float HeldPart(const VexxSettings& settings) const { return m_isHeld ? 1 - m_struggle / settings.breakValue : 0; } // 1 to 0
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
-  void Carry(const Matrix& change);
+  // What he stands on or holds on to has moved. `world`, for the ground: a wall in the way keeps him back, as it does a passenger of
+  // the original (CActor::Move); `carrier` is the object that carries him, which is not in his way.
+  void Carry(const Matrix& change, const SolidWorld* world = nullptr, std::size_t carrier = SolidWorld::kNone);
   bool Shove(const SolidWorld& world, const Vector& way); // Vexx::Shove
   void EndShove() { m_vexx.EndShove(); }
   void SetPushes(std::function<RegionPush(const Vector&)> at) { m_pushAt = std::move(at); } // wind and currents, for all steps from now on
 
   // The camera of a scene looks in this direction, measured like Vexx::yaw. While it is there, the stick follows what the player sees.
   void SetSceneYaw(const std::optional<float>& yaw) { m_sceneYaw = yaw; }
-  float SteeringYaw() const { return m_sceneYaw.value_or(m_camera.Yaw()); }
+  float SteeringYaw() const { return m_steerYaw ? *m_steerYaw : m_sceneYaw.value_or(m_camera.Yaw()); }
+  void SteerBy(const std::optional<float>& yaw) { m_steerYaw = yaw; } // only to compare him with the original game, see state_trace.hpp
   // Links let the camera follow something else (0x20 of the event "Camera"), or stay where it looks now (0x40). Nothing: Vexx
   void SetFocus(const std::optional<Vector>& place) { m_focus = place; }
   void StopFollowing() { m_focus = m_vexx.CameraTarget(); }
@@ -118,6 +121,7 @@ public:
   // He came through a rift, as he was in another level before: `through` leads from there to here. See FollowCamera::GoThrough
   void GoThrough(const Play& before, const Matrix& through, const Vector& middle, const Vector& front);
   void SetSpeed(const Vector& speed) { m_vexx.velocity = speed; }
+  void SetLinkSpeed(const Vector& speed) { m_vexx.SetLinkSpeed(speed); } // what a link has changed, see Vexx::LinkSpeed
 
   // What he began to do in the last Update, in order. There can be several, or none.
   struct Change {
@@ -149,7 +153,7 @@ private:
   bool m_turnsBehind = false;
   std::function<RegionPush(const Vector&)> m_pushAt;
   std::optional<Vector> m_focus;
-  std::optional<float> m_sceneYaw;
+  std::optional<float> m_sceneYaw, m_steerYaw;
   std::vector<Change> m_changes, m_changesBetween; // the second ones: not in an Update
   Moment m_last;
   float m_waiting = 0; // time that is less than a step

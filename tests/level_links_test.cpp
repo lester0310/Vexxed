@@ -60,9 +60,12 @@ struct Log : LevelLinks::Output {
   void EndFollowing(std::size_t object) override { ended.push_back(object); }
   std::vector<std::size_t> ended;
   std::vector<float> health; // that links gave Vexx
+  std::vector<float> backSpeed; // and his speed along his own third axis
   void OrderVexx(const VexxOrder& order) override {
     if (order.health)
       health.push_back(*order.health);
+    if (order.speed[2])
+      backSpeed.push_back(*order.speed[2]);
   }
   std::vector<EventKind> directed;
   std::function<void(std::size_t)> onDirect;
@@ -661,6 +664,27 @@ static void TestChannels() {
   CHECK(scene.links->CountActive() == 1); // the one that turns
 }
 
+// A link that brings the speed of Vexx along one of his own axes to a value in some time begins at the speed that he has. His
+// slash against a wall does this: it takes his speed forward to 0 in 0.2 seconds, slowly at first.
+static void TestOwnSpeedOfVexx() {
+  Scene scene;
+  scene.AddVexx();
+  scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("targetid", 1), Value("tach", 23), Value("v", 0), Value("time", 0.2), Value("c", 2)})})});
+  scene.vexx.velocity = {0, 0, -4};
+  scene.Step(0.05f);
+  CHECK(scene.log.backSpeed.size() == 1 && Near(scene.log.backSpeed[0], -4 * (1 - 0.25f * 0.25f)));
+  scene.Step(0.05f, 3);
+  CHECK(scene.log.backSpeed.size() == 4 && Near(scene.log.backSpeed[1], -3) && Near(scene.log.backSpeed[3], 0));
+}
+
+// Only what is made to carry takes Vexx along, and only where it is flat enough under his feet.
+static void TestWhatCarriesVexx() {
+  CHECK(LevelLinks::CarriesVexx(256, 1) && LevelLinks::CarriesVexx(256 | 1, 0.61f));
+  CHECK(!LevelLinks::CarriesVexx(256, 0.59f)); // the original wants more than 0.6, the port took 0.5
+  CHECK(!LevelLinks::CarriesVexx(1, 1) && !LevelLinks::CarriesVexx(0, 1)); // a thing that only moves
+  CHECK(!LevelLinks::CarriesVexx(256 | 2, 1)); // the level itself
+}
+
 static void TestModes() {
   Scene scene;
   LinkedLevel::Type type;
@@ -1182,6 +1206,8 @@ int main() {
   TestGroundCondition();
   TestComingBack();
   TestChannels();
+  TestOwnSpeedOfVexx();
+  TestWhatCarriesVexx();
   TestModes();
   TestReset();
   TestResetGoesOn();

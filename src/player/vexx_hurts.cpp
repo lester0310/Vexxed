@@ -103,9 +103,14 @@ void Vexx::Throw(const Vector& speed) {
 
 // HandleFootSphereCollision: a long fall hurts, unless a link protects him. He does not
 // flinch, because landing has its own animation.
+void Vexx::EndLife(float after) {
+  fadesOut = m_actionTime >= after;
+  (action == Action::Drown ? hasDrowned : hasDied) = m_actionTime >= after + kWaitsDead;
+}
+
 void Vexx::HurtByFall(const VexxSettings& settings, float fallTime) {
   constexpr float kLeastTime = 1, kMostDamage = 4;
-  if (fallTime < kLeastTime || velocity[1] >= settings.hurtingFallSpeed || m_isProtected || m_isGuarded || IsDying() || health <= 0)
+  if (fallTime < kLeastTime || m_landingSpeed >= settings.hurtingFallSpeed || m_isProtected || m_isGuarded || IsDying() || health <= 0)
     return;
   health -= std::floor(std::min(fallTime, kMostDamage));
   m_taken = Taken{HarmKind::Fall, health};
@@ -259,7 +264,7 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
     m_wall.reset();
     onGround = false;
     m_fallHeight = position[1];
-    velocity = {0, std::min(velocity[1], 0.0f), 0};
+    velocity[1] = std::min(velocity[1], 0.0f); // he flies on to the side
     Change(Action::FallToDeath);
     return true;
   }
@@ -454,7 +459,7 @@ bool Vexx::Shove(const SolidWorld& world, const Vector& way) {
 // FlinchAdvance, KnockedBackAdvance, KnockedBackLandAdvance, KnockedBackGetupAdvance and DeathAdvance
 void Vexx::Suffer(const VexxSettings& settings) {
   const float gravity = kGravity * settings.gravity * (IsStone() ? settings.stoneGravity : 1) * kStep;
-  const float time = ClipTime(settings, CurrentClip(settings));
+  const float time = ClipEnd(settings, CurrentClip(settings));
   const auto slowDown = [&](float seconds) {
     const float speed = HorizontalSpeed(), step = settings.flinchSpeed / seconds * kStep;
     const float left = speed > step ? (speed - step) / speed : 0;
@@ -554,13 +559,13 @@ void Vexx::Suffer(const VexxSettings& settings) {
       slowDown(settings.flinchTime);
     else
       velocity[1] -= gravity;
-    hasDied = m_actionTime >= kFalls + kWaitsDead;
+    EndLife(kFalls);
     break;
   }
   case Action::FallToDeath: { // the camera stays where it is
-    constexpr float kFallsFor = 1.5f;
+    constexpr float kFallsFor = 1;
     velocity[1] -= gravity;
-    hasDied = m_actionTime >= kFallsFor;
+    EndLife(kFallsFor);
     break;
   }
   case Action::GetUp:
@@ -572,7 +577,7 @@ void Vexx::Suffer(const VexxSettings& settings) {
     slowDown(settings.flinchTime);
     if (!onGround)
       velocity[1] -= gravity;
-    hasDied = m_actionTime >= time + kWaitsDead;
+    EndLife(time);
     break;
   }
 }

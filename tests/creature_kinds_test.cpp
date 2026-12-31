@@ -671,6 +671,11 @@ static void TestBoulderDasher(double damage, int hurts) {
   play.prey.position = {0, Vexx::kSole, -14};
   play.Run(1.5f);
   CHECK(play.Had(Mode::Uncurl) && one.Mode() == Mode::Stunned);
+  const auto pushes = play.Count(Kind::Pushed); // it is still in his way, unlike others that are stunned
+  play.prey.position = {one.position[0] + 0.5f, Vexx::kSole, one.position[2]};
+  play.Run(1.0f / 60);
+  CHECK(one.Mode() == Mode::Stunned && play.Count(Kind::Pushed) > pushes);
+  play.prey.position = {0, Vexx::kSole, -14};
   strike(2, AttackKind::Slash1);
   CHECK(one.health == 3 && one.Mode() == Mode::Stunned);
   strike(3, AttackKind::Pound);

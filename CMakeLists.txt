@@ -167,7 +167,7 @@ target_link_libraries(vexxed_scene PUBLIC vexxed_disc vexxed_mods aurora::core a
 
 # App layer: options, settings, menus, transitions, and main loop
 add_library(vexxed_app STATIC
-  src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/platform.cpp src/app/program.cpp src/app/settings_keeper.cpp src/app/walked_way.cpp
+  src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/platform.cpp src/app/program.cpp src/app/settings_keeper.cpp src/app/walked_way.cpp src/app/state_trace.cpp
   src/installer/screen.cpp "${setup_art}")
 vexxed_target(vexxed_app)
 target_compile_definitions(vexxed_app PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
@@ -224,7 +224,7 @@ vexxed_target(vexxed-files)
 target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_mods vexxed_tools)
 
 # The level editor without its window
-add_library(vexxed_editing STATIC src/editor/arenas.cpp src/editor/challenges.cpp src/editor/handles.cpp src/editor/kinds.cpp src/editor/level_document.cpp src/editor/link_parts.cpp src/editor/map_file.cpp src/editor/own_models.cpp src/editor/path_edit.cpp src/editor/placing.cpp src/editor/project.cpp src/editor/puzzles.cpp src/editor/reach.cpp src/editor/solid_file.cpp
+add_library(vexxed_editing STATIC src/editor/arenas.cpp src/editor/challenges.cpp src/editor/handles.cpp src/editor/kinds.cpp src/editor/level_document.cpp src/editor/link_parts.cpp src/editor/map_file.cpp src/editor/own_models.cpp src/editor/path_edit.cpp src/editor/placing.cpp src/editor/project.cpp src/editor/puzzles.cpp src/editor/reach.cpp src/editor/setting_info.cpp src/editor/solid_file.cpp
   src/editor/walked.cpp src/editor/world.cpp src/editor/world_objects.cpp src/editor/zones.cpp)
 vexxed_target(vexxed_editing)
 target_link_libraries(vexxed_editing PUBLIC vexxed_files vexxed_mods nlohmann_json::nlohmann_json)

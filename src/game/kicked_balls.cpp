@@ -58,10 +58,9 @@ void LevelLinks::PushBalls() {
     ball.isTouched = touches;
     if (!touches)
       continue;
-    const LinkedLevel::Type& type = *m_level.objects[ball.object].type;
     const Vector normal = Direction(between, {0, 1, 0});
     if (const float into = Dot(m_vexx.velocity - state.speed, normal); into > 0)
-      state.speed = state.speed + normal * (into * (1 + type.elasticity) * kVexxMass / (kVexxMass + type.mass));
+      state.speed = state.speed + normal * (into * (1 + m_level.objects[ball.object].Elasticity()) * kVexxMass / (kVexxMass + m_level.objects[ball.object].Mass()));
     if (isNew)
       Handle(ball.object, TriggerByVexx(CauseKind::Collided));
     if (state.heldFor == 0) { // out of his body, but not into a wall
@@ -77,7 +76,7 @@ void LevelLinks::PushBalls() {
     State& a = m_objects[m_balls[i].object].state;
     if (!a.IsSolid())
       continue;
-    const float ra = BallRadius(m_balls[i].object), ma = std::max(m_level.objects[m_balls[i].object].type->mass, 0.001f);
+    const float ra = BallRadius(m_balls[i].object), ma = std::max(m_level.objects[m_balls[i].object].Mass(), 0.001f);
     for (std::size_t j = i + 1; j < m_balls.size(); ++j) {
       State& b = m_objects[m_balls[j].object].state;
       if (!b.IsSolid())
@@ -87,10 +86,10 @@ void LevelLinks::PushBalls() {
       if (dist >= reach)
         continue;
       const Vector normal = Direction(between, {1, 0, 0});
-      const float mb = std::max(m_level.objects[m_balls[j].object].type->mass, 0.001f);
+      const float mb = std::max(m_level.objects[m_balls[j].object].Mass(), 0.001f);
       const float sa = Dot(a.speed, normal), sb = Dot(b.speed, normal);
       if (sa > sb) {
-        const float bounce = std::max(m_level.objects[m_balls[i].object].type->elasticity, m_level.objects[m_balls[j].object].type->elasticity);
+        const float bounce = std::max(m_level.objects[m_balls[i].object].Elasticity(), m_level.objects[m_balls[j].object].Elasticity());
         const float diff = (sa - sb) * (1 + bounce);
         a.speed = a.speed - normal * (diff * mb / (ma + mb));
         b.speed = b.speed + normal * (diff * ma / (ma + mb));
@@ -168,7 +167,7 @@ void LevelLinks::SlideAlongPath(std::size_t object, float seconds) {
     state.speed = along * Dot(state.speed, along);
     state.speed[1] = up;
   };
-  state.speed[1] -= kGravity * m_level.objects[object].type->gravity * seconds;
+  state.speed[1] -= kGravity * m_level.objects[object].Gravity() * seconds;
   keepToPath();
   const float wanted = one.slid + (slide.push + Dot(state.speed, direction(one.slid))) * seconds;
   const float next = std::clamp(wanted, 0.0f, path.Length());

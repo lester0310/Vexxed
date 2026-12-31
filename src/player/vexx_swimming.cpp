@@ -65,7 +65,7 @@ void Vexx::EnterWater(const SolidWorld& world, bool wasWalking) {
   if (wasWalking && !IsHeadInWater(world))
     Change(Action::SurfaceIdle);
   onGround = m_isStuck = false;
-  m_swimForce = m_lastSwimForce = 0;
+  m_swimForce = m_lastSwimForce = m_turnLeft = 0;
   m_strokes = {};
   m_fallTime = 0;
   m_airTime = 0;
@@ -139,10 +139,15 @@ void Vexx::UpdateStrokes(const VexxSettings& settings, float swim, bool isPresse
 
 void Vexx::SwimAtSurface(const VexxSettings& settings, const SolidWorld& world, float swim, bool isPressed) {
   constexpr float kBobSpeed = 144 * kRadians, kBobHeight = 0.08f; // AdvanceSwimBob
-  constexpr float kRange = 1, kLevel = 0.7f; // the last one: he straightens up a little more slowly than in the original
+  constexpr float kRange = 1, kLevel = 0.6f; // the last one: he straightens up a little more slowly than in the original
   lean *= kLevel;
   bank *= kLevel;
-  TurnTo(settings.surfaceTurnSpeed * kRadians * kStep);
+  // m_yawStep: he finishes the turn also when the stick is let go.
+  if (m_isPushed)
+    m_turnLeft = ModAngle(m_wantedYaw - yaw);
+  const float most = settings.surfaceTurnSpeed * kRadians * kStep, turn = std::clamp(m_turnLeft, -most, most);
+  yaw = ModAngle(yaw + turn);
+  m_turnLeft -= turn;
   UpdateStrokes(settings, swim, isPressed);
   velocity[1] = 0;
   const Vector start = position;
@@ -178,6 +183,11 @@ void Vexx::DiveFromSurface(const VexxSettings& settings) {
   m_swimForce = m_lastSwimForce = settings.waterForce;
 }
 
+void Vexx::Drift(const VexxSettings& settings, const SolidWorld& world) {
+  MoveInWater(settings, world, {});
+  UseAir();
+}
+
 // The button moves him forward. The stick turns him: to the sides, and like in an airplane, forward is down.
 void Vexx::SwimUnderWater(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
   constexpr float kSteepest = 80 * kRadians, kLevel = 0.1f, kBankBlend = 0.03f, kSurfaceTime = 0.5f;
@@ -190,6 +200,13 @@ void Vexx::SwimUnderWater(const VexxSettings& settings, const SolidWorld& world,
   const float share = m_swimForce / most;
   const float target = -std::clamp(controls.forward, -1.0f, 1.0f) * kSteepest;
   lean += ModAngle(target - lean) * (slowPitch + (fastPitch - slowPitch) * share);
+  m_turnLeft = 0;
+  // In the step in which he begins to swim, or goes on in another direction, he only drifts.
+  const Action way = target < -kLevel ? Action::WaterSwimDown : target > kLevel ? Action::WaterSwimUp : Action::WaterSwim;
+  if (action != Action::WaterIdle && action != way) {
+    Change(way);
+    return Drift(settings, world);
+  }
   // SwimmingTurnRate and Bank
   const float turn = -controls.right * (slowTurn + (fastTurn - slowTurn) * share);
   yaw = ModAngle(yaw + turn * kRadians * kStep);
@@ -203,15 +220,16 @@ void Vexx::SwimUnderWater(const VexxSettings& settings, const SolidWorld& world,
   m_swimForce = wanted > before ? m_lastSwimForce + (wanted - m_lastSwimForce) / 2 : wanted;
   m_lastSwimForce = before;
 
-  const Action next = m_swimForce == 0          ? Action::WaterIdle
-                      : target < -kLevel ? Action::WaterSwimDown
-                      : target > kLevel  ? Action::WaterSwimUp
-                                         : Action::WaterSwim;
-  if (next != action)
-    Change(next);
+  const bool swam = action != Action::WaterIdle, surfaces = swam || m_actionTime > kSurfaceTime;
+  if (!swam && m_swimForce != 0 && (!surfaces || IsHeadInWater(world))) {
+    Change(Action::WaterSwim);
+    return Drift(settings, world);
+  }
+  if (swam && m_swimForce == 0)
+    Change(Action::WaterIdle);
   MoveInWater(settings, world, Ahead() * m_swimForce);
-  if (!IsHeadInWater(world) && (action != Action::WaterIdle || m_actionTime > kSurfaceTime))
-    return hasPower && action != Action::WaterIdle ? StartBurstLeap(settings) : Change(Action::SurfaceIdle);
+  if (surfaces && !IsHeadInWater(world))
+    return hasPower && swam ? StartBurstLeap(settings) : Change(Action::SurfaceIdle);
   if (!StandUpInWater(world))
     UseAir();
 }
@@ -280,28 +298,31 @@ bool Vexx::LeapToShore(const VexxSettings& settings, const SolidWorld& world, co
       -Dot(Forward(), hit.surface) < std::sin(settings.shoreLeapAngle * kRadians) || world.FindHit(position, {0, kRoom, 0}, kRadius))
     return false;
   Change(Action::LeapToShore);
-  velocity = {};
+  m_actionTime = -kStep; // the next step is the first one of the animation, and goes the farthest
   return true;
 }
 
 // WaterLeapToShoreAdvance: his animation carries him. After it he still moves forward for a moment.
 void Vexx::AdvanceLeapToShore(const VexxSettings& settings, const SolidWorld& world) {
-  const float time = ClipTime(settings, Clip::LeapToShore);
-  const auto step = [&](const std::vector<float>& way) {
-    return (At(way, m_actionTime / time) - At(way, (m_actionTime - kStep) / time)) / kStep;
-  };
+  const float time = ClipTime(settings, Clip::LeapToShore), end = ClipEnd(settings, Clip::LeapToShore);
+  const auto place = [&](const std::vector<float>& way, float at) { return At(way, std::min(at, end) / time) * CarriedPart(settings, at); };
+  const auto step = [&](const std::vector<float>& way) { return (place(way, m_actionTime + kStep) - place(way, m_actionTime)) / kStep; };
   lean = bank = 0;
-  velocity = Forward() * step(settings.swim.leapForward) + Vector{0, step(settings.swim.leapUp), 0};
-  MoveInAir(world, velocity * kStep);
+  // He keeps the speed that he has, and the animation comes on top of it.
+  m_drift = (Forward() * step(settings.swim.leapForward) + Vector{0, step(settings.swim.leapUp), 0}) * kStep;
+  MoveInWater(settings, world, {});
   constexpr float kKickTime = 0.6f, kLatestPress = 0.3f; // AttemptToHandleActionButtonPress
   if (m_actionTime > kKickTime && m_sinceAttackPressed <= kLatestPress && !onGround) {
     m_sinceAttackPressed = 1000;
     m_mayKick = false;
     return StartInAir(Action::FlareKick, settings.kickSpeed);
   }
-  if (m_actionTime < time)
+  if (m_actionTime < ClipEnd(settings, Clip::LeapToShore))
     return;
-  velocity = Forward() * settings.shoreLeapSpeed;
+  // SetVelocityOverride: for a moment something pushes him forward.
+  m_push = Forward() * settings.shoreLeapSpeed;
+  m_pushTime = settings.shoreLeapTime;
+  m_pushSlows = settings.shoreLeapSpeed / settings.shoreLeapTime;
   Change(onGround ? Action::Idle : Action::Fall);
   m_ranOffEdge = false;
 }
@@ -315,7 +336,7 @@ void Vexx::Swim(const VexxSettings& settings, const SolidWorld& world, const Vex
   if (action == Action::LeapToShore)
     return AdvanceLeapToShore(settings, world);
   if (action == Action::Drown) {
-    hasDrowned = m_actionTime >= ClipTime(settings, Clip::Drown);
+    EndLife(ClipEnd(settings, Clip::Drown));
     // CPlayerObject::HandleDeath (DEATH_UNDERWATER_FROZEN): density 0.95 gently floats him toward the surface
     const Vector buoyancy = m_isFrozenDeath ? Vector{0, 0.05f * kGravity * settings.mass, 0} : Vector{};
     if (!m_isFrozenDeath) { // HandleDeath and DeathAdvance, mode 119: level, and down at 0.75 m/s
@@ -333,7 +354,9 @@ void Vexx::Swim(const VexxSettings& settings, const SolidWorld& world, const Vex
       if (const auto surface = FindSurface(world, position, kJumpRange); surface && !FindBodyHit(world, position, {0, *surface - position[1], 0}))
         position[1] = *surface;
       bank = 0;
-      return StartJump(settings, Action::Jump);
+      StartJump(settings, Action::Jump);
+      ControlInAir(settings);
+      return MoveInWater(settings, world, {}); // it still slows him down in this step, so he does not get as high as from the ground
     }
     if (m_sinceCrouchPressed == 0)
       DiveFromSurface(settings);

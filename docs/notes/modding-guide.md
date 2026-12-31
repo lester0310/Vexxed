@@ -139,5 +139,5 @@ Do not put unchanged files of the game in your mod. They belong to its owners.
 | A `WARNING:` in the terminal | The game could not use the file, and says why |
 | Has a level begun since the change? | A level that is open keeps what it loaded |
 
-The mods of the menu are in the folder `mods` next to the installed `game` folder ([where that is](../../README.md#looking-at-the-games-files)).
+The mods of the menu are in the folder `mods` next to the installed `game` folder ([where that is](../../README.md#your-files)).
 With `--saves DIR`, it is the `mods` folder beside `DIR`.

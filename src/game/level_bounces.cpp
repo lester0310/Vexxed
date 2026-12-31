@@ -157,7 +157,7 @@ void LevelLinks::UpdateBounces(float seconds) {
       bool threw = false;
       for (const BounceSettings::Push& push : settings.pushes)
         if (push.kind != BounceSettings::Kind::None && push.kind != BounceSettings::Kind::Carries) {
-          vel = Throw(push, vel, FindAxes(push.axes, state.place, m_objects[i].state.position - state.position), std::max(def.type->mass, 1.0f));
+          vel = Throw(push, vel, FindAxes(push.axes, state.place, m_objects[i].state.position - state.position), std::max(def.Mass(), 1.0f));
           threw = true;
         }
       if (!threw)

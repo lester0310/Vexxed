@@ -1,7 +1,7 @@
 # Every function of the original game
 
 This list tracks implementation, function by function. [Porting progress](PORTING-PROGRESS.md) describes what players can try.
-The [test release plan](notes/next-steps.md) covers package checks, playtesting and comparisons with the original.
+The [release checklist](notes/next-steps.md) covers package checks, playtesting and comparisons with the original.
 
 The functions come from the finished decompilation, Vexx Decompiled `690cd911` of 2026-12-26. The lists are text files, one for each area:
 [docs/progress/functions](progress/functions). They have 10,715 functions, one fewer than Vexx Decompiled counts: that one has no name of its own.

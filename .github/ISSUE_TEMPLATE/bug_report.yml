@@ -1,0 +1,51 @@
+name: Something does not work
+description: A crash, a wrong picture or sound, or a difference from the original game
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not attach disc images or files of the game. Screenshots, videos and logs are fine."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what should have happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: The level, and what you did just before.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Vexxed
+      placeholder: 0.1.0-beta
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows, Linux, macOS, Android]
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Version of the system, and the graphics chip or the phone
+      placeholder: Windows 11, GeForce RTX 3060
+  - type: dropdown
+    id: disc
+    attributes:
+      label: Which disc?
+      options: [GameCube Europe, GameCube other region, PlayStation 2, Xbox, I do not know]
+    validations:
+      required: true
+  - type: input
+    id: mods
+    attributes:
+      label: Mods that were on
+      description: Does it also happen without them?

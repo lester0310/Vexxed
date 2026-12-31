@@ -77,6 +77,11 @@ struct LinkedLevel {
   };
   static constexpr std::uint32_t kPickup = 512; // of Type::kinds: Vexx takes it when he touches it
 
+  // CBasicPhysics::SetMass and ParseProperty: a file that gives the weight 0 means that nothing moves the thing, and one below 0 that it
+  // has none.
+  static constexpr float kImmovable = 1e30f;
+  static float MassFrom(double given) { return given == 0 || given >= kImmovable ? kImmovable : given < 0 ? 0 : static_cast<float>(given); }
+
   struct Type {
     std::string file;
     std::string code;  // ACTOR_CODE: the kind of object, such as BoxRegion
@@ -107,7 +112,7 @@ struct LinkedLevel {
     bool goesOn = false;  // it hears of what it hits, but nothing stops it
     float elasticity = 1; // this part of its speed it keeps when it hits something
     float friction = 0;
-    float mass = 1;
+    float mass = 1;       // 0: none; kImmovable: nothing moves it
     bool isBall = false; // Vexx can kick it, see kicked_balls.cpp
     std::vector<Ball> targets; // only of what has no model and feels blows, see blow_targets.hpp
     float gravity = 0;       // of the usual one. Only spares fall.
@@ -147,6 +152,15 @@ struct LinkedLevel {
     BounceSettings bounce{};
     KeyLock lock{};
     std::optional<std::uint32_t> flags = {}; // its own A_FL, instead of that of its type
+    // CBasicPhysics::ParseProperty: what the level gives this one object, instead of the values of its type. A level sets the weight and
+    // the gravity of most of its crates and platforms to 0, so that they stay where they are.
+    std::optional<float> mass = {}, gravity = {}, friction = {}, elasticity = {};
+    float Mass() const { return mass.value_or(type->mass); }
+    // CActor::UpdateBasicPhysics: only what has a weight falls, and what nothing can move has none.
+    float Gravity() const { return Mass() > 0 && Mass() < kImmovable ? gravity.value_or(type->gravity) : 0; }
+    float Friction() const { return friction.value_or(type->friction); }
+    float Elasticity() const { return elasticity.value_or(type->elasticity); }
+    float Weight() const { return Mass() < kImmovable ? Mass() : 0; } // on what carries it (HasMass of the original)
     bool isUsable = false; // Vexx uses it with the button for attacks
     float hiddenFor = 0; // seconds that it is hidden at first; below 0 until something shows it
     float heldFor = 0;   // seconds that it does not move at first; below 0 until something releases it

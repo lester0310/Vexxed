@@ -402,12 +402,17 @@ std::size_t SolidWorld::AddMesh(CollisionMesh mesh) {
   return m_meshes.size() - 1;
 }
 
+static std::array<float, 3> ScalesOf(const Matrix& place) {
+  return {std::hypot(place[0][0], place[1][0], place[2][0]), std::hypot(place[0][1], place[1][1], place[2][1]), std::hypot(place[0][2], place[1][2], place[2][2])};
+}
+
 std::optional<std::size_t> SolidWorld::Place(std::size_t mesh, const Matrix& place, float friction, std::uint32_t types) {
   const auto inverse = Invert(place);
   const auto& shapes = m_meshes[mesh].shapes;
   if (!inverse || (m_meshes[mesh].corners.empty() && shapes.empty()))
     return std::nullopt;
   Object object{mesh, place, *inverse, std::hypot(place[0][0], place[1][0], place[2][0]), friction, types, {}, {}};
+  object.scales = ScalesOf(place);
   if (std::any_of(shapes.begin(), shapes.end(), [](const auto& shape) { return shape.bone >= 0; }))
     for (const auto& shape : shapes)
       object.bones.emplace_back(kNoChange, shape.bone < 0 ? std::optional(kNoChange) : std::nullopt);
@@ -424,6 +429,7 @@ void SolidWorld::Move(std::size_t number, const Matrix& place) {
   object.place = place;
   object.inverse = *inverse;
   object.scale = std::hypot(place[0][0], place[1][0], place[2][0]);
+  object.scales = ScalesOf(place);
   FindBox(object);
 }
 
@@ -520,8 +526,12 @@ std::optional<Hit> SolidWorld::HitObject(const Object& object, const Vector& sta
   if (!hit)
     return hit;
   hit->point = Transform(object.place, hit->point);
-  hit->normal = Direction(Rotate(object.place, hit->normal), {0, 1, 0});
-  hit->surface = Direction(Rotate(object.place, hit->surface), {0, 1, 0});
+  // CActor::GetUnscaledWorldDirection: only turned. An object that is wider than high keeps the directions of its own faces.
+  const auto turned = [&](const Vector& way) {
+    return Direction(Rotate(object.place, {way[0] / object.scales[0], way[1] / object.scales[1], way[2] / object.scales[2]}), {0, 1, 0});
+  };
+  hit->normal = turned(hit->normal);
+  hit->surface = turned(hit->surface);
   hit->edge = Direction(Rotate(object.place, hit->edge), {});
   hit->object = static_cast<std::size_t>(&object - m_objects.data());
   // Like CPlayerObject::SetGround in handlefootspherecollision_13cplayerobjectfrc10ccollisionf.cpp of Vexx Decompiled

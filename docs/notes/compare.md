@@ -1,0 +1,130 @@
+# Comparing with the original game
+
+Two things compare the port with the original:
+
+- `vexxed-compare` runs a part of the original's code on this computer, beside the port's. It has only the hit test, because the rest
+  of the game's code does not run outside the console. See `tools/compare_speed.py`.
+- **Traces**, described here: the original game runs in Dolphin, the port runs beside it with the same input, and both write down
+  what Vexx does in each frame. This covers every rule of the game that shows in his place, speed, angles, health or mode.
+
+**State (31 December 2026): it works.** 28 scenes are recorded from the original in `tests/scenes`, and all are the same in the port
+(see [Scenes](#scenes)).
+
+```bash
+python3 tools/compare_scene.py orig/rom.rvz
+```
+
+plays all scenes in the port (about 6 seconds, no window, no Dolphin) and fails if one is not as expected.
+
+## The parts
+
+| Part | What it does |
+|---|---|
+| `vexxed --trace FILE` | The port writes the trace (`src/app/state_trace.hpp`). The time of a frame is then always 1/60 s, so two runs give the same file. |
+| `tools/record_original.py` | Writes the same trace from the original in Dolphin, and gives it the buttons of the input script. |
+| `tools/compare_traces.py` | Compares two traces and reports where they part. Exit code 1 if they do. |
+| `tools/compare_scene.py` | Plays a recorded scene in the port, from the place where the original began, and compares. |
+
+A trace is a text file: `l NAME` for the level, then a line for each frame with `time x y z vx vy vz yaw lean view health ground
+mode`, with tabs between them. `view` is where the stick points when it is pushed forward, so the angle of the camera. `mode` is the name of the game's own table of modes (`m_ModeTable` of `CPlayerObject`), which the port also
+uses for links (`ModeName`).
+
+The original measures the time of each frame. The recorder sets it to 1/60 s, the step of the port, so both compute with the same
+steps. In a run and a jump over level ground the two then agree to 0.1 mm and 0.0001 m/s, frame by frame.
+
+**The camera of the original steers both.** The cameras part a little, and then "forward" would be another direction. So
+`tools/compare_scene.py` gives the port the angles of the original for the stick (`--steer`), and only what Vexx does is compared. How far
+the port's own camera is away is reported, but does not count.
+
+**What counts as a difference:** a value that is too far away for longer than 0.06 s (`--late`), because a mode may begin a frame
+earlier or later. The place may also differ by the way of one frame, which is 0.67 m in the fastest fall.
+
+**The stick:** the original divides what it reads by 85, takes nothing below 0.2, and full from 0.9 (`GC_Input.cpp`). The recorder
+sends the inverse, so a stick that is pushed halfway arrives as such.
+
+## Scenes
+
+A scene is short, a few seconds, and checks one thing. Long scenes part for reasons that are no mistakes, such as random numbers. Its
+folder in `tests/scenes` holds:
+
+| File | What |
+|---|---|
+| `level.txt`, `input.txt` | the level and the input script |
+| `start.txt` | optional: x y z degrees of his feet; without it, the start of the level |
+| `settle.txt` | optional: seconds that he stands there first (2); 0 for a scene that begins in the air |
+| `limits.txt` | optional: options for `tools/compare_traces.py`, such as `--place 0.1` |
+| `known.txt` | optional: why the port differs. Then a difference is no failure, but the scene becoming the same is one, so that the file goes away with the mistake |
+| `original.tsv` | the trace of the original, written by the recorder |
+
+In both games he stands at the start from the first frame of the level, "camera behind him" is pressed after 0.1 s, and the script
+begins when he has settled.
+
+To record (Dolphin 2612 in /Applications, about 5 seconds for each scene):
+
+```bash
+python3 tools/record_original.py orig/rom.rvz tests/scenes/pole tests/scenes/bar
+```
+
+No saved state and no hand is needed. Dolphin runs hidden, without picture and sound, but it takes the front for a moment when it
+starts. Several can run beside each other with different `--port`. Its settings are in `build/dolphin-PORT`, not in the user's folder.
+
+What the scenes have shown, fixed on 31 December 2026 (`TestAsInOriginal` in `tests/movement_test.cpp` and `tests/water_test.cpp` check it without a disc):
+
+- An animation that plays once ends one of its pictures (1/30 s) before the last (`CSkeletonStream::UpdateTime`, `Vexx::ClipEnd`).
+- He lands with the speed along the ground that he had, also against the edge of a step.
+- A pressed jump waits 0.3 s for the landing. `jinx.atr` has other values for this and for some more, which the released game does not read.
+- A skid gets slower from its first step, and keeps its direction.
+- From standing he runs 0.15 s after the stick is pushed, if he has to turn far. The rest of a turn is one value for all modes
+  (`m_yawStep`, `Vexx::m_turnLeft`): he finishes it when the stick is let go, also after a landing and at the surface of the water.
+- The ground blast holds him for 0.5 s, in which he sinks a little. After an uppercut nothing is left of its speed.
+- Poles and monkey bars: he climbs on at once, in the rhythm of his hands, and his hands do not drift to the side.
+- Water: strokes begin a step later, jumps out of it are lower, and the leap to the shore keeps his speed.
+- The fastest fall is 40 m/s, not 40.5. In a fall out of the level he flies on to the side.
+- After a death the picture gets black for 2 s before the level begins again.
+
+What the last two scenes that differed have shown, fixed on the same day (`TestAsInOriginal` and `TestLedges` in
+`tests/movement_test.cpp`, `TestOwnSpeedOfVexx` in `tests/level_links_test.cpp`):
+
+- **The level itself stops his claws** (`slash_against_a_slope`). A slash looks for an obstacle between him and its blow, among objects of
+  the kinds 1, 2 and 256 without health. The original gives the level the kind 2; the port gave it none, so only objects threw him back
+  (`LevelReactions::StopsBlow`). The scene hit a low mound, not a wall.
+- **A link then brings his speed forward to 0 in 0.2 s**, slowly at first. It reads the speed along his own axes
+  (`CMachinePartFormula::ChannelValue`), which the port answered with 0, so the change began at 0 and did nothing. In a slash this speed
+  is only what is left of his run (`Vexx::LinkSpeed`): the animation moves him on top of it and is no part of it.
+- **A pull-up follows its animation all the way** (`ledge_tower`, `ledge_pull_up`): he leans back 8 cm, and ends 24 cm in front of where
+  his hands were. The port only lifted him, so he stood at the very edge. What he holds on to does not stop him on the way
+  (`ShouldCollideWith`), everything else does: in the first 0.2 s he slides along it, after that it throws him back from the ledge. At the
+  tower his head pushes him 3 cm aside from the next rock at once, and his feet touch it 0.6 s later.
+- **An animation that carries him begins slowly**, because the original blends from the pose that he had and moves him by what the
+  blended body does. How slowly is in his file (`trns` and `deft`: 0.2 s, slow at both ends). The pull-up and the leap to the shore do
+  this now (`Vexx::CarriedPart`); the leap was 0.49 m away from the original before, and is 0.09 m now.
+
+What still differs, inside the limits:
+
+- The slashes do not begin slowly yet: their first frames are up to 0.1 m away. The pose before them is not at the same place as their
+  first picture, which the rule above does not cover.
+- At the mound the original's speed slides a little to the side along it (0.1 m in the scene).
+- When he catches a ledge, the original swings him in for a moment (0.25 m).
+- That the level stops his claws is checked only by the scene, so only with the disc.
+
+## How the recorder reads the game
+
+It speaks the remote protocol of GDB with Dolphin, and stops the game at two places in each frame:
+
+- `Update__13CPlayerObjectFf`: the first register points to the player. From there: the place at +72 (0.62 above his feet), the rotation
+  at +244, and the pointers to the physics (+276, speed at +28), the mode (+324) and the health (+512, value at +4); whether he stands
+  at +2124. The game stops before the update, so what a frame did shows at the next stop.
+- `PADRead`: its code is replaced by a few instructions that store three registers as the state of the controller, and the recorder
+  sets these registers. A write to the memory costs Dolphin 50 ms, because it drops the code that it has compiled; a write to a
+  register costs nothing.
+
+To begin, it taps through the front end to the main menu. Leaving earlier fails: the archives with Vexx are not open, or the movie of
+the intro still holds the memory that large levels need. Then it calls the game's own `RestartLevel` with the file of the level.
+
+## Limits
+
+- Only Vexx is recorded. Creatures and bosses need their own values; the same way works for them (`Update` of their class).
+- `original.tsv` repeats exactly, except where something random takes part (a creature, the movement of water: 2 cm).
+- The speed of the original is 0 while an animation moves him, so speed is reported but does not count (`--speed` makes it count).
+- The first level (`ac1`) locks the controls with its opening scene, so no scene can use it yet.
+- It cannot run on GitHub, where there is no disc.

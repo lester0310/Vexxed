@@ -1,5 +1,6 @@
 // Checks how creatures behave and are hit, on a made-up floor. Needs no game files.
 #include "creature_builder.hpp"
+#include "files/level.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -60,6 +61,57 @@ static void TestLife() {
   CHECK(play.Had(Mode::Return) && Length(body.position) < 14);
 }
 
+// A slash stuns a creature, and it forgets him: one without a mode to recover in stands idle after it and must notice him again
+// before it attacks, as the first time. Between two slashes and the blow on the ground, this is the time that he has.
+static void TestForgetsWhenStunned() {
+  auto settings = Podling();
+  settings.stunned = {0.5f, 0};
+  settings.alert = {1, 0};
+  for (const bool recovers : {false, true}) {
+    settings.recover = recovers ? CreatureSettings::Seconds{0.5f, 0} : CreatureSettings::Seconds{};
+    if (recovers)
+      settings.clips[static_cast<std::size_t>(Mode::Recover)] = settings.clips[static_cast<std::size_t>(Mode::Alert)];
+    Play play(Floor(60));
+    const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, -2}; // in front of it
+    play.Run(0.1f);
+    Blow blow;
+    blow.from = blow.to = {0, Vexx::kSole, -0.5f};
+    blow.number = 1;
+    play.all.Strike(blow);
+    play.Run(0.1f);
+    CHECK(play.all.Get(one).Mode() == Mode::Stunned);
+    play.events.clear();
+    play.Run(0.6f);
+    if (recovers) {
+      CHECK(play.Had(Mode::Recover) && !play.Had(Mode::Idle));
+      continue;
+    }
+    CHECK(play.Had(Mode::Idle) && play.all.Get(one).Mode() == Mode::Alert && !play.Had(Mode::Approach) && !play.Had(Mode::Attack));
+    play.Run(0.7f);
+    CHECK(play.all.Get(one).Mode() == Mode::Alert);
+    play.Run(0.5f);
+    CHECK(play.Had(Mode::Approach) || play.Had(Mode::Attack));
+  }
+}
+
+// It stands on slopes of up to 60 degrees. On a steeper one it finds no ground and slips down.
+static void TestSteepGround() {
+  const auto stands = [](float degrees) {
+    Play play(Floor(60));
+    play.world.Move(0, PlaceObject({0, 0, 0}, {0, 0, degrees}, {1, 1, 1}));
+    const std::size_t one = play.all.Add(Podling(), {0, 1, 0}, 0);
+    play.Run(0.5f);
+    int steps = 0;
+    for (int i = 0; i < 30; ++i) {
+      play.Run(1.0f / 60);
+      steps += play.all.Get(one).onGround ? 1 : 0;
+    }
+    return steps > 15;
+  };
+  CHECK(stands(0) && stands(50) && !stands(65));
+}
+
 // The repeated stabs: he holds the creature that he has struck in front of him, and it dies only after the last one.
 static void TestStabs() {
   Play play(Floor(60));
@@ -116,6 +168,28 @@ static void TestStabs() {
   air.all.Strike(blow);
   air.Run(0.05f);
   CHECK(air.all.Get(flying).Mode() == Mode::StunnedByFury);
+
+  // A large one reaches him while he holds it. It must not push him back (CCreature::CommonStunSetup), but it does before he strikes.
+  Play large(Floor(60));
+  settings.radius = 0.9f;
+  settings.health = 20;
+  const std::size_t big = large.all.Add(settings, {0, 0.9f, -1}, 0);
+  large.prey.position = play.prey.position;
+  large.Run(0.05f);
+  CHECK(large.Count(Kind::Pushed) > 0);
+  blow.number = 1;
+  large.all.Strike(blow);
+  large.Run(0.05f);
+  CHECK(large.all.Get(big).Mode() == Mode::Stunned);
+  const auto pushes = large.Count(Kind::Pushed);
+  large.Run(0.2f);
+  large.prey.isStabbing = true;
+  for (blow.number = 2; blow.number < 6; ++blow.number) {
+    large.all.Strike(blow);
+    large.Run(0.15f);
+    CHECK(large.all.Get(big).Mode() == Mode::StunnedByFury);
+  }
+  CHECK(large.Count(Kind::Pushed) == pushes);
 }
 
 // A link of the game pushes a Podling forward while it attacks. A wall must stop it.
@@ -594,6 +668,8 @@ int main() {
   TestSenses();
   TestSettings();
   TestLife();
+  TestForgetsWhenStunned();
+  TestSteepGround();
   TestStabs();
   TestCarry();
   TestHits();

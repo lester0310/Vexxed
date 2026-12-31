@@ -91,6 +91,8 @@ public:
   float bank = 0; // radians; how far he lies on his side in the water. More than 0 is to the left.
   float bob = 0;  // how much higher he is shown, because of the waves
   bool hasDrowned = false, hasDied = false; // then he must start again
+  static constexpr float kWaitsDead = 2; // seconds after the end of his animation, in which the picture gets black (DeathAdvance)
+  bool fadesOut = false; // he is dead, and the picture gets black until then
   static constexpr float kMostHealth = 6;
   float health = kMostHealth;
   Action action = Action::Fall;
@@ -195,6 +197,8 @@ public:
   void Bounce(const VexxSettings& settings, bool isHigh); // off something that he fell on
   // His blow has hit something that does not give way: he goes back a little, away from `from`, or from where he looks.
   void BounceBack(const std::optional<Vector>& from);
+  Vector LinkSpeed() const;                // his speed for links: in a slash without what the animation adds
+  void SetLinkSpeed(const Vector& speed);
   void Push(const Vector& speed); // for a moment, and only if nothing is in the way
   // CPlayerObject::LockoutAirControl: so many seconds; -1 until he lands; 0 ends it. After the time he gets the control back little by little.
   void LockAirControl(float seconds) {
@@ -295,7 +299,7 @@ private:
   bool TryToGrabLedge(const SolidWorld& world, const Hit& hit);
   bool CanStandAt(const SolidWorld& world, const Vector& place, float deeper = 0) const;
   bool CanPullUp(const SolidWorld& world) const;
-  void PressJumpAtLedge(const SolidWorld& world, const VexxControls& controls);
+  void PressJumpAtLedge(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   void Hang(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   void MoveHand(const VexxSettings& settings, const SolidWorld& world);
   bool MoveTo(const SolidWorld& world, const Vector& place, float backward);
@@ -356,6 +360,8 @@ private:
 
   // vexx_attacks.cpp
   static float ClipTime(const VexxSettings& settings, Clip clip); // seconds
+  static float ClipEnd(const VexxSettings& settings, Clip clip);  // when an animation that plays once is over
+  float ClipSpeed(const VexxSettings& settings, Clip clip, const std::vector<float>& way) const;
   bool PressAttack(const VexxSettings& settings);
   void FindTarget();
   bool StartStabs(const VexxSettings& settings);
@@ -373,12 +379,12 @@ private:
 
   // vexx_hurts.cpp
   void Suffer(const VexxSettings& settings);
+  void EndLife(float after); // `after` this many seconds of his death
   void HurtByFall(const VexxSettings& settings, float fallTime);
   bool RunsIntoWall(const VexxSettings& settings, const SolidWorld& world, const Vector& speed) const;
   void TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown, bool flinches = true);
   bool IsDangling() const { return action == Action::Dangle || action == Action::PickedUp || action == Action::Punched; }
   bool IsSuffering() const { return action >= Action::Flinch && action <= Action::FallToDeath; }
-  static constexpr float kWaitsDead = 1; // seconds
   static constexpr float kCelebrates = 5.5f; // until the game would be saved
 
   // vexx_powers.cpp
@@ -406,6 +412,7 @@ private:
   void UpdateStrokes(const VexxSettings& settings, float swim, bool isPressed);
   void SwimAtSurface(const VexxSettings& settings, const SolidWorld& world, float swim, bool isPressed);
   void DiveFromSurface(const VexxSettings& settings);
+  void Drift(const VexxSettings& settings, const SolidWorld& world); // under water, without swimming
   void SwimUnderWater(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
   float AirTime() const;
   void UseAir();
@@ -443,6 +450,7 @@ private:
   bool m_isStuck = false;   // between surfaces that are too steep to stand on
   Vector m_edge{};          // to the side, if he stands on the edge of something
   float m_actionTime = 0;
+  float m_landingSpeed = 0; // up or down, when he last touched the ground
   float m_fallTime = 0;
   float m_sinceLanding = 1000;
   float m_sinceJumpPressed = 1000;
@@ -456,6 +464,9 @@ private:
   float m_stabTime = 0;            // of this one
   bool m_endsStabs = false;
   float m_attackPause = 1000;      // since the button was pressed, also if that had an effect
+  Vector SlashWay() const;
+  Action m_cameFrom = Action::Idle; // what he did before
+  float CarriedPart(const VexxSettings& settings, float time) const;
   float m_slashSpeed = 0;       // what is left of his speed while he slashes
   std::optional<Clip> m_turn;   // how his feet turn while he stands or skids
   float m_side = 0;             // the stick, to the right
@@ -503,7 +514,7 @@ private:
   Vector m_keptSpeed{};         // that of the wall which he left in a leap or jump, if it moves
   bool m_jumpedOffClimb = false; // his wall jump began on a wall that he can climb, and he may steer back to it
   int m_leapSide = 0;           // -1 to the left, 1 to the right, 0 up or down
-  std::array<Vector, 2> m_barHands{}; // where they hold on to the bar
+  std::array<Vector, 2> m_barHands{}, m_barProbes{}; // where they hold on to the bar, and the places below it from which they feel for it
   std::size_t m_bar = 0;        // the object that it belongs to
   std::uint32_t m_barTypes = 0, m_wallTypes = 0; // Hit::types; that of the last wall that he touched
   float m_barDelay = 0;         // how long he cannot grab a bar
@@ -517,12 +528,16 @@ private:
   float m_attackDelay = 0; // no attack in the air for so long: he has just let go of a wall or bars with that button
   bool m_barKeepsYaw = false;   // he came from a wall
   float m_pullUpStart = 0;      // his height then
+  Vector m_pullUpWay{};         // how far the animation has carried him since
   Vector m_hungAt{};            // where he hung before
   float m_pullUpPart = 0;       // how much of it is done, from 0 to 1
   float m_pullUpHeight = 0;     // how much higher he is at the end
+  Vector m_pullUpEnd{};         // where he stands then; only x and z
   float m_pushBackTime = 0;     // how long he still moves backward, out from under something low
   float m_fallHeight = 0; // where he began to fall to his death
   float m_swimForce = 0, m_lastSwimForce = 0; // the second one: a step earlier
+  float m_turnLeft = 0; // m_yawStep: how far he still turns, while he stands or is at the surface
+  float m_pushedFor = 0; // how long the stick wants him to go while he stands
   std::array<Stroke, 5> m_strokes{};          // at the surface, their forces add up
   float m_sinceStroke = 1000;
   bool m_swimHeld = false;

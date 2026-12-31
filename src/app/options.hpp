@@ -60,6 +60,8 @@ struct Options {
   std::optional<Level::Start> from; // where Vexx starts, instead of the start of the level
   std::string entrance;   // the name of the object where he starts; empty: the start of the level
   std::string trail;      // where to write the way of Vexx, see walked_way.hpp; empty: nowhere
+  std::string trace;      // where to write the state of Vexx in each frame, see state_trace.hpp; empty: nowhere
+  std::string steer;      // the angles that steer Vexx instead of the camera, see state_trace.hpp; empty: none
   std::string saves;      // the folder of the saved games; empty: the usual one
   std::vector<std::string> mods; // extra mod overlay folders passed via --mod
   bool changeDisc = false;  // setup replaces the installed game
@@ -76,6 +78,11 @@ struct Options {
 };
 
 bool ReadOptions(int argc, char* argv[], Options& options);
+// A frame of such a run lasts as long as one of a recording, whatever the computer does: the run can be repeated exactly. It writes a clip or a trace,
+// or it has no window and counts its frames.
+inline bool HasFixedStep(const Options& options) {
+  return !options.record.empty() || !options.trace.empty() || (options.headless && options.frames != 0);
+}
 // Only one disc can be open at a time, and closing any of them closes it for all. So levels, menus and movies share it.
 std::shared_ptr<GameDisc> OpenDisc(const std::string& path, std::string& error);
 // Where the game keeps the mods. Empty: it does not use them now

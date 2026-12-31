@@ -4,6 +4,7 @@
 #include "app/frame_overlay.hpp"
 #include "app/level_change.hpp"
 #include "app/settings_keeper.hpp"
+#include "app/state_trace.hpp"
 #include "app/walked_way.hpp"
 #include "input/input_script.hpp"
 #include "app/disc_change.hpp"
@@ -106,6 +107,8 @@ int RunProgram(int argc, char* argv[]) {
                          "  --path        fly the camera along the points of this file, see src/video/camera_path.hpp\n"
                          "  --menu        open this menu (.atr) instead of the beginning of the game; - opens none, and with none the pause menu still works\n"
                          "  --trail       write where Vexx goes to this text file; the level editor shows it\n"
+                         "  --trace       write the state of Vexx in each frame to this text file, see src/app/state_trace.hpp\n"
+                         "  --steer       take the angles of this text file for the stick instead of the camera, see src/app/state_trace.hpp\n"
                          "  --value       NAME,ITEM,VALUE: start with this saved value, for example game,9,1 for one heart; may be given several times\n"
                          "  --saves       keep the saved games in this folder\n"
                          "  --mod         add a loose-file mod overlay folder (repeatable)\n"
@@ -265,6 +268,7 @@ int RunProgram(int argc, char* argv[]) {
     std::printf("%s", options.play ? vexxed::CameraInput::PlayHelp() : vexxed::CameraInput::Help());
   std::fflush(stdout);
   WalkedWay trail(options.trail);
+  vexxed::StateTrace trace(options.trace, options.steer);
   std::unique_ptr<Scene> levelBefore; // the graphics may still need it for a moment
   constexpr long kFramesInFlight = 4;
   long levelFrames = 0;               // since the start of the level, like `levelStart`
@@ -379,7 +383,7 @@ int RunProgram(int argc, char* argv[]) {
     // A screenshot shows exactly the moment that --time says.
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
     const bool isStill = !options.screenshot.empty() && !menus; // menus must run until that moment
-    const bool hasFixedStep = recorder || (menus && !options.screenshot.empty());
+    const bool hasFixedStep = recorder || HasFixedStep(options) || (menus && !options.screenshot.empty());
     // After a pause, the camera must not jump.
     constexpr float kRecordedStep = 1.0f / vexxed::Recorder::kFramesPerSecond;
     const float step = isStill ? (frames == 0 ? options.time : 0) : hasFixedStep ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);
@@ -456,6 +460,7 @@ int RunProgram(int argc, char* argv[]) {
     if (!menus)
       KeepHeart(scene, nullptr);
     trail.Follow(scene, step);
+    trace.Follow(scene, step);
     scene.rumble.Watch(isUsed, step);
     input.Rumble((!menus || (!menus->IsOpen() && AllowsRumble(menus->saved))) && scene.rumble.Update(step));
     if (tuneBrightness > 1)

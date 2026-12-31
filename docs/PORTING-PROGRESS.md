@@ -1,7 +1,7 @@
 # What is ported, and what is not
 
 The [function list](FUNCTIONS.md) tracks implementation. This page covers what players can do, remaining differences and checks that still need a playthrough.
-See the [dashboard](dashboard.html) for milestones and the [test release checklist](notes/next-steps.md) for package checks.
+See the [dashboard](dashboard.html) for milestones and the [release checklist](notes/next-steps.md) for package checks.
 
 **The base is the finished decompilation**, Vexx Decompiled `690cd911` of 2026-12-26: all 10,716 functions are the same as in the GameCube game, and all
 of its data comes from the source. The port uses its own C++ implementations and replacements.
@@ -24,10 +24,10 @@ with the running game yet.
 
 - On 2026-12-29, all 74 levels with a player start ran for 60 frames on macOS with the European GameCube disc. Scripted input has completed the first level. A continuous playthrough to the credits is still open.
 - Some boss fights required assistance in tests. The [heart tracker](notes/hearts.md) lists routes that still need to be played, including the crate in Podling Garden and the rotating plates in Daggercrag.
-- In playtests, Vexxed ran equally well on Ubuntu 26.10 (AppImage) and macOS (Apple Silicon). Windows passed the automated startup check. Disc setup and gameplay still need testing on Windows.
-- The [Android version](notes/android.md#still-to-be-checked) has run on one phone only.
+- The maintainer has tested Vexxed on Windows, Linux (Ubuntu 26.10, AppImage), macOS (Apple silicon) and Android.
+- The [Android version](notes/android.md#not-tried-yet) has run on one phone model so far.
 - Check saves, controller vibration and reconnection on each platform.
-- Compare the game side by side with the original. The [test release checklist](notes/next-steps.md) distinguishes these checks from repeatable screenshots.
+- Compare the game side by side with the original. The [release checklist](notes/next-steps.md) distinguishes these checks from repeatable screenshots.
 
 ## 1. Vexx
 

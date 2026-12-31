@@ -148,11 +148,14 @@ void Window::PathFields(const Entry& entry) {
   Hint("From point to point, slower near each of them. Else it is one round curve");
   ImGui::SameLine();
   ImGui::Checkbox("Show the movement", &m_view.showsMovement);
+  Hint("Lets everything with a path move in the picture");
   if (kind != Kind::Path) {
     bool waits = WaitsForLink(*entry.node);
-    if (kind != Kind::Enemy && ImGui::Checkbox("Waits for a link", &waits))
-      return document.Change({entry.key}, [&](TextNode& one) { SetWaitsForLink(one, waits); }, "Wait at the start", ++m_edit);
-    Hint("It stands still until the event \"Starts on its path\", such as from a puzzle");
+    if (kind != Kind::Enemy) {
+      if (ImGui::Checkbox("Waits for a link", &waits))
+        return document.Change({entry.key}, [&](TextNode& one) { SetWaitsForLink(one, waits); }, "Wait at the start", ++m_edit);
+      Hint("It stands still until the event \"Starts on its path\", such as from a puzzle");
+    }
     if (ImGui::Button("Edit its points")) {
       m_session.Select({*path});
       m_session.point = 0;
@@ -233,7 +236,7 @@ void Window::LinkFields(const Entry& entry) {
     ImGui::PushID("cause");
     Explain(*cause, KnownCauses());
     TextNode own = OwnParts(*cause);
-    if (Fields(own, 1)) {
+    if (Fields(own, 1, cause->text)) {
       TakeParts(*cause, own);
       isChanged = true;
     }
@@ -253,7 +256,7 @@ void Window::LinkFields(const Entry& entry) {
       if (ImGui::TreeNodeEx("##event", ImGuiTreeNodeFlags_None, "%s", text.c_str())) {
         Explain(event, KnownEvents());
         TextNode parts = OwnParts(event);
-        if (Fields(parts, 1)) {
+        if (Fields(parts, 1, event.text)) {
           TakeParts(event, parts);
           isChanged = true;
         }

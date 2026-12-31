@@ -1,6 +1,6 @@
 # Android
 
-In development. The game starts and runs on one phone, a Galaxy S23+, with the GameCube and the Xbox version of the game. [What is still to be checked](#still-to-be-checked) is at the end.
+Vexxed runs on Android 10 or later on 64-bit ARM. It was tested on a Galaxy S23+ with the GameCube and the Xbox version of the game. [What was not tried yet](#not-tried-yet) is at the end.
 
 The project for Gradle is in `android/`; it runs the same `CMakeLists.txt` as the other systems.
 
@@ -151,7 +151,7 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
 - The movies of the PlayStation 2 and Xbox need `tools/build_ffmpeg.sh android` before the app is built, see [ffmpeg.md](ffmpeg.md).
   Without it they are left out, and `tools/check_apk.py` says so. The app from GitHub always has them.
 
-## Still to be checked
+## Not tried yet
 
 On the phone, setup from a disc image, the title screen, playing, music, Back, pausing and importing a mod from a `.zip` file were tried, and taps open the menus. These were not:
 

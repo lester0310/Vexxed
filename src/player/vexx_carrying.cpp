@@ -61,7 +61,7 @@ void Vexx::Carry(const VexxSettings& settings, const Vector& ahead) {
   switch (action) {
   case Action::Lift:
     Accelerate(settings, Direction(velocity, ahead), 0);
-    if (m_actionTime >= ClipTime(settings, Clip::Lift))
+    if (m_actionTime >= ClipEnd(settings, Clip::Lift))
       Change(Action::CarryIdle);
     break;
   case Action::Throw:
@@ -70,7 +70,7 @@ void Vexx::Carry(const VexxSettings& settings, const Vector& ahead) {
       m_carries = false;
       m_threw = true;
     }
-    if (m_actionTime >= ClipTime(settings, Clip::Throw))
+    if (m_actionTime >= ClipEnd(settings, Clip::Throw))
       Change(Action::Idle);
     break;
   default:

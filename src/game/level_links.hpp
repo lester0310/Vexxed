@@ -66,6 +66,7 @@ public:
     Matrix place = kNoChange;
     Vector velocity{};
     std::size_t ground = kNone; // on which object he stands
+    std::size_t carrier = kNone; // the same, if it takes him along when it moves
     bool isOnGround = false;    // on whatever it is
     std::vector<Touch> touches; // what his body touches, also the ground
     struct Burning { // a surface that hurts him, such as lava
@@ -384,6 +385,9 @@ public:
   static std::set<std::string> FindTextFiles(const LinkedLevel& level);
   // Whether touching the object can do anything
   static bool FeelsTouch(const LinkedLevel::Object& object);
+  // Does an object of these kinds take Vexx along when it moves? `up`: the height of the direction of its surface under his feet
+  static bool CarriesVexx(std::uint32_t kinds, float up);
+  static bool Carries(std::uint32_t kinds); // anything that comes to rest on it
   static bool FeelsCreatures(const LinkedLevel::Object& object); // when they touch it
 
 private:

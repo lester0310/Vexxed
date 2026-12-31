@@ -6,7 +6,7 @@ on:
     inputs:
       version:
         description: Version in the file names
-        default: 0.1.0-alpha
+        default: 0.1.0-beta
         required: true
 
 permissions:
