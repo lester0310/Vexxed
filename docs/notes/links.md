@@ -599,6 +599,27 @@ The bouncers with yellow plates work with links alone (`Embarked by`, then `Forc
 - Surfaces in the collision files can have such settings, too. The port does not read them, and whether any level uses them was not looked at.
 - Only Vexx is thrown, not creatures.
 
+
+### What carries what (checked against the original on 31 December 2026)
+
+- **Only what is made to carry does**: an object of kind 256 that is not the level (kind 2), as `CActor::HandleCollisionToActor` asks.
+  The port carried him on any solid that moved. Something else that moves under him still lifts or pushes him, but does not take
+  him along (`LevelLinks::CarriesVexx`).
+- **His feet must stand on it**: the touch is in the lowest 0.4 of the ball of his feet (`CPlayerObject::ShouldBeCarriedBy`), a surface
+  with a direction more than 0.6 up. The port took 0.5.
+- **A passenger moves with its collision** (`CActor::Move`): a wall in the way keeps Vexx back, and what is left of the way goes along
+  the wall (`Play::Carry`). The carrier itself is not in his way. Before, a platform took him into the wall.
+- **Loose things ride, too**: what comes down on a carrier in a step is its passenger for that step (`LevelLinks::Roll`), and stays
+  one while it lies still.
+- **A creature stands on slopes of up to 60 degrees** (`CGroundInfo::m_lowestNormal`, 0.5). The port let it stand up to about 72.
+- **The direction of a surface of a stretched object is only turned**, not scaled (`CActor::GetUnscaledWorldDirection`). 18 solids in the
+  levels are stretched; the radius of what touches them is divided by their scale along x in both.
+
+Still different: things that have never moved do not fall in the port, so one that stands on a platform from the start is not its
+passenger. Creatures on a platform are placed, not moved with their collision. A platform that turns takes Vexx around with it without
+looking for walls unless he would end in one. Of the flags of a collision part the port reads only "felt, not solid" and "is the model":
+which parts a blow may hit (64) is not read. None of these was seen in play.
+
 ## Poses that links give Vexx
 
 `Change mode` for Vexx, counted in the archive texts of 74 levels. `Vexx::Pose` in `src/player/vexx_hurts.cpp` does the new ones.
@@ -640,3 +661,23 @@ most 45 degrees to the side. It gets the cause `PlUse`, and he does not strike. 
 The names of the buttons are those of another console: number 0x20, called B in the links, is **X** on the controller of the GameCube, and 0x80, called X, is **B**. The table
 `ControllerButtonCauseButtonToJoystickButtonMappings` with the buttons of `s_actions` (jump 0x1000, attack 0x2000) says so. So the solution is A, X, B there, and the space key, X and
 Backspace on the keyboard. **Open:** what hint the original gives, and which letters it shows.
+
+## The weight and gravity of one object (checked against the original on 31 December 2026)
+
+A level gives its objects a weight, a gravity, a friction and a bounce of their own (`Mass`, `Gravity`, `Friction`, `Elasticity` in the
+entry of the object); they replace those of the type (`CBasicPhysics::ParseProperty`). 2,105 objects of the game have a weight or a
+gravity that differs from their type. Most of them are crates, platforms and pickups whose level sets both to 0, so that they stay where
+they stand.
+
+- The weight 0 means that nothing moves the thing; a weight below 0 that it has none. Only a thing with a weight falls
+  (`CActor::UpdateBasicPhysics`), and a thing that nothing moves does not weigh on what carries it.
+- `LinkedLevel::Object::Mass`, `Gravity`, `Friction`, `Elasticity` and `Weight` give the values of one object. Nothing reads those of the
+  type directly any more.
+- Seen in the running original: the keystones of the Podling garden, with 40 and 1 in their file, have the weight "nothing moves it" and
+  the gravity 0, and stay where they are.
+
+Still different: a type whose file gives no weight has the weight 1 here, and "nothing moves it" in the original. A moving object whose
+only shape is its model or a box goes through the level in the original; only its balls stop it (`CActor::FindPartCollisionToActor`).
+
+A run without a window that counts its frames (`--headless --frames`) steps the game by 1/60 s, like a run that writes a trace, so two such
+runs give the same result.

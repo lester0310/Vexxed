@@ -484,7 +484,10 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
   if (const auto day = scene.reactions->Links().TakeDay()) // Vexx turns a sundial
     scene.sky.SetDayFraction(*day);
   if (scene.reactions->Carried() && vexx) {
-    scene.vexx->play.Carry(*scene.reactions->Carried());
+    if (const auto carrier = scene.reactions->CarrierSolid())
+      scene.vexx->play.Carry(*scene.reactions->Carried(), &scene.solids, *carrier);
+    else
+      scene.vexx->play.Carry(*scene.reactions->Carried());
     for (auto& place : scene.levelCharacters[scene.vexx->number].places) // MoveVexx was before
       place = scene.vexx->play.Place();
   }

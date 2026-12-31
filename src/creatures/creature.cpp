@@ -12,6 +12,7 @@ using namespace creature_helpers;
 
 namespace {
 
+constexpr float kGround = 0.5f; // CGroundInfo::m_lowestNormal of what steps: it stands on slopes of up to 60 degrees
 constexpr float kWalkable = 0.70710678f; // height of the direction of a slope of 45 degrees
 constexpr float kArrived = 0.5f;
 constexpr float kPreyRadius = 0.3f, kPreyTop = 0.56f, kPreyBottom = -0.62f; // the body of Vexx, from his middle
@@ -808,7 +809,7 @@ void Creature::Fall(const SolidWorld& world, float wanted) {
   const float down = std::max(-velocity[1] * kStep, reach);
   const auto hit = world.FindHit(from, {0, -(lift + down), 0}, small);
   const float drop = hit ? hit->fraction * (lift + down) - lift : down;
-  if (hit && hit->normal[1] > 0.3f) {
+  if (hit && hit->normal[1] >= kGround) {
     position[1] -= drop - 0.002f;
     onGround = true;
     groundTypes = hit->types;

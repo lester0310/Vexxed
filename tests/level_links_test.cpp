@@ -677,6 +677,14 @@ static void TestOwnSpeedOfVexx() {
   CHECK(scene.log.backSpeed.size() == 4 && Near(scene.log.backSpeed[1], -3) && Near(scene.log.backSpeed[3], 0));
 }
 
+// Only what is made to carry takes Vexx along, and only where it is flat enough under his feet.
+static void TestWhatCarriesVexx() {
+  CHECK(LevelLinks::CarriesVexx(256, 1) && LevelLinks::CarriesVexx(256 | 1, 0.61f));
+  CHECK(!LevelLinks::CarriesVexx(256, 0.59f)); // the original wants more than 0.6, the port took 0.5
+  CHECK(!LevelLinks::CarriesVexx(1, 1) && !LevelLinks::CarriesVexx(0, 1)); // a thing that only moves
+  CHECK(!LevelLinks::CarriesVexx(256 | 2, 1)); // the level itself
+}
+
 static void TestModes() {
   Scene scene;
   LinkedLevel::Type type;
@@ -1199,6 +1207,7 @@ int main() {
   TestComingBack();
   TestChannels();
   TestOwnSpeedOfVexx();
+  TestWhatCarriesVexx();
   TestModes();
   TestReset();
   TestResetGoesOn();

@@ -383,7 +383,7 @@ int RunProgram(int argc, char* argv[]) {
     // A screenshot shows exactly the moment that --time says.
     const std::chrono::duration<float> passed = std::chrono::steady_clock::now() - start;
     const bool isStill = !options.screenshot.empty() && !menus; // menus must run until that moment
-    const bool hasFixedStep = recorder || !options.trace.empty() || (menus && !options.screenshot.empty()); // a trace must not depend on the computer
+    const bool hasFixedStep = recorder || HasFixedStep(options) || (menus && !options.screenshot.empty());
     // After a pause, the camera must not jump.
     constexpr float kRecordedStep = 1.0f / vexxed::Recorder::kFramesPerSecond;
     const float step = isStill ? (frames == 0 ? options.time : 0) : hasFixedStep ? kRecordedStep : std::min(passed.count() - lastSeconds, 0.1f);

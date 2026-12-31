@@ -202,11 +202,11 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     object.own = from.own;
     if (from.isSpare) {
       state.isRemoved = true;
-      object.gravity = type.creature || SameName(type.code, LinkedLevel::kRing) ? 0 : type.gravity; // creatures and rings fall on their own
+      object.gravity = type.creature || SameName(type.code, LinkedLevel::kRing) ? 0 : from.Gravity(); // creatures and rings fall on their own
       m_spares.push_back(i);
     }
     if (type.isBall) {
-      object.gravity = type.gravity;
+      object.gravity = from.Gravity();
       m_balls.push_back({i});
     }
     if (from.platform.DoesSomething())
@@ -329,6 +329,18 @@ std::set<std::string> LevelLinks::FindTextFiles(const LinkedLevel& level) {
         files.insert(file);
   });
   return files;
+}
+
+// CActor::HandleCollisionToActor and CPlayerObject::ShouldBeCarriedBy: only what is made to carry (kind 256, and not the level's kind 2)
+// takes him along, and only where his feet stand on it: the touch is in the lowest 0.4 of the ball of his feet.
+bool LevelLinks::CarriesVexx(std::uint32_t kinds, float up) {
+  constexpr float kFlat = 0.6f;
+  return Carries(kinds) && up > kFlat;
+}
+
+bool LevelLinks::Carries(std::uint32_t kinds) {
+  constexpr std::uint32_t kLevel = 2;
+  return (kinds & kCarries) != 0 && (kinds & kLevel) == 0;
 }
 
 bool LevelLinks::FeelsTouch(const LinkedLevel::Object& object) {

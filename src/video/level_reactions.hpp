@@ -115,6 +115,8 @@ public:
 
   // How the ground on which Vexx stands, or what he holds on to, has moved in the last Update, or nothing if it has not
   const std::optional<Matrix>& Carried() const { return m_carried; }
+  // The solid that carries him as his ground, in SolidWorld::Objects(); nothing while he holds on to something
+  std::optional<std::size_t> CarrierSolid() const;
 
   // What has moved against Vexx in the last Update, and how far it wants to take him
   struct Shove {

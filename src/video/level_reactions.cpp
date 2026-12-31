@@ -424,6 +424,10 @@ void LevelReactions::FindTouches(const vexxed::Vexx& vexx, LevelLinks::Visitor& 
     std::optional<Hit> hit = touch(kBalls[0], ways[0]);
     if (hit && vexx.onGround && !solid.isGhost && hit->normal[1] > 0.5f)
       visitor.ground = solid.object;
+    const LinkedLevel::Object& own = m_scene.level.objects[solid.object];
+    constexpr std::uint32_t kLevel = 2;
+    if (visitor.ground == solid.object && LevelLinks::CarriesVexx(solid.object == 0 ? kLevel : own.kinds.value_or(own.type ? own.type->kinds : 0), hit->normal[1]))
+      visitor.carrier = solid.object;
     const auto burn = [&](const std::optional<Hit>& by) {
       if (mayBurn && by && by->material && by->material->Hurts(kVexx))
         visitor.burning = {solid.object, by->material->damage, static_cast<HarmKind>(std::clamp(by->material->damageKind, 0, static_cast<int>(HarmKind::Shock)))};
@@ -546,13 +550,19 @@ void LevelReactions::ShoveVexx(const Solid& solid, const Matrix& place) {
     m_shoves.push_back({solid.object, (Transform(ahead, first->point) - first->point) * (1 - first->fraction) + first->normal * kGap});
 }
 
+std::optional<std::size_t> LevelReactions::CarrierSolid() const {
+  if (m_held || m_visitor.carrier == kNone || m_solidOf[m_visitor.carrier] == kNone)
+    return std::nullopt;
+  return m_solids[m_solidOf[m_visitor.carrier]].solid;
+}
+
 void LevelReactions::Move(std::size_t object) {
   if (m_groupOf[object] != kNone)
     m_hasChanges = m_mustPlace[m_groupOf[object]] = true;
   if (m_solidOf[object] != kNone) {
     Solid& solid = m_solids[m_solidOf[object]];
     const Matrix& place = m_links.Get(object).place;
-    if (object == m_visitor.ground || solid.solid == m_held)
+    if (object == m_visitor.carrier || solid.solid == m_held)
       m_carried = Multiply(Multiply(place, m_scene.solids.Objects()[solid.solid].inverse), m_carried.value_or(kNoChange));
     else
       ShoveVexx(solid, place);

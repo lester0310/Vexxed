@@ -127,6 +127,7 @@ public:
     bool isPushable = false; // Vexx can push it
     // For each shape of the mesh, if one of them moves with a bone: from the bone to the object, and back
     std::vector<std::pair<Matrix, std::optional<Matrix>>> bones{};
+    std::array<float, 3> scales{1, 1, 1}; // along each axis of its own; `scale` is the first
   };
   void SetPoles(std::vector<Pole> poles) { m_poles = std::move(poles); }
   const std::vector<Pole>& Poles() const { return m_poles; }
