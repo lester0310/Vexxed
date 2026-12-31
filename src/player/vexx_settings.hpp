@@ -96,13 +96,13 @@ struct VexxSettings {
   float releasedJump = 0.875f;     // slows down the way up, 60 times a second, when the button is not held
   float slowingSpeed = 5;          // of a jump that changes to the next animation
   float airControlTime = 0.4f;     // from standing to the top speed
-  float earlyJumpTime = 0.1f;      // a jump counts if the button is pressed this long before landing
   float wallGrabTime = 0.25f;      // how long he holds on to a wall
   float wallJumpUpSpeed = 12, wallJumpSpeed = 6; // up and away from the wall
   float wallJumpTurnSpeed = 30;
   // He grabs a wall only if he is at least this fast forward, at most this fast up or down, looks at it with not more
   // than this angle, and did not begin to fall longer ago than this.
-  float wallGrabMinSpeed = 2, wallGrabMaxUpSpeed = 5, wallGrabMaxAngle = 60, wallGrabFallTime = 0.12f;
+  float wallGrabMinSpeed = 2, wallGrabMaxUpSpeed = 5, wallGrabMaxAngle = 60;
+  static constexpr float wallGrabFallTime = 0.1f; // jinx.atr asks for 0.12, but the released game does not read that
   float panicTime = 2, hardLandingTime = 1, splatLandingTime = 2; // of falling
   float slideForce = 0.06f, slideSlopeForce = 0.05f, slideAutoTurn = 0.02f, slideTurn = 0.03f;
   float carvingA = 2, carvingB = 1.8f, braking = 0.95f, slideMostSpeed = 15;
@@ -124,7 +124,7 @@ struct VexxSettings {
   float uppercutCancelSpeed = 5;   // slower than this he can jump out of it
   float cancelJumpSpeed = 8;
   float dashSpeed = 35, dashSpeedUpTime = 0.2f, dashSlowDownTime = 0.1f; // of the uppercut while running; only in the code, not in jinx.atr
-  float blastSlowing = 0.85f, blastHoldTime = 0.33f;
+  float blastSlowing = 0.85f;
   float blastShotTime = 0.533f, blastRecoil = 8; // then the shot down pushes him up with this speed
   float diveTime = 2;              // of falling; then he dives instead of kicking
   float dropAttackDelay = 0.5f;    // no attack in the air for so long after that button let go of a wall (the setting has no name)
@@ -137,8 +137,8 @@ struct VexxSettings {
   float waterTurnSpeed = 90, mostWaterTurnSpeed = 180; // slowly, and at full force
   float waterBank = 65;                    // how far he lies on his side when he turns
   float pitchBlend = 0.01f, mostPitchBlend = 0.025f; // part of the way up or down, 60 times a second
-  float shoreLeapAngle = 30;               // at least between him and the shore, so that he leaps out of the water
-  float shoreLeapSpeed = 4;                // after it
+  static constexpr float shoreLeapAngle = 30; // at least between him and the shore, so that he leaps out of the water
+  float shoreLeapSpeed = 4, shoreLeapTime = 0.3f; // after it: a push that gets weaker for so long
 
   // While something holds him: how fast his time runs, and how often he must turn the stick to get free, or until he struggles.
   // Without a turn for so many seconds he loses some of it again.

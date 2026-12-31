@@ -117,7 +117,7 @@ the body touches. The four rays below also have length 0.75. This should be meas
 | Mode allows it | see above | mode flag 0x2000000 |
 | The wall is a level part or object | kind 2 or 0x100, not 0x20 | |
 | Not on the ground, carries nothing | | |
-| In a falling mode (30, 11, 33-35, 84): time in it | <= 0.12 s | `fwalljumpafterstartingfalltimewindow` (match by order is inferred) |
+| In a falling mode (30, 11, 33-35, 84): time in it | <= 0.1 s | the released game does not read `fwalljumpafterstartingfalltimewindow` (0.12) |
 | Stick | not centred | |
 | Real horizontal speed in the last step | >= 2 | `fWallJumpMinVelocityToExecute` |
 | Vertical speed, up or down | <= 5 | `fWallJumpMaxYVelocity` |

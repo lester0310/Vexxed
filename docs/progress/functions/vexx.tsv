@@ -140,7 +140,7 @@ ported	456	CPlayerObject::CalculateGlidingTurning	CalculateGlidingTurning__13CPl
 unneeded	420	CPlayerObject::LandFromGlide	LandFromGlide__13CPlayerObjectFv	cannot be reached: the mode has already changed when it would be called
 ported	1248	CPlayerObject::CalculateAirborneMovement	CalculateAirborneMovement__13CPlayerObjectFfi	src/player/vexx.cpp
 ported	188	CPlayerObject::CalculateDesiredHorizontalVelocityScale	CalculateDesiredHorizontalVelocityScale__13CPlayerObjectCFv	src/player/vexx.cpp
-ported	1500	CPlayerObject::IdleAdvance	IdleAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step and TurnFeet
+ported	1500	CPlayerObject::IdleAdvance	IdleAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp Step, vexx_posture.cpp TurnFeet
 ported	396	CPlayerObject::SneakAdvance	SneakAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	396	CPlayerObject::WalkAdvance	WalkAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp
 ported	612	CPlayerObject::JogAdvance	JogAdvance__13CPlayerObjectFR6CActorf	src/player/vexx.cpp

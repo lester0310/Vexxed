@@ -81,8 +81,9 @@ void Vexx::CarryHands(const Matrix& change) {
   } else if (IsOnWall()) {
     m_wallHands.Carry(change);
   } else if (IsOnBar()) {
-    for (Vector& hand : m_barHands)
-      hand = Transform(change, hand);
+    for (auto* places : {&m_barHands, &m_barProbes})
+      for (Vector& place : *places)
+        place = Transform(change, place);
   }
 }
 
@@ -359,7 +360,7 @@ void Vexx::SlideDownWall(const SolidWorld& world, const VexxControls& controls) 
 void Vexx::LeapAlongWall(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
   constexpr float kFirstWait = 0.7f, kWait = 0.3f;
   if (action == Action::ClimbLeapStart) {
-    if (m_actionTime < settings.Get(CurrentClip(settings)).length)
+    if (m_actionTime < ClipEnd(settings, CurrentClip(settings)))
       return;
     Change(Action::ClimbLeap);
     m_attackDelay = 0.1f; // ClimbLeapFallSetup
@@ -391,7 +392,7 @@ void Vexx::LeapAlongWall(const VexxSettings& settings, const SolidWorld& world, 
 void Vexx::CatchWall(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls) {
   constexpr float kStickTime = 0.5f;
   const float jumpTime = m_leapSide == 0 ? 0.1667f : 0.2333f; // from a note in the animations
-  if (m_actionTime >= settings.Get(CurrentClip(settings)).length)
+  if (m_actionTime >= ClipEnd(settings, CurrentClip(settings)))
     return StartClimbing(Action::ClimbIdle);
   FollowWall(world);
   const Vector stick = StickOf(controls, m_isPushed);
@@ -428,6 +429,7 @@ bool Vexx::GrabBar(const SolidWorld& world) {
   if (!leftBar || !rightBar)
     return false;
   m_barHands = {leftBar->point, rightBar->point};
+  m_barProbes = {position - right, position + right};
   m_bar = leftBar->object;
   m_barTypes = leftBar->types;
   Change(Action::BarHangLeft);
@@ -495,15 +497,17 @@ void Vexx::MoveBarHand(const VexxSettings& settings, const SolidWorld& world, bo
   const float time = std::fmod(m_clipStart + m_actionTime * animation.speed, std::max(animation.length, kStep));
   const bool isLeft = time < kRightStart || time >= kLeftStart;
   m_movingHand = isLeft ? 0 : 1;
-  Vector& hand = m_barHands[isLeft ? 0 : 1];
-  Vector next = Turned(hand - position, -yaw);
+  // From where it felt for the bar before, and not from where it found it: that is a little aside, and he would drift.
+  Vector& probe = m_barProbes[isLeft ? 0 : 1];
+  Vector next = Turned(probe - position, -yaw);
   next[1] = 0;
   next[2] -= kSpeed * kStep;
   Vector limited = next;
   Limit(limited[0], next[0], isLeft ? -kOuter : kInner, isLeft ? -kInner : kOuter, kStepBack);
   Limit(limited[2], next[2], -kAhead, kAhead, kStepBack);
   if (const auto bar = FindBar(world, position + Turned(limited, yaw), kReach)) {
-    hand = bar->point;
+    m_barHands[isLeft ? 0 : 1] = bar->point;
+    probe = position + Turned(limited, yaw);
     m_bar = bar->object;
     m_barTypes = bar->types;
     m_barLost = 0;

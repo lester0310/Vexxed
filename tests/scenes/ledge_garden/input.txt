@@ -1,0 +1,7 @@
+# found and played by media/tools/autoplay: ledge in data\levels\world4\final\level3\podling_garden\podling_garden.atr
+0.5960 1.4127 forward 1
+1.1793 1.3960 right 0.05
+1.3960 1.4127 right 0.1
+2.0793 3.5627 right 1
+0.9960 1.3960 jump 1
+4.1460 4.1627 jump 1

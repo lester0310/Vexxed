@@ -168,7 +168,7 @@ void Vexx::MoveHand(const VexxSettings& settings, const SolidWorld& world) {
 
 // LedgePullupAdvance: his animation carries him.
 void Vexx::PullUp(const VexxSettings& settings, const SolidWorld& world) {
-  const float part = m_actionTime / settings.Get(Clip::PullUp).length;
+  const float end = ClipEnd(settings, Clip::PullUp), part = std::min(m_actionTime + kStep, end) / ClipTime(settings, Clip::PullUp);
   // LedgePullupAdvance: something solid touches him after the first moment. He falls back from the ledge.
   constexpr float kFirstTime = 0.2f;
   const float height = m_pullUpStart + At(settings.ledge.pullUp, part);
@@ -177,10 +177,11 @@ void Vexx::PullUp(const VexxSettings& settings, const SolidWorld& world) {
   if (m_actionTime > kFirstTime && height > position[1] && world.FindHit(position + Vector{0, kHead, 0}, {0, height - position[1], 0}, kThin))
     return LetGo(5, 5);
   position[1] = height;
-  m_pullUpPart = std::min(part, 1.0f);
+  m_pullUpPart = std::min(m_actionTime / end, 1.0f);
   m_pullUpHeight = At(settings.ledge.pullUp, 1);
-  if (part < 1)
+  if (m_actionTime < end)
     return;
+  position[1] = m_pullUpStart + m_pullUpHeight; // the animation ends a picture early
   onGround = true;
   m_ground = {0, 1, 0};
   m_isSlippery = false;

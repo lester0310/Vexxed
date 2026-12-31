@@ -409,6 +409,10 @@ void UpdateLife(Scene& scene) {
     scene.reactions->Tell(scene.vexxEffects->object, trigger);
   }
   scene.knowsDeath = isDead;
+  // DeathAdvance. After the last life he stays to be seen.
+  const bool fadesOut = play.Get().fadesOut && !(scene.hasGameOver && links.Saved(kGameValues, kLives) == 1);
+  if (!std::exchange(scene.fadesOut, fadesOut) && fadesOut)
+    scene.flashes.Start({{}, 1, vexxed::Vexx::kWaitsDead, 0.1f, 0});
   if (hasDied) {
     const auto first = scene.firstValues ? scene.firstValues->find({kGameValues, kLives}) : vexxed::LevelLinks::SavedValues::const_iterator();
     const int lives = links.Saved(kGameValues, kLives), full = scene.firstValues && first != scene.firstValues->end() ? first->second : 5;

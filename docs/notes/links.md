@@ -432,7 +432,8 @@ The rules come from `DamageBehaviour.cpp`, and `HandleDamage`, `SetupFireBounce`
   `ComplexRegion`, which the port does not know yet.
 - **Where `Move` goes**: to the middle of Vexx, not to his soles. Kind 1 is the place where the target was at first.
 - **Fire** throws him up at a speed of 13 in a direction left to chance. TODO: the stick should steer him a little then.
-- **Falls**: the camera stays at the height where he began to die, and he gets smaller below it. After 1.5 seconds the level begins again.
+- **Falls**: the camera stays at the height where he began to die, and he gets smaller below it. After 1 second the picture gets black within 2 seconds, and
+  then the level begins again (`DeathAdvance`). After every other death this happens when his animation is over. Not after the last life.
 - **The last life**: he stays where he died, and the level `huds/gameover` opens over the picture. After 9 seconds it clears what was reached, but not the
   saved games, and then the first screens of the game come. In the original, the links of Vexx open it 4 seconds after his death; the port does it at once.
 

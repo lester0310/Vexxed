@@ -376,9 +376,12 @@ static void TestKindsOfHarm() {
   Vexx falling;
   falling.position = {0, 5, 0};
   falling.velocity = {3, -9, 0};
-  CHECK(falling.Harm(settings, {}, 1000, HarmKind::Fall, chance) && falling.IsDying() && falling.velocity == Vector({0, -9, 0}));
+  CHECK(falling.Harm(settings, {}, 1000, HarmKind::Fall, chance) && falling.IsDying() && falling.velocity == Vector({3, -9, 0}));
   const SolidWorld world;
-  for (int i = 0; i < 100 && !falling.hasDied; ++i)
+  for (int i = 0; i < 170 && !falling.hasDied; ++i)
+    falling.Step(settings, world, {}, 0);
+  CHECK(!falling.hasDied && falling.fadesOut); // the picture gets black for 2 of the 3 seconds
+  for (int i = 0; i < 15; ++i)
     falling.Step(settings, world, {}, 0);
   CHECK(falling.hasDied && falling.position[1] < 0 && Near(falling.CameraTarget()[1], 5));
 }

@@ -18,6 +18,7 @@ inline constexpr float kWalkable = 0.70710678f; // height of the direction of a 
 inline constexpr float kRadius = 0.3f;          // of the three balls that are his body
 inline constexpr float kFeet = -0.32f, kMiddle = -0.02f, kHead = 0.26f;
 inline constexpr float kStepHeight = 0.36f;      // how far he can step up or down
+inline constexpr float kLatestPress = 0.3f;      // fPLAYER_BUTTON_PRESS_DECAY_TIME: how long a pressed button waits
 // Where he is, from the middle of his hands, when he has just caught a ledge or a wall
 inline constexpr Vector kCatchPlace = {0, -0.85f, 0.4f};
 inline constexpr float kGrabHeight = 0.51f, kGrabRadius = 0.75f; // of the ball that feels walls and ledges

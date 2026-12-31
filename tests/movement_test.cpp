@@ -109,6 +109,79 @@ static void TestGroundVanishes() {
   CHECK(!t.vexx.onGround && t.Feet() < -1);
 }
 
+// What comparing whole scenes with the original in Dolphin has shown (docs/notes/compare.md)
+static void TestAsInOriginal() {
+  using Action = Vexx::Action;
+  const Try stands(Flat(), {0, 0, 0});
+  {
+    // He turns before he runs, however long he has stood, and finishes a turn when the stick is let go.
+    Try t = stands;
+    t.Run(1, kStand);
+    t.Run(0.1f, {0, -1});
+    CHECK(t.vexx.action == Action::Idle && Near(t.vexx.HorizontalSpeed(), 0));
+    t.Run(0.5f, kStand);
+    CHECK(t.vexx.action == Action::Idle && std::cos(t.vexx.yaw - kCamera) < -0.99f);
+  }
+  {
+    // He gets slower in the first step of a skid already, and skids on in his direction, wherever he looks.
+    Try t = stands;
+    t.Run(1, kRun);
+    const float speed = t.vexx.HorizontalSpeed();
+    t.Run(Vexx::kStep, kStand);
+    CHECK(t.vexx.action == Action::Skid && t.vexx.HorizontalSpeed() < speed - 0.01f);
+    t.vexx.yaw += 0.5f;
+    t.Run(0.1f, kStand);
+    CHECK(t.vexx.action == Action::Skid && Near(t.vexx.position[2], 0));
+  }
+  {
+    // An animation that plays once ends a picture early.
+    Try t = stands;
+    t.settings.Get(Clip::Slash1).length = 0.78f;
+    int steps = 0;
+    t.Run(Vexx::kStep, {0, 0, false, false, false, true, true});
+    CHECK(t.vexx.action == Action::Slash1);
+    for (; steps < 100 && t.vexx.action == Action::Slash1; ++steps)
+      t.Run(Vexx::kStep, kStand);
+    CHECK(steps == 45);
+  }
+  {
+    // A jump that he wants up to 0.3 seconds before he lands
+    const auto jumps = [](int early) {
+      Try t(Flat(), {0, 4, 0});
+      int steps = 0;
+      for (Try falls = t; !falls.vexx.onGround && steps < 200; ++steps)
+        falls.Run(Vexx::kStep, kStand);
+      t.Run(static_cast<float>(steps - early) * Vexx::kStep, kStand);
+      t.Run(Vexx::kStep, {0, 0, true, true});
+      bool landed = false, jumped = false;
+      t.Run(0.6f, {0, 0, false, true}, [&] {
+        landed = landed || t.vexx.onGround;
+        jumped = jumped || (landed && !t.vexx.onGround);
+      });
+      return jumped;
+    };
+    CHECK(jumps(17) && !jumps(20));
+  }
+  {
+    // Nothing is left of the speed of an uppercut when it ends in the air.
+    Try t = stands;
+    t.settings.Get(Clip::Uppercut).length = 0.667f;
+    t.Run(0.2f, {0, 0, false, false, true});
+    t.Run(Vexx::kStep, {0, 0, false, false, true, true, true});
+    for (int i = 0; i < 100 && t.vexx.action == Action::Uppercut; ++i)
+      t.Run(Vexx::kStep, kStand);
+    CHECK(t.vexx.action == Action::Fall && t.vexx.velocity[1] < 0);
+  }
+  {
+    // He never falls faster than 40 meters in a second.
+    Try t(Flat(), {0, 200, 0});
+    t.Run(3, kStand);
+    const float before = t.Feet();
+    t.Run(1, kStand);
+    CHECK(!t.vexx.onGround && Near(before - t.Feet(), 40));
+  }
+}
+
 // Links let him run through a door, and the stick does not steer him.
 static void TestFakeRun() {
   Try t(Flat(), {0, 0, 0});
@@ -1355,7 +1428,7 @@ static void TestClimbing() {
   CHECK(leaps.vexx.Holds() && leaps.vexx.position[1] > height + 0.8f && leaps.vexx.position[1] < 9.5f);
   for (const float way : {-1.0f, 1.0f}) {
     Try side = t;
-    side.Run(0.5f, {way, 0, true, true});
+    side.Run(0.45f, {way, 0, true, true});
     CHECK(side.vexx.action == Action::ClimbLeap && side.vexx.CurrentClip(side.settings) == (way < 0 ? Clip::LeapLeft : Clip::LeapRight));
     side.Run(0.1f, {way, 0});
     CHECK(side.vexx.action == Action::ClimbCatch && side.vexx.position[2] * way > 0.9f);
@@ -1405,14 +1478,23 @@ static void TestBars() {
   Try back = moves;
   back.Run(0.5f, {0, -1});
   CHECK(back.vexx.action == Action::BarMove && back.vexx.position[0] < moves.vexx.position[0] && std::cos(back.vexx.yaw - kCamera) < -0.9f);
-  // At its end he stays. With the button he lets go.
-  moves.Run(5, kRun);
-  CHECK(moves.vexx.action == Action::BarMove && Near(moves.vexx.position[0], 5, 0.05f));
+  // At its end he finds nothing more, and falls after 0.4 seconds. With the button he lets go at once.
+  float farthest = 0, aside = 0;
+  bool waited = false;
+  moves.Run(5, kRun, [&] {
+    waited = waited || (moves.vexx.action == Action::BarMove && moves.vexx.position[0] == farthest);
+    aside = std::max(aside, std::fabs(moves.vexx.position[2]));
+    farthest = moves.vexx.action == Action::BarMove ? std::max(farthest, moves.vexx.position[0]) : farthest;
+  });
+  CHECK(aside < 0.2f); // his hands do not drift to the side
+  CHECK(waited && farthest > 4.8f && farthest < 5.2f && moves.vexx.action != Action::BarMove);
   t.Run(0.1f, {0, 0, true});
   CHECK(t.vexx.action == Action::Fall);
   t.Run(1, kStand);
   CHECK(t.vexx.onGround);
 }
+
+static bool HoldsPole(const Vexx& vexx) { return vexx.action >= Vexx::Action::PoleIdle && vexx.action <= Vexx::Action::PoleSlide; }
 
 // Rules of walls, bars, poles and ledges that the port once had differently (plans/audit-2026-12-30.md, section 3).
 static void TestClimbingRules() {
@@ -1490,7 +1572,7 @@ static void TestClimbingRules() {
     Builder level;
     level.Floor(-100, 100, -100, 100, 0, 0);
     level.Box(0, 10, -3, 3, 0, 100, CollisionMesh::Face::kLedge);
-    Try t(level.Build(), {-0.75f, 164.5f, 0});
+    Try t(level.Build(), {-0.75f, 164.25f, 0});
     t.settings.Get(Clip::CancelJump).length = 30;
     t.Run(t.settings.diveTime + 0.1f, kStand);
     t.Run(Vexx::kStep, kAttack);
@@ -1576,18 +1658,18 @@ static void TestClimbingRules() {
     Try t(level.Build(), {-3, 0, 0});
     t.world.SetPoles({{{0, 6, 0}, 6}, {{-1.5f, 6, 0}, 6}});
     t.vexx.position = {-0.5f, 3, 0};
-    for (int i = 0; i < 120 && t.vexx.action != Action::PoleIdle; ++i)
+    for (int i = 0; i < 120 && !HoldsPole(t.vexx); ++i)
       t.Run(Vexx::kStep, kRun);
-    CHECK(t.vexx.action == Action::PoleIdle && t.vexx.position[0] > -0.5f);
+    CHECK(HoldsPole(t.vexx) && t.vexx.position[0] > -0.5f);
     t.Run(0.3f, kStand);
     t.Run(Vexx::kStep, {0, -1, true, true});
     CHECK(t.vexx.action == Action::PoleLeap);
     float upSpeed = -100;
-    for (int i = 0; i < 200 && !t.vexx.onGround && t.vexx.action != Action::PoleIdle; ++i) {
+    for (int i = 0; i < 200 && !t.vexx.onGround && !HoldsPole(t.vexx); ++i) {
       upSpeed = t.vexx.velocity[1];
       t.Run(Vexx::kStep, {0, -1, false, true});
     }
-    CHECK(t.vexx.action == Action::PoleIdle && upSpeed > 0 && t.vexx.position[0] < -1);
+    CHECK(HoldsPole(t.vexx) && upSpeed > 0 && t.vexx.position[0] < -1);
   }
 }
 
@@ -1600,12 +1682,11 @@ static void TestPoles() {
   t.world.SetPoles({{{0, 4, 0}, 4}});
   t.settings.Get(Clip::PoleOnto).length = 1.833f;
   t.settings.Get(Clip::PoleLand).length = 0.867f;
-  for (int i = 0; i < 120 && t.vexx.action != Action::PoleIdle; ++i)
+  for (int i = 0; i < 120 && !HoldsPole(t.vexx); ++i)
     t.Run(Vexx::kStep, kRun);
-  CHECK(t.vexx.action == Action::PoleIdle && t.vexx.CurrentClip(t.settings) == Clip::PoleIdleLeft);
-  if (t.vexx.action != Action::PoleIdle)
-    return;
+  CHECK(t.vexx.action == Action::PoleClimb); // the stick is still pushed, so he climbs at once
   t.Run(1, kStand);
+  CHECK(t.vexx.action == Action::PoleIdle && t.vexx.CurrentClip(t.settings) == Clip::PoleIdleLeft);
   const float height = t.vexx.position[1];
   CHECK(Near(t.vexx.position[0], -0.07f) && Near(t.vexx.yaw, kCamera) && height > 0.8f && height < 1.1f);
   {
@@ -1757,7 +1838,7 @@ static void TestAttacks() {
   {
     const float start = make().vexx.position[0];
     auto [far, count] = stab(1, 10);
-    far.Run(0.5f, kStand);
+    far.Run(0.5f, kStand, [&] { count = std::max(count, far.vexx.Stabs()); });
     const float each = (far.vexx.position[0] - start) / static_cast<float>(count - 1);
     CHECK(count >= 3 && each > 0.55f && each < 0.8f);
   }
@@ -1908,14 +1989,14 @@ static void TestAttacks() {
     one.Run(Vexx::kStep, {0, 0, true, true});
     CHECK(one.vexx.action == Action::Fall);
   }
-  // The ground blast stops him in the air for a moment.
+  // The ground blast holds him in the air for a moment, in which he only sinks a little.
   t = make();
   t.Run(0.35f, {0, 1, true, true});
   t.Run(Vexx::kStep, {0, 1, false, true, true});
   CHECK(t.vexx.action == Action::GroundBlast);
   const float height = t.Feet();
   t.Run(0.25f, {0, 1, false, true, true});
-  CHECK(t.vexx.action == Action::GroundBlast && Near(t.Feet(), height) && t.vexx.HorizontalSpeed() < 0.1f);
+  CHECK(t.vexx.action == Action::GroundBlast && t.Feet() < height - 0.1f && t.Feet() > height - 0.25f && t.vexx.HorizontalSpeed() < 0.1f);
   // Then he shoots down, which pushes him up, and falls only after that.
   t.Run(0.29f, kStand);
   const float atShot = t.Feet();
@@ -2076,20 +2157,20 @@ static void TestSettings() {
         "facceleratetofullruntime", "fdeceleratefromfullruntime", "fjumpinitialyvelocity",
         "fdoublejumpinitialyvelocity", "flongjumpinitialzvelocity", "flongjumpinitialyvelocity",
         "fpulsejumpinitialyvelocity", "fsuppressgroundpoundtime", "fdoublejumptimethresholdtime", "fyvelocityscalejumpbuttreleased",
-        "fupwardspeedtostartslowingtransition", "faircontrolacceleratetomaxtime", "ftimebeforelandingjumpregisterwindow",
+        "fupwardspeedtostartslowingtransition", "faircontrolacceleratetomaxtime",
         "ftimebeforepanicbegin", "ftimetoproducehardlanding", "ftimetoproducesplatlanding", "fslidingforcescale",
         "fslidingslopeforcescale", "fslidingautoturnrate", "fslidingturnspeed", "fcarvingscalea", "fcarvingscaleb",
         "fbrakingscale", "fmaxspeed", "fwallgrabtime", "fwalljumpinitialyvelocity", "fwalljumpinitialzvelocity",
         "fturnratewhilejumping", "fwalljumpminvelocitytoexecute", "fwalljumpmaxyvelocity",
-        "fwalljumpmaxallowedanglefromwallnormal", "fwalljumpafterstartingfalltimewindow", "fclimbleapupinitialyvelocity",
+        "fwalljumpmaxallowedanglefromwallnormal", "fclimbleapupinitialyvelocity",
         "fclimbleapleftrightinitialxvelocity", "fclimbleapleftrightinitialyvelocity", "fpoleclimbleapinitialyvelocity",
         "fpoleclimbleapinitialzvelocity", "fpolesitleapinitialyvelocity", "fpolesitleapinitialzvelocity",
         "fslash1nocanceltime", "fslash2nocanceltime", "fslash3nocanceltime", "fslash2toregularslash3window", "fslash3altnocanceltime",
         "fpunch3altminchargetime", "fpunch3altmaxchargetime", "fmaxturnbetweenslashes", "fflarekickinitialyvelocity",
-        "fmaxyveltocanceluppercut", "fcanceljumpinitialyvelocity", "fgroundblasthorzvelocityscale", "fgroundblastholdtime",
+        "fmaxyveltocanceluppercut", "fcanceljumpinitialyvelocity", "fgroundblasthorzvelocityscale",
         "fmintimebeforeswandiveallowed", "mass", "drage", "fmaxwatersurfaceswimforce", "fsurfaceturnspeed", "fmaxunderwaterswimforce",
         "fmaxhvelocityunderwaterswim", "funderwaterturnrate", "funderwatermaxturnrate", "funderwaterturnmaxbank", "funderwaterpitchblend",
-        "funderwatermaxpitchblend", "fminincidencetoleapfromwater", "fshoreleapfinalvelocitypush", "hstime", "fshockedtime", "fmininitverticalspeed", "fmaxinitverticalspeed", "fmininithorizontalspeed", "fmaxinithorizontalspeed", "finhibitedtimescale", "fbreakvalue",
+        "funderwatermaxpitchblend", "fshoreleapfinalvelocitypush", "fshoreleapfinalvelocitydeceleratetime", "hstime", "fshockedtime", "fmininitverticalspeed", "fmaxinitverticalspeed", "fmininithorizontalspeed", "fmaxinithorizontalspeed", "finhibitedtimescale", "fbreakvalue",
         "fbreakvaluetobeginshakemode", "fbreakincrease", "fbreakdecrease", "fbreakdecreasetimeout", "fflinchinitialzvelocity", "fflinchtimetodecelerate",
         "fstonegravityscale", "fstonemaxhvelocity", "fstoneacceleratetofullruntime", "fstonesideaircontattenuate", "fstonedensity",
         "fglidingmaximumforwardspeed", "fglidingforwardacceleration", "fglidingmaxpitch", "fglidingmaxturnrate", "fglidingmingroundclearance",
@@ -2507,6 +2588,7 @@ int main() {
   TestBackToClimb();
   TestCameraAtClimb();
   TestGroundVanishes();
+  TestAsInOriginal();
   TestFakeRun();
   TestPoses();
   TestAllow();

@@ -1,0 +1,1 @@
+In the slash out of a skid he touches a slope. The original brings him back down from it, the port lets him go on up. Not explained yet; on level ground (attack_in_a_skid) both are the same.

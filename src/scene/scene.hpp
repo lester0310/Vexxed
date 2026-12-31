@@ -329,6 +329,7 @@ struct Scene {
   bool hasTouchButtons = false; // the buttons for fingers are shown, so the HUD makes room for them
   bool hasGameOver = false;   // there are menus that can show that
   ScreenFlashes flashes;
+  bool fadesOut = false; // Vexx is dead, and the picture gets black
   ScreenShakes shakes;
   Rumble rumble; // of the controller
   int collectedPower = 0; // the points of the combo that are in the power of his claws already

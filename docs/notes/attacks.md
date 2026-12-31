@@ -33,7 +33,7 @@ These times and speeds come from `jinx.atr`; `VexxSettings` reads them.
   this way from the animation and moves him with it, so that walls still stop him.
 - **Uppercut:** the animation carries him up as well, about 3.75.
 - **Kick:** 18 up, three times the gravity on the way up, no speed to the side at first.
-- **Ground blast:** he stops in the air for 0.33 s and sinks a little. At 0.533 s he shoots down, and this pushes him up with a speed of 8; only
+- **Ground blast:** he stops in the air for 0.5 s (not the 0.33 s of `jinx.atr`) and sinks a little. At 0.533 s he shoots down, and this pushes him up with a speed of 8; only
   then he falls. The push is not in the code but in `jinx.atr`: a link of the animation sets the channel 20, his speed upwards (`ReadRecoil`).
   the camera looks 1.5 lower meanwhile (`DesiredLookAtYCoordinateOffset`), and its picture gets wider (the events of the animation).
   The blast itself is a particle, `jinx\ground_blast\collision_sphere_explosion`, that starts at 0.567 s and flies down at 30 a second for 0.25 s.

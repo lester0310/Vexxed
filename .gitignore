@@ -34,3 +34,6 @@ __pycache__/
 
 # Tool worktrees and settings on this computer
 .claude/
+
+# The trace that tools/compare_scene.py --keep leaves
+/tests/scenes/*/port.tsv

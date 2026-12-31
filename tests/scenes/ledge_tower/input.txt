@@ -1,0 +1,5 @@
+# found and played by media/tools/autoplay: ledge in data\levels\world2\final\daggercrag\daggercrag.atr
+0.5960 1.4627 forward 1
+2.1293 3.6127 right 1
+0.9960 1.3960 jump 1
+4.1960 4.2127 jump 1

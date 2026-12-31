@@ -95,6 +95,10 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.entrance = value;
     else if (name == "--trail")
       options.trail = value;
+    else if (name == "--trace")
+      options.trace = value;
+    else if (name == "--steer")
+      options.steer = value;
     else if (name == "--saves")
       options.saves = value;
     else if (name == "--mod")

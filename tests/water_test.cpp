@@ -202,6 +202,11 @@ static void TestSurface() {
   Try floats(Pool(8, false), {-10, -0.1f, 0});
   floats.Rise();
   CHECK(floats.vexx.action == Action::SurfaceIdle && Near(floats.vexx.position[1], -0.25f));
+  // A turn that he has begun goes on when the stick is let go.
+  Try turns = floats;
+  turns.Run(0.05f, {0, -1});
+  turns.Run(2, {});
+  CHECK(std::cos(turns.vexx.yaw - floats.vexx.yaw) < -0.99f);
   floats.Run(4, {});
   const float still = floats.vexx.position[0];
   floats.Run(1, {0, 1}); // the stick only turns him
@@ -366,6 +371,8 @@ static void TestAir() {
   t.Run(1.5f, {});
   CHECK(t.vexx.action == Action::Drown);
   t.Run(1, {});
+  CHECK(t.vexx.fadesOut && !t.vexx.hasDrowned); // the picture gets black for 2 seconds
+  t.Run(2, {});
   CHECK(t.vexx.hasDrowned);
   // Then he is back at his start, and the camera is right behind him before.
   Play play({0, -6, 0}, kCamera, -100);

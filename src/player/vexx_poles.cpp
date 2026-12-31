@@ -13,7 +13,6 @@ using namespace vector_math;
 using namespace vexx_body;
 
 constexpr float kPushed = 0.3f;      // how far the stick must be pushed, to each side
-constexpr float kFirstTime = 0.01f;  // PoleIdleAdvance and the others do nothing before
 constexpr float kBelowHands = 0.3f, kFromPole = 0.07f; // where he is, from the middle of his hands
 constexpr float kTurn = 2 * kPi;     // around the pole, in a second
 
@@ -97,7 +96,7 @@ void Vexx::HoldPole(const VexxSettings& settings, const SolidWorld& world, const
     return ClimbOntoPole(settings);
   }
   if (action == Action::PoleSit) { // PoleSitAdvance
-    if (m_landsOnPole && m_actionTime >= settings.Get(Clip::PoleLand).length)
+    if (m_landsOnPole && m_actionTime >= ClipEnd(settings, Clip::PoleLand))
       m_landsOnPole = false;
     if (m_pole.middle != last.middle && !MoveOnPole(world, PlaceOnTop())) // something is in the way
       return Change(Action::Fall);
@@ -106,8 +105,6 @@ void Vexx::HoldPole(const VexxSettings& settings, const SolidWorld& world, const
   const bool isFree = MoveOnPole(world, PlaceOnPole()); // KeepOnPoleWhileClimbingIt
   if (action == Action::PoleClimb && !isFree)
     return Change(Action::PoleIdle);
-  if (m_actionTime < kFirstTime)
-    return;
   if (!m_pole.isActive) // it is gone
     return Change(Action::Fall);
   const bool goesUp = controls.forward > kPushed, goesDown = controls.forward < -kPushed;
@@ -117,9 +114,8 @@ void Vexx::HoldPole(const VexxSettings& settings, const SolidWorld& world, const
     TurnAroundPole(controls);
     constexpr float kRoomAbove = 0.7f, kThin = 0.1f;
     if (goesUp && isFree && !world.FindHit(position, {0, kRoomAbove, 0}, kThin)) {
-      constexpr float kLeftIsUp = 0.7f, kRightIsUp = 0.2f; // in the animation; PoleClimbSetup
+      // PoleClimbSetup asks for another moment of the animation for each hand. The animation begins after that, from its start.
       Change(Action::PoleClimb);
-      m_clipStart = m_poleLeft ? kLeftIsUp : kRightIsUp;
     }
     return;
   }
@@ -139,10 +135,11 @@ void Vexx::MoveAlongPole(const SolidWorld& world) {
     // In one second of the animation, both hands reach up once. From notes in it: the right one moves first.
     constexpr float kRightHand = 0.0667f, kLeftHand = 0.5667f;
     constexpr float kRests[2][2] = {{0.1667f, 0.3333f}, {0.6667f, 0.8333f}};
-    const float time = std::fmod(m_clipStart + m_actionTime, 1.0f);
-    m_poleLeft = time < kRightHand || time >= kLeftHand;
+    constexpr float kRounding = 0.0001f;
+    const float time = std::fmod(m_actionTime + kStep, 1.0f) + kRounding;
+    m_poleLeft = time < kRightHand ? m_poleLeft : time >= kLeftHand;
     for (const auto& [start, end] : kRests) {
-      if (time > start && time < end)
+      if (time >= start && time < end)
         return;
     }
   }
@@ -181,11 +178,12 @@ void Vexx::StepOffPole() {
   m_edge = {};
 }
 
-// PoleClimbOnAdvance: his animation carries him to the top.
+// PoleClimbOnAdvance: his animation shows him on the way to the top. He is there when it is over.
 void Vexx::ClimbOntoPole(const VexxSettings& settings) {
-  const float part = m_actionTime / std::max(settings.Get(Clip::PoleOnto).length, kStep);
-  position[1] = m_pullUpStart + At(settings.climb.poleOnto, part);
-  if (part < 1)
+  const float end = ClipEnd(settings, Clip::PoleOnto), part = std::min(m_actionTime + kStep, end) / ClipTime(settings, Clip::PoleOnto);
+  position[1] = m_pullUpStart;
+  bob = At(settings.climb.poleOnto, part);
+  if (m_actionTime < end)
     return;
   Change(Action::PoleSit);
   m_landsOnPole = false;
