@@ -253,6 +253,7 @@ public:
   // lets links do. This says what of an event that list leaves out, or nothing if all of it is done. ApplyToVexx warns with it once,
   // so a level that needs something missing says so: that was the fault behind the platforms that flip their bars.
   static std::string MissingForVexx(const LinkEvent& event);
+  static bool ChannelReachesVexx(int channel);
   // Vexx, who looks along `forward`, uses the thing before him. False: there is none
   bool Use(const Vector& position, const Vector& forward, Output& output);
   // The thing that Use would take, or kNone. It changes nothing: the buttons on a touchscreen ask.

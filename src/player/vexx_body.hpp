@@ -20,6 +20,8 @@ inline constexpr float kFeet = -0.32f, kMiddle = -0.02f, kHead = 0.26f;
 inline constexpr float kStepHeight = 0.36f;      // how far he can step up or down
 // Where he is, from the middle of his hands, when he has just caught a ledge or a wall
 inline constexpr Vector kCatchPlace = {0, -0.85f, 0.4f};
+inline constexpr float kGrabHeight = 0.51f, kGrabRadius = 0.75f; // of the ball that feels walls and ledges
+inline constexpr Vector kHangPlace = {0, -0.5f, 0.25f}; // of his body, from the middle of his hands at a ledge
 
 inline float ModAngle(float angle) { return std::remainder(angle, 2 * kPi); }
 inline Vector ForwardOf(float yaw) { return {-std::sin(yaw), 0, -std::cos(yaw)}; }
