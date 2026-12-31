@@ -77,7 +77,7 @@ const ZoneInfo& InfoOf(Zone zone) {
   static constexpr ZoneInfo kInfos[] = {
       {"Trigger zone", "Cannot be seen. Its links tell what happens when Vexx comes in or leaves"},
       {"Water", "Vexx swims in it. Its surface is a second object"},
-      {"Updraft", "Air that carries Vexx up. A stronger one: more in \"Pushes up by\""},
+      {"Updraft", "Air that carries Vexx up. For a stronger one, change \"Pushes up by\" at the right"},
       {"Death zone", "Vexx dies when he comes in"},
       {"Camera zone", "While Vexx is in it, the camera looks at him from the direction where you look now"},
   };

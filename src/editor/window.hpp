@@ -5,6 +5,7 @@
 #include "challenges.hpp"
 #include "puzzles.hpp"
 #include "session.hpp"
+#include "setting_info.hpp"
 #include "view.hpp"
 #include "world_objects.hpp"
 
@@ -67,8 +68,10 @@ private:
   void Inspector();
   void PlaceFields(const Entry& entry);
   void AddSetting(const Entry& entry);
-  bool Fields(TextNode& node, int level); // for all parts of a node. Returns whether something has changed
-  bool Field(TextNode& part);
+  // For all parts of a node. Returns whether something has changed. `link`: the kind of the cause or event that it is, see FindSetting
+  bool Fields(TextNode& node, int level, const std::string& link = {});
+  bool Field(TextNode& part, const std::string& link);
+  bool KnownField(const SettingInfo& info, TextNode& part); // with checkboxes, choices or a color
   void LinkedObjects(const Entry& entry);
   // build_panel.cpp
   void BuildButtons();
@@ -132,6 +135,7 @@ private:
   char m_groupName[64]{};
   std::optional<std::vector<std::string>> m_groups; // nothing: they must be read again
   std::map<std::string, std::vector<std::string>> m_white; // by file: materials with white, see MapFile::FindWhite
+  bool m_hadPopup = false; // in the frame before
   unsigned m_edit = 1u << 30; // the number of the change in the panel that goes on, see LevelDocument::Change
   double m_copyAt = 0;
   Puzzle m_puzzle;

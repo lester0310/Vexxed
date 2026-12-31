@@ -10,6 +10,7 @@
 #include <SDL3/SDL_stdinc.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <memory>
 #include <utility>
@@ -193,9 +194,64 @@ void Window::Catalog() {
   ImGui::EndChild();
 }
 
-bool Window::Field(TextNode& part) {
+bool Window::KnownField(const SettingInfo& info, TextNode& part) {
+  const auto value = static_cast<long long>(part.Number());
+  long long next = value;
+  bool isStep = true; // of its own for the undo list. What is typed or pulled is one step as long as it goes on
+  if (info.show == Show::Switch) {
+    bool isOn = value != 0;
+    if (ImGui::Checkbox("##value", &isOn))
+      next = isOn;
+  } else if (info.show == Show::Color) {
+    std::array<float, 3> color{};
+    for (std::size_t i = 0; i < color.size(); ++i)
+      color[i] = static_cast<float>(value >> (8 * i) & 255) / 255;
+    if (ImGui::ColorEdit3("##value", color.data(), ImGuiColorEditFlags_NoInputs)) {
+      isStep = false;
+      next = value & ~0xFFFFFFLL;
+      for (std::size_t i = 0; i < color.size(); ++i)
+        next |= std::lround(std::clamp(color[i], 0.0f, 1.0f) * 255) << (8 * i);
+    }
+    if (ImGui::IsItemActivated())
+      ++m_edit;
+  } else {
+    const std::string now = DescribeValue(info, value);
+    const bool isOpen = ImGui::BeginCombo("##value", now.c_str(), ImGuiComboFlags_HeightLargest);
+    if (!isOpen)
+      Hint(now); // it can be longer than the field
+    if (isOpen) {
+      for (const Choice& one : info.choices) {
+        if (info.show == Show::Choice) {
+          if (ImGui::Selectable(one.label, one.value == value))
+            next = one.value;
+        } else if (bool isOn = (value & one.value) != 0; ImGui::Checkbox(one.label, &isOn)) {
+          next = value ^ one.value;
+        }
+      }
+      // For what the choices do not have
+      ImGui::Separator();
+      int number = static_cast<int>(value);
+      ImGui::SetNextItemWidth(130 * Scale());
+      if (ImGui::InputInt("as a number", &number, 0, 0) && number != value) {
+        next = number;
+        isStep = false;
+      }
+      if (ImGui::IsItemActivated())
+        ++m_edit;
+      ImGui::EndCombo();
+    }
+  }
+  if (next == value)
+    return false;
+  if (isStep)
+    ++m_edit;
+  part.SetNumbers({static_cast<double>(next)});
+  return true;
+}
+
+bool Window::Field(TextNode& part, const std::string& link) {
   const bool isWay = SameName(part.name, "type") && part.IsText(); // of a path. Objects have a sum of bits with the same name
-  const SettingInfo* const known = isWay ? nullptr : FindSetting(part.name);
+  const SettingInfo* const known = isWay ? nullptr : FindSetting(part.name, link);
   const float column = 165 * Scale();
   const ImVec2 at = ImGui::GetCursorScreenPos();
   ImGui::PushClipRect(at, {ImGui::GetWindowPos().x + column - 6 * Scale(), at.y + ImGui::GetFrameHeight()}, true); // long names end at the field
@@ -222,6 +278,8 @@ bool Window::Field(TextNode& part) {
     }
     return isChanged;
   }
+  if (known && known->show != Show::Number && part.IsNumber() && numbers.size() == 1)
+    return KnownField(*known, part);
   if (part.IsText() && IsPlain(part.Text())) {
     char text[512]{};
     if (part.Text().size() >= sizeof text) {
@@ -253,7 +311,7 @@ bool Window::Field(TextNode& part) {
   return isChanged;
 }
 
-bool Window::Fields(TextNode& node, int level) {
+bool Window::Fields(TextNode& node, int level, const std::string& link) {
   bool isChanged = false;
   for (std::size_t i = 0; i < node.parts.size(); ++i) {
     TextNode& part = node.parts[i];
@@ -261,11 +319,11 @@ bool Window::Fields(TextNode& node, int level) {
     if (part.IsGroup()) {
       const std::string name = part.name + (part.text.empty() ? "" : "  " + part.text);
       if (ImGui::TreeNodeEx("##group", level == 0 ? ImGuiTreeNodeFlags_None : ImGuiTreeNodeFlags_DefaultOpen, "%s", name.c_str())) {
-        isChanged = Fields(part, level + 1) || isChanged;
+        isChanged = Fields(part, level + 1, link) || isChanged;
         ImGui::TreePop();
       }
     } else if (!SameName(part.name, "id")) {
-      isChanged = Field(part) || isChanged;
+      isChanged = Field(part, link) || isChanged;
     }
     ImGui::PopID();
   }

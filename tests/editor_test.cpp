@@ -2,13 +2,16 @@
 #include "editor/handles.hpp"
 #include "editor/kinds.hpp"
 #include "editor/level_document.hpp"
+#include "editor/link_parts.hpp"
 #include "editor/project.hpp"
+#include "editor/setting_info.hpp"
 #include "files/level.hpp"
 #include "files/level_changes.hpp"
 #include "files/mods.hpp"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -207,7 +210,37 @@ static void TestHandles() {
 static void TestKinds() {
   CHECK(KindOf("data\\actors\\creatures\\puggle\\puggle.atr") == Kind::Enemy && KindOf("data\\actors\\devices\\jinxstartpoint\\jinxstartpoint.atr") == Kind::Start);
   CHECK(KindOf("data\\actors\\pickups\\shards\\shards.atr") == Kind::Pickup && KindOf("x.atr") == Kind::Other);
-  CHECK(LabelOf("data\\actors\\a_b\\soul_jar.atr") == "soul jar" && FindSetting("a_alp") && !FindSetting("nothing"));
+  CHECK(LabelOf("data\\actors\\a_b\\soul_jar.atr") == "soul jar");
+}
+
+static void TestSettings() {
+  CHECK(FindSetting("a_alp") && !FindSetting("nothing"));
+  const SettingInfo* const kinds = FindSetting("collides");
+  CHECK(kinds && kinds->show == Show::Bits && DescribeValue(*kinds, 8 | 64) == "Vexx, Enemies" && DescribeValue(*kinds, 0) == "Nothing");
+  CHECK(DescribeValue(*kinds, 8 | 1 << 20) == "Vexx + 1048576" && DescribeValue(*kinds, 1 << 20) == "Number 1048576"); // nothing gets lost
+  const SettingInfo* const harm = FindSetting("AD_DK");
+  CHECK(harm && DescribeValue(*harm, 7) == "Fire" && DescribeValue(*harm, 99) == "Number 99");
+  // The same letters mean something else in each kind of link.
+  CHECK(std::string(FindSetting("TIME")->label) == "Seconds to get here" && std::string(FindSetting("time", "ChCh")->label) == "Takes");
+  CHECK(FindSetting("A", "Timer") != FindSetting("A", "CounterE") && FindSetting("TYPES", "Disembarked by") && !FindSetting("TYPES") && !FindSetting("TIME", "Turn on"));
+  CHECK(FindSetting("ED", "Anything") && FindSetting("w_tmn", "Wdgt."));
+  // What the editor itself puts into new links has a name, and its choices know the numbers that it writes.
+  constexpr std::string_view kRare[] = {"F", "TY", "SU"};
+  for (const auto* const list : {&KnownCauses(), &KnownEvents()}) {
+    for (const LinkKind& one : *list) {
+      for (const TextNode& part : one.usual) {
+        const SettingInfo* const info = FindSetting(part.name, one.kind);
+        const bool isRare = std::find(std::begin(kRare), std::end(kRare), part.name) != std::end(kRare);
+        if (!info && !isRare)
+          std::printf("%s of %s has no name\n", part.name.c_str(), one.kind);
+        CHECK(info || isRare);
+        if (info && (info->show == Show::Choice || info->show == Show::Bits))
+          CHECK(DescribeValue(*info, static_cast<long long>(part.Number())).find("umber 1") == std::string::npos);
+      }
+    }
+  }
+  for (const SettingInfo& one : AddableSettings())
+    CHECK(FindSetting(one.name) && *one.label);
 }
 
 int main() {
@@ -217,6 +250,7 @@ int main() {
   TestProject();
   TestHandles();
   TestKinds();
+  TestSettings();
   if (failures == 0)
     std::printf("All tests passed.\n");
   return failures == 0 ? 0 : 1;

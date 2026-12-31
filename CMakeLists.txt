@@ -224,7 +224,7 @@ vexxed_target(vexxed-files)
 target_link_libraries(vexxed-files PRIVATE vexxed_disc vexxed_mods vexxed_tools)
 
 # The level editor without its window
-add_library(vexxed_editing STATIC src/editor/arenas.cpp src/editor/challenges.cpp src/editor/handles.cpp src/editor/kinds.cpp src/editor/level_document.cpp src/editor/link_parts.cpp src/editor/map_file.cpp src/editor/own_models.cpp src/editor/path_edit.cpp src/editor/placing.cpp src/editor/project.cpp src/editor/puzzles.cpp src/editor/reach.cpp src/editor/solid_file.cpp
+add_library(vexxed_editing STATIC src/editor/arenas.cpp src/editor/challenges.cpp src/editor/handles.cpp src/editor/kinds.cpp src/editor/level_document.cpp src/editor/link_parts.cpp src/editor/map_file.cpp src/editor/own_models.cpp src/editor/path_edit.cpp src/editor/placing.cpp src/editor/project.cpp src/editor/puzzles.cpp src/editor/reach.cpp src/editor/setting_info.cpp src/editor/solid_file.cpp
   src/editor/walked.cpp src/editor/world.cpp src/editor/world_objects.cpp src/editor/zones.cpp)
 vexxed_target(vexxed_editing)
 target_link_libraries(vexxed_editing PUBLIC vexxed_files vexxed_mods nlohmann_json::nlohmann_json)

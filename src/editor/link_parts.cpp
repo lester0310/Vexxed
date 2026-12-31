@@ -166,19 +166,19 @@ const std::vector<LinkKind>& KnownCauses() {
   const auto who = [](long long kinds) { return std::vector<TextNode>{WholePart("TYPES", kinds), WordPart("S", ""), WordPart("N", "")}; };
   static const std::vector<LinkKind> kCauses = {
       {"Setup", "The level begins", "Once, for each object", {}},
-      {"Entered", "Vexx comes into it", "For a trigger zone. TYPES: 8 Vexx, 64 enemies, 4096 the camera", who(kIsVexx)},
+      {"Entered", "Vexx comes into it", "For a trigger zone. \"Who\" can also be an enemy or the camera", who(kIsVexx)},
       {"Exited", "Vexx leaves it", "For a trigger zone", who(kIsVexx)},
       {"Embarked by", "Vexx steps on it", "For a platform", who(kIsVexx)},
       {"Disembarked by", "Vexx steps off it", "For a platform", who(kIsVexx)},
-      {"Platform", "It is pressed down", "For a button. C: 1 down, 2 up again", {WholePart("C", 1)}},
+      {"Platform", "It is pressed down", "For a button", {WholePart("C", 1)}},
       {"JHit", "Vexx hits it", "", {WholePart("ATTA", 0), WholePart("KIND", 0), WholePart("OVER", 0)}},
       {"Died", "It is defeated", "For an enemy", {}},
       {"Taken", "Vexx takes it", "For a pickup", {}},
-      {"Counter", "Its counter reaches a number", "N: which counter, from 1. V: the number. C: 0 is, 5 at least", {WholePart("N", 1), WholePart("C", 5), WholePart("V", 1), WholePart("OC", 2), WholePart("OV", 1)}},
+      {"Counter", "Its counter reaches a number", "The event that changes it is \"Its counter goes up\"", {WholePart("N", 1), WholePart("C", 5), WholePart("V", 1), WholePart("OC", 2), WholePart("OV", 1)}},
       {"Timer expired", "Its timer is over", "The event that starts it is \"Starts its timer\"", {}},
-      {"PathArrive", "It reaches a point of its path", "NODE: from 1. 0: any, -1: the last", {WholePart("NODE", -1), WordPart("PN", "")}},
-      {"Name", "Somebody sends it a word", "The event for it is \"Sends a word\"", {WordPart("NAME", "go")}},
-      {"History", "A saved number changes", "ITM: which one", {WordPart("HSTF", kGameValues), WholePart("ITM", 0), WholePart("COMP", 0), NumberPart("VAL", 0), WholePart("IOS", 0)}},
+      {"PathArrive", "It reaches a point of its path", "For something with a path", {WholePart("NODE", -1), WordPart("PN", "")}},
+      {"Name", "Somebody sends it a word", "The event that sends it is \"Gets a word\"", {WordPart("NAME", "go")}},
+      {"History", "A saved number changes", "Such as when a heart or a jar was taken", {WordPart("HSTF", kGameValues), WholePart("ITM", 0), WholePart("COMP", 0), NumberPart("VAL", 0), WholePart("IOS", 0)}},
   };
   return kCauses;
 }
@@ -189,22 +189,22 @@ const std::vector<LinkKind>& KnownEvents() {
                                  NumberPart("MIN", 0),  NumberPart("MAX", 0),       NumberPart("TIME", time), WholePart("C", 0), WholePart("CVM", 0)};
   };
   static const std::vector<LinkKind> kEvents = {
-      {"ChCh", "Moves up", "TACH: 0, 1, 2 along x, y, z. APP: 0 to the value V, 1 by the value V. TIME: seconds", change(1, 1, 3, 1)},
-      {"ChCh", "Turns", "TACH: 6, 7, 8 around x, y, z. V: degrees", change(7, 1, 90, 1)},
-      {"ChCh", "Becomes invisible slowly", "TACH 17 is how solid it looks: 0 cannot be seen, 1 is solid", change(17, 0, 0, 1)},
+      {"ChCh", "Moves up", "Or along x or z: choose it in \"What changes\"", change(1, 1, 3, 1)},
+      {"ChCh", "Turns", "By an angle in degrees", change(7, 1, 90, 1)},
+      {"ChCh", "Becomes invisible slowly", "It changes its opacity to 0", change(17, 0, 0, 1)},
       {"Unhide", "Appears", "What it is on needs the setting \"Hidden for\"", {}},
-      {"Hide", "Disappears", "T: for so many seconds, -1 for ever", {NumberPart("T", -1), WholePart("F", 0)}},
+      {"Hide", "Disappears", "For some seconds, or for ever", {NumberPart("T", -1), WholePart("F", 0)}},
       {"Remove", "Is removed", "", {WholePart("F", 0)}},
-      {"Path", "Starts on its path", "DO: 8 stop, 16 start, 256 turn back, 1024 stop at NODE", {WholePart("DO", 0x10), WholePart("NODE", 1), WordPart("NEW", "")}},
+      {"Path", "Starts on its path", "It can also turn back, or go to one of the points", {WholePart("DO", 0x10), WholePart("NODE", 1), WordPart("NEW", "")}},
       {"Path", "Stops on its path", "", {WholePart("DO", 8), WholePart("NODE", 1), WordPart("NEW", "")}},
       {"Turn on", "Is turned on", "For cameras, lights and pushing zones", {}},
       {"Turn off", "Is turned off", "For cameras, lights and pushing zones", {}},
-      {"CounterE", "Its counter goes up", "N: which counter, from 1. A: 1 add, 0 set. V: the number", {WholePart("A", 1), WholePart("N", 1), WholePart("V", 1)}},
-      {"Timer", "Starts its timer", "T: seconds", {WholePart("A", 0), NumberPart("T", 5)}},
+      {"CounterE", "Its counter goes up", "Or gets a number", {WholePart("A", 1), WholePart("N", 1), WholePart("V", 1)}},
+      {"Timer", "Starts its timer", "When it is over, the cause \"Its timer is over\" happens", {WholePart("A", 0), NumberPart("T", 5)}},
       {"Name.", "Gets a word", "The cause for it is \"Somebody sends it a word\"", {WordPart("NAME", "go")}},
-      {"Level", "Vexx goes to a level", "LN: the level. EN: the name of the start point there", {WholePart("DO", 1), WordPart("LN", ""), WordPart("EN", ""), WholePart("F", 0), WholePart("TY", 0), WholePart("SU", 0)}},
-      {"Screen flash", "The picture becomes dark for a moment", "Its color is RED, GREEN and BLUE", {NumberPart("TIME", 0.1), NumberPart("RED", 0), NumberPart("GREEN", 0), NumberPart("BLUE", 0), NumberPart("ALPHA", 1), NumberPart("FADEINTIME", 0.5), NumberPart("FADEOUTTIME", 0.5), NumberPart("RADIUS", 0)}},
-      {"Play sound", "Plays a sound", "SOUNDFILE: S= and its number. DV: how far it can be heard, -1 everywhere", {WholePart("A", 1), WordPart("SOUNDFILE", "S=833"), NumberPart("DV", -1)}},
+      {"Level", "Vexx goes to a level", "To a start point of that level", {WholePart("DO", 1), WordPart("LN", ""), WordPart("EN", ""), WholePart("F", 0), WholePart("TY", 0), WholePart("SU", 0)}},
+      {"Screen flash", "The picture becomes dark for a moment", "Or gets another color", {NumberPart("TIME", 0.1), NumberPart("RED", 0), NumberPart("GREEN", 0), NumberPart("BLUE", 0), NumberPart("ALPHA", 1), NumberPart("FADEINTIME", 0.5), NumberPart("FADEOUTTIME", 0.5), NumberPart("RADIUS", 0)}},
+      {"Play sound", "Plays a sound", "", {WholePart("A", 1), WordPart("SOUNDFILE", "S=833"), NumberPart("DV", -1)}},
   };
   return kEvents;
 }

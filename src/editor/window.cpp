@@ -286,7 +286,9 @@ void Window::Shortcuts() {
   if (pressed(ImGuiMod_Ctrl | ImGuiKey_P))
     Play();
   const ImGuiIO& io = ImGui::GetIO();
-  if (io.WantTextInput || ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
+  const bool hasPopup = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+  const bool hadPopup = std::exchange(m_hadPopup, hasPopup); // Esc has closed it before this: that is enough for one key
+  if (io.WantTextInput || hasPopup || hadPopup)
     return;
   if (pressed(ImGuiMod_Ctrl | ImGuiKey_Z))
     document->Undo();
