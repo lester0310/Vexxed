@@ -7,6 +7,7 @@
 #include "video/flying_camera.hpp"
 
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_haptic.h>
 
 #include <bitset>
 
@@ -38,10 +39,15 @@ public:
   // The buttons for fingers. On a computer they appear when a finger touches the screen.
   TouchControls touch;
   void ShowTouch(); // from the beginning, if there is a touchscreen
+  // For a run without a player, whose script moves fingers: adds what the buttons and the stick say, and shows them, in the style of a phone.
+  void AddTouch(CameraControls& controls);
   bool HasController() const { return m_hasPad; }
   bool ShowsPosition() const { return m_showsPosition; } // turned on and off with the key left of 1, or F3
 
 private:
+  void ShakePhone(float strength, int milliseconds);
+  SDL_Haptic* m_phoneMotor = nullptr; // open until the program ends
+  bool m_lookedForMotor = false;
   ControlSettings m_settings;
   int m_padChannel = 0;
   bool m_hasPad = false;

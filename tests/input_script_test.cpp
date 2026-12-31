@@ -29,6 +29,31 @@ int main() {
   CHECK(InputScript::Parse("  1 2 attack  ", error).has_value());
   for (const char* wrong : {"1 2", "1 2 flies", "2 1 jump", "1 2 forward 3", "1 2 forward x", "a b jump", "1 2 jump 1 1"})
     CHECK(!InputScript::Parse(wrong, error));
+  if (const auto fingers = InputScript::Parse("1 2 finger 0.25 0.5\n3 4 finger 0.95 0.85 0.95 0.5 # a flick", error); fingers && fingers->HasFingers()) {
+    vexxed::TouchControls touch;
+    touch.SetStyle(vexxed::TouchControls::Style::Phone);
+    touch.SetArea({0, 0, 640, 480}, {0, 0, 640, 480});
+    touch.Show();
+    vexxed::TouchHints played;
+    played.hasVexx = true;
+    touch.SetHints(played);
+    fingers->MoveFingers(touch, {0, 0, 640, 480}, 0.9f, 1.1f);
+    CHECK(touch.GetStick() && touch.GetStick()->isHeld && touch.GetStick()->x == 160);
+    fingers->MoveFingers(touch, {0, 0, 640, 480}, 1.9f, 2.1f);
+    CHECK(!touch.GetStick()->isHeld);
+    vexxed::TouchHints hints;
+    hints.hasVexx = hints.canFlick = true;
+    touch.SetHints(hints);
+    fingers->MoveFingers(touch, {0, 0, 640, 480}, 2.9f, 3.1f);
+    CHECK(touch.IsHeld(vexxed::TouchButton::Crouch) && touch.Flicks() == 0);
+    fingers->MoveFingers(touch, {0, 0, 640, 480}, 3.1f, 3.6f);
+    CHECK(touch.Flicks() == 1 && touch.IsHeld(vexxed::TouchButton::Jump));
+    fingers->MoveFingers(touch, {0, 0, 640, 480}, 3.6f, 4.1f);
+    CHECK(!touch.IsHeld(vexxed::TouchButton::Jump));
+  } else
+    CHECK(false);
+  for (const char* wrong : {"1 2 finger", "1 2 finger 0.5", "1 2 finger 0.5 0.5 0.5", "2 1 finger 0.5 0.5", "1 2 finger 0.5 0.5 0.5 0.5 0.5"})
+    CHECK(!InputScript::Parse(wrong, error));
   vexxed::ControllerWatch watch;
   CHECK(!watch.Update(false, false, true) && !watch.Update(true, false, false) && !watch.Update(false, false, false)); // never used
   CHECK(!watch.Update(true, true, false) && !watch.Update(true, false, false));

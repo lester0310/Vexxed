@@ -44,6 +44,15 @@ constexpr RowWords kControlRows[] = {
      {"Automatic hides them when you use a controller. Off needs a controller.", "Automatique les cache avec une manette. Non exige une manette.",
       "Automatisch: mit Controller unsichtbar. Aus geht nur mit Controller.", "Autom&aacute;tico los oculta al usar un mando. No exige un mando.",
       "Automatico li nasconde con un controller. No richiede un controller."}},
+    {{"Touch button size", "Taille des boutons", "Tastengr&ouml;&szlig;e", "Tama&ntilde;o de botones", "Dimensione pulsanti"},
+     {"How large the buttons for playing Vexx are.", "Taille des boutons pour jouer.", "Gr&ouml;&szlig;e der Tasten im Spiel.",
+      "Tama&ntilde;o de los botones al jugar.", "Dimensione dei pulsanti di gioco."}},
+    {{"Touch button opacity", "Opacit&eacute; des boutons", "Tasten-Deckkraft", "Opacidad de botones", "Opacit&agrave; pulsanti"},
+     {"How strongly the buttons cover the game.", "Visibilit&eacute; des boutons sur le jeu.", "Wie stark die Tasten das Spiel verdecken.",
+      "Cu&aacute;nto cubren el juego los botones.", "Quanto i pulsanti coprono il gioco."}},
+    {{"Touch vibration", "Vibration tactile", "Touch-Vibration", "Vibraci&oacute;n t&aacute;ctil", "Vibrazione touch"},
+     {"The phone vibrates when a button is pressed.", "Le t&eacute;l&eacute;phone vibre quand on appuie.", "Das Telefon vibriert beim Dr&uuml;cken.",
+      "El tel&eacute;fono vibra al pulsar.", "Il telefono vibra alla pressione."}},
     {{"Jump key", "Touche saut", "Sprung-Taste", "Tecla salto", "Tasto salto"},
      {"Keyboard or mouse button to jump.", "Touche pour sauter.", "Taste zum Springen.", "Tecla para saltar.", "Tasto per saltare."}},
     {{"Attack / swim key", "Attaque / nage", "Angriff / Schwimmen", "Ataque / nadar", "Attacco / nuoto"},
@@ -159,8 +168,9 @@ std::vector<LevelChoice> FindPlayableLevels(const std::vector<std::string>& file
 
 ControlsPage::ControlsPage(ControlSettings& settings) : m_settings(settings) {
   for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i)
-    if (static_cast<ControlsRow>(i) != ControlsRow::Touch || hasTouchscreen)
-      m_rows.push_back(static_cast<ControlsRow>(i));
+    if (const auto row = static_cast<ControlsRow>(i);
+        row >= ControlsRow::TouchSize && row <= ControlsRow::TouchVibration ? hasTouchscreen && hasPhoneButtons : row != ControlsRow::Touch || hasTouchscreen)
+      m_rows.push_back(row);
 }
 
 std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
@@ -170,6 +180,8 @@ std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
     case ControlsRow::Sensitivity: return Steps(50, 200, 10);
     case ControlsRow::Deadzone: return Steps(5, 40, 5);
     case ControlsRow::Touch: return {0, 1, 2};
+    case ControlsRow::TouchSize: return Steps(80, 140, 10);
+    case ControlsRow::TouchOpacity: return Steps(30, 100, 10);
     case ControlsRow::Defaults: return {};
     default: return {0, 1};
   }
@@ -184,6 +196,9 @@ int ControlsPage::Get(ControlsRow row) const {
     case ControlsRow::Rumble: return m_settings.controllerRumble;
     case ControlsRow::Layout: return m_settings.controllerLayout;
     case ControlsRow::Touch: return m_settings.touchButtons;
+    case ControlsRow::TouchSize: return m_settings.touchSize;
+    case ControlsRow::TouchOpacity: return m_settings.touchOpacity;
+    case ControlsRow::TouchVibration: return m_settings.touchVibration;
     case ControlsRow::KeyJump: return static_cast<int>(m_settings.keyJump);
     case ControlsRow::KeyAttack: return static_cast<int>(m_settings.keyAttack);
     case ControlsRow::KeyCrouch: return static_cast<int>(m_settings.keyCrouch);
@@ -206,6 +221,9 @@ void ControlsPage::Set(ControlsRow row, int value) {
     case ControlsRow::Rumble: m_settings.controllerRumble = value != 0; break;
     case ControlsRow::Layout: m_settings.controllerLayout = value; break;
     case ControlsRow::Touch: m_settings.touchButtons = value; break;
+    case ControlsRow::TouchSize: m_settings.touchSize = value; break;
+    case ControlsRow::TouchOpacity: m_settings.touchOpacity = value; break;
+    case ControlsRow::TouchVibration: m_settings.touchVibration = value != 0; break;
     case ControlsRow::KeyJump: m_settings.keyJump = static_cast<KeyCode>(value); break;
     case ControlsRow::KeyAttack: m_settings.keyAttack = static_cast<KeyCode>(value); break;
     case ControlsRow::KeyCrouch: m_settings.keyCrouch = static_cast<KeyCode>(value); break;
@@ -300,6 +318,8 @@ std::string ControlsPage::ValueOf(ControlsRow row, int language) const {
     case ControlsRow::Deadzone: return std::to_string(m_settings.stickDeadzone) + "%";
     case ControlsRow::Layout: return Pick(kLayouts[m_settings.controllerLayout ? 1 : 0], language);
     case ControlsRow::Touch: return Pick(kTouch[m_settings.touchButtons], language);
+    case ControlsRow::TouchSize: return std::to_string(m_settings.touchSize) + "%";
+    case ControlsRow::TouchOpacity: return std::to_string(m_settings.touchOpacity) + "%";
     case ControlsRow::Defaults: return {};
     default: return Pick(Get(row) != 0 ? kOn : kOff, language);
   }

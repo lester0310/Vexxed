@@ -83,11 +83,26 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
 - The game always fills the screen, so the settings have no rows for the window. It begins with low quality, 720 lines and at most 60
   frames a second; the player can choose more.
 - Back is the Escape key: it goes back in the menus, and pauses and continues in a level.
-- There are buttons on the screen for fingers. In a level, a stick appears where the left thumb comes down, and a finger on the right half
-  turns the camera; the small letters are those of a GameCube controller, which the game talks about. In the menus there are a cross
-  and A, B and X, and in the settings also Y, L and R. A controller or a keyboard hides them, and a touch brings them back; the
-  setting is under **Controls**. `input/touch_controls` has no graphics and is tested on the computer; `video/touch_overlay` draws them.
-  A computer with a touchscreen shows them after the first touch.
+- The menus have no buttons on the screen: they are tapped themselves (see below), and Back is the key of the system. A computer with a
+  touchscreen keeps its own buttons, which copy a controller, in menus and in levels (`TouchControls::Style::Classic`); nothing of what
+  follows changes the versions for computers.
+- In a level the buttons are made for a phone and not copied from a controller:
+  - **Attack** is the big one, with **Jump** above **Crouch** at its right. Each shows what it would do now, such as a kick in the air or
+    a throw while he carries something, and is faded when a press would do nothing. A faded button still sends its press: the game decides.
+  - A move that needs two buttons at once is a **flick**: the thumb comes down on Crouch and slides towards Jump (high jump, long jump)
+    or Attack (uppercut). It counts at 45% of the way, measured from where the thumb came down, and not in a band between the two.
+  - The **power** of the claws is a button that fills; it lights them when it is full. The bars of the power are not drawn then. The
+    camera goes behind him with a button of its own, and in water Attack is the button that swims.
+  - The **stick** is a shard: it appears where the left thumb comes down and follows it, and the thumb drags its flame. The meter of his
+    health is in the upper right corner, so the thumb has the lower left one. A finger on the right half turns the camera.
+  - They appear when the player moves Vexx. While he only watches, as in a scene, only Pause is shown, and a tap anywhere is A, for a
+    message that waits. Without Vexx, as in a movie, nothing is shown and a tap skips it.
+  - The game says what each button would do (`Vexx::ButtonHints` and `ButtonHints(scene)`, in `input/touch_hints.hpp`).
+    `input/touch_controls` has no graphics and is tested on the computer; `video/touch_overlay` draws. An input script can move fingers
+    (`finger`, see `input/input_script.hpp`), so a run without a window shows them.
+  - The painted pictures of the moves and the film of the shard are made from the game's files, so they are not in the app. They lie in
+    `touch-icons` in the folder of the player; without them the buttons show simple signs. To copy them:
+    `adb push media/touch-mockups/for-the-app/touch-icons /sdcard/Android/data/dev.vexxed.app/files/`
 - The menus can be tapped, too. A finger gives the focus to the entry below it, and A follows when it leaves it there; a volume goes to
   where the finger is or was; the pictures of buttons, such as B beside "Back", are buttons; and a screen that only waits for a button takes a tap
   anywhere. This is `menu/menu_taps`, which works with all menus of the disc, because it only uses the places of their widgets. On the

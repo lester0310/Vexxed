@@ -39,6 +39,9 @@ template <typename Settings, typename Visit> void ForAll(Settings& settings, con
   visit("controller-rumble", settings.controllerRumble, isYesOrNo);
   visit("controller-layout", settings.controllerLayout, between(0, 1));
   visit("touch-buttons", settings.touchButtons, between(0, 2));
+  visit("touch-size", settings.touchSize, between(80, 140));
+  visit("touch-opacity", settings.touchOpacity, between(30, 100));
+  visit("touch-vibration", settings.touchVibration, isYesOrNo);
 }
 
 template <typename Settings, typename Visit> void ForAllKeys(Settings& settings, const Visit& visit) {

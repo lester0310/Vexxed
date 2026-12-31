@@ -1,11 +1,19 @@
-// Draws the buttons and the stick for fingers. The pictures on them are made here, so they need no words and no files.
+// Draws the buttons and the stick for fingers. While Vexx is played, each big button shows what it would do now (see TouchHints), the
+// power of his claws is a button that fills, and the stick is a shard whose flame the thumb drags.
 #pragma once
 
 #include "input/touch_controls.hpp"
 
+#include <filesystem>
+
 namespace vexxed {
 
-// On top of everything else. Nothing if they are hidden.
-void DrawTouchControls(const TouchControls& touch);
+// The painted pictures of the moves and the film of the shard are made from the game's own files, so they are not part of the program:
+// they lie in this folder of the player, as jump.png and so on (see kTouchIconNames), stick-ring.png and stick-flame.png. What is missing
+// is drawn with simple signs that are made here. Call it once, before the first frame.
+void LoadTouchPictures(const std::filesystem::path& folder);
+
+// On top of everything else. Nothing if they are hidden. `passed`: seconds since the last frame
+void DrawTouchControls(const TouchControls& touch, float passed);
 
 } // namespace vexxed

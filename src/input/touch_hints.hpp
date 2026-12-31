@@ -1,0 +1,56 @@
+// What the buttons for fingers would do right now. The game fills this in once a frame (Vexx::ButtonHints, and the scene for the
+// power); the buttons only show it. They decide nothing: a faded button still sends its press, and the game says no.
+#pragma once
+
+#include <cstdint>
+
+namespace vexxed {
+
+// The pictures on the buttons. The order is that of the files, see kTouchIconNames.
+enum class TouchIcon : std::uint8_t {
+  Jump, HighJump, LongJump, WallJump, PullUp, Leap, StoneJump, HopOut,
+  Slash, Uppercut, DashUppercut, Kick, Fireball, Throw, LetGo, Swim, Use, Lift,
+  Crouch, GroundBlast, Dive,
+  Claws, Ignite,
+  Count
+};
+// A file of each in the folder touch-icons of the player, with .png at its end. Without it the button shows a simple sign.
+constexpr const char* kTouchIconNames[] = {"jump", "high", "long", "wall", "pull", "leap", "stonejump", "hop", "slash", "upper", "dash", "kick",
+                                           "fire", "throw", "drop", "swim", "open", "carry", "crouch", "blast", "dive", "claws", "ignite"};
+
+// What a picture is about: the color of its button
+enum class TouchColor : std::uint8_t { Attack, Jump, Ground, Water, Power, Fire, Stone };
+constexpr TouchColor ColorOf(TouchIcon icon) {
+  switch (icon) {
+  case TouchIcon::Jump: case TouchIcon::HighJump: case TouchIcon::LongJump: case TouchIcon::WallJump: case TouchIcon::PullUp: case TouchIcon::Leap:
+    return TouchColor::Jump;
+  case TouchIcon::StoneJump: return TouchColor::Stone;
+  case TouchIcon::HopOut: case TouchIcon::Swim: case TouchIcon::Dive: return TouchColor::Water;
+  case TouchIcon::Fireball: return TouchColor::Fire;
+  case TouchIcon::Throw: case TouchIcon::LetGo: case TouchIcon::Use: case TouchIcon::Lift: case TouchIcon::Crouch: case TouchIcon::GroundBlast:
+    return TouchColor::Ground;
+  case TouchIcon::Claws: case TouchIcon::Ignite: return TouchColor::Power;
+  default: return TouchColor::Attack;
+  }
+}
+
+struct TouchHints {
+  TouchIcon jump = TouchIcon::Jump, attack = TouchIcon::Slash, crouch = TouchIcon::Crouch;
+  bool jumpFaded = false, attackFaded = false, crouchFaded = false; // a press would do nothing now
+  // He stands or runs, so Crouch and a flick to Jump or Attack give these two moves.
+  bool canFlick = false;
+  TouchIcon flickJump = TouchIcon::HighJump, flickAttack = TouchIcon::Uppercut;
+  bool isRunning = false;   // fast enough for the moves of running
+  bool attackSwims = false; // he is in water, where Attack is the button that moves him
+  bool isHeld = false;      // something holds him: only the stick helps
+  bool hasVexx = false;     // a level with him runs. Without him there are no buttons at all
+  bool isWatching = false;  // the player does not move him now, as in a scene: nothing but Pause is shown, and a tap anywhere is A
+
+  // The power of his claws
+  float power = 0;    // how many of its parts are full, such as 1.5
+  int powerParts = 3; // 100 points each
+  bool canIgnite = false, isBurning = false;
+  bool powerFaded = true; // he has no claws to light here: in water, as stone, with wings
+};
+
+} // namespace vexxed

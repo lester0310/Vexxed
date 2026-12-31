@@ -19,6 +19,8 @@ void UpdateClawFire(Scene& scene, float passed);
 void MoveClawFlames(Scene& scene);
 void MoveVexx(Scene& scene, const CameraControls& controls, float passed);
 void UpdateLife(Scene& scene);
+// What each button on a touchscreen would do now: that of Vexx himself, what stands before him, and the power of his claws.
+TouchHints ButtonHints(const Scene& scene);
 void KeepHeart(Scene& scene, Menus* menus);
 void FindWay(Scene& scene);
 

@@ -29,6 +29,12 @@ struct KeyCapture {
 inline KeyCapture keyCapture;
 
 inline bool hasTouchscreen = false; // The input knows it. Only then is there a setting for its buttons.
+// The buttons are those of the Android app (TouchControls::Style::Phone), so the settings show the rows for them.
+#ifdef __ANDROID__
+inline bool hasPhoneButtons = true;
+#else
+inline bool hasPhoneButtons = false;
+#endif
 
 struct ControlSettings {
   int cameraSensitivity = 100; // percent (50 to 200)
@@ -38,6 +44,9 @@ struct ControlSettings {
   bool controllerRumble = true;
   int controllerLayout = 0;    // 0: GameCube, 1: Modern (A jump, X attack, B/L crouch, R claws/behind)
   int touchButtons = 0;        // 0: until a controller is used, 1: always, 2: never while a controller is connected
+  // Of the buttons for playing Vexx in the Android app: per cent of their usual size, and of how strongly they cover the game
+  int touchSize = 100, touchOpacity = 100;
+  bool touchVibration = true; // the phone shakes a little when a button is pressed, more for a flick and when the claws light
 
   // Remappable keyboard / mouse action bindings
   KeyCode keyJump = KeyCode::Space;

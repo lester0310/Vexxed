@@ -47,6 +47,20 @@ std::optional<InputScript> InputScript::Parse(std::string_view text, std::string
     if (!(words >> std::ws) || words.eof())
       continue;
     const bool isValid = static_cast<bool>(words >> out.from >> out.to >> name);
+    if (isValid && name == "finger") {
+      Finger finger{out.from, out.to, 0, 0, 0, 0};
+      words >> finger.x1 >> finger.y1;
+      if (!words.fail() && (words.eof() || (words >> std::ws).eof()))
+        finger.x2 = finger.x1, finger.y2 = finger.y1;
+      else
+        words >> finger.x2 >> finger.y2;
+      if (words.fail() || words >> rest || !(finger.to > finger.from)) {
+        error = "line " + std::to_string(number) + " of the input is not valid: " + line;
+        return std::nullopt;
+      }
+      script.m_fingers.push_back(finger);
+      continue;
+    }
     for (std::size_t i = 0; i < std::size(kControls); ++i) {
       if (kControls[i].name == name)
         out.control = static_cast<int>(i);
@@ -60,6 +74,22 @@ std::optional<InputScript> InputScript::Parse(std::string_view text, std::string
     script.m_lines.push_back(out);
   }
   return script;
+}
+
+void InputScript::MoveFingers(TouchControls& touch, const TouchControls::Area& window, float before, float now) const {
+  for (std::size_t i = 0; i < m_fingers.size(); ++i) {
+    const Finger& finger = m_fingers[i];
+    if (now < finger.from || before >= finger.to)
+      continue;
+    const float part = std::clamp((now - finger.from) / (finger.to - finger.from), 0.0f, 1.0f);
+    const float x = std::lerp(window.left, window.right, std::lerp(finger.x1, finger.x2, part));
+    const float y = std::lerp(window.top, window.bottom, std::lerp(finger.y1, finger.y2, part));
+    if (before < finger.from)
+      touch.Down(i + 1, std::lerp(window.left, window.right, finger.x1), std::lerp(window.top, window.bottom, finger.y1));
+    touch.Move(i + 1, x, y);
+    if (now >= finger.to)
+      touch.Up(i + 1);
+  }
 }
 
 CameraControls InputScript::At(float before, float now) const {

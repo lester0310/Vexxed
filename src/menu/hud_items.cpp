@@ -31,9 +31,21 @@ void HudItems::Update(const HudValues& values, float seconds) {
   const int counts[] = {values.hearts, values.jars, values.shards};
   for (std::size_t i = 0; i < std::size(m_counters); ++i)
     UpdateCounter(m_counters[i], counts[i], seconds);
-  UpdatePower(values.power, values.mostPower, seconds);
-  UpdateGains(values.newPower, seconds);
+  if (!values.hasTouchButtons) {
+    UpdatePower(values.power, values.mostPower, seconds);
+    UpdateGains(values.newPower, seconds);
+  }
+  const std::size_t first = m_items.size();
   UpdateHealth(values, seconds);
+  if (values.hasTouchButtons && first < m_items.size()) { // as far from the right edge as it was from the left, and up into the corner
+    const float across = 1 - 2 * m_slide.Between(-0.142f, 0.142f); // of the meter, see UpdateHealth; its parts keep their places around it
+    for (std::size_t i = first; i < m_items.size(); ++i) {
+      constexpr float kY = 0.842f, kTouchY = 0.17f;
+      m_items[i].x += across;
+      m_items[i].y += kTouchY - kY;
+      m_items[i].isAtRight = true;
+    }
+  }
   if (m_slide.part <= 0)
     m_items.clear();
 }

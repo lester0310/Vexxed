@@ -14,6 +14,7 @@
 #include "video/draw_budget.hpp"
 #include "video/picture.hpp"
 #include "video/screenshot.hpp"
+#include "installer/data_folder.hpp"
 #include "video/touch_overlay.hpp"
 
 #include <aurora/event.h>
@@ -253,6 +254,7 @@ int RunProgram(int argc, char* argv[]) {
   vexxed::CameraInput input(isPlayed);
   if (!kHasWindow)
     input.ShowTouch();
+  vexxed::LoadTouchPictures(vexxed::installer::DataFolder() / "touch-icons");
   if (options.play)
     input.CatchMouse(true);
   if (options.play)
@@ -354,8 +356,14 @@ int RunProgram(int argc, char* argv[]) {
     const auto controls = [&] {
       input.SetSettings(settings.controls);
       using TouchMode = vexxed::TouchControls::Mode;
+      input.touch.SetHints(vexxed::ButtonHints(scene));
       input.touch.SetMode(!menus || !menus->IsOpen() ? TouchMode::Play : menus->ShowsGraphics() ? TouchMode::Page : TouchMode::Menu);
-      const auto read = isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
+      auto read = isStill ? vexxed::CameraControls{} : script ? script->At(frames == 0 ? -1 : now - step, now) : input.Read();
+      if (script && script->HasFingers() && !isStill) {
+        const vexxed::Rectangle window = vexxed::WindowOnScreen();
+        script->MoveFingers(input.touch, {window.left, window.top, window.right, window.bottom}, frames == 0 ? -1 : now - step, now);
+        input.AddTouch(read);
+      }
       if (read.toggleFullscreen && !options.benchmark)
         settings.graphics.isFullscreen = !settings.graphics.isFullscreen;
       finger = input.touch.TakeFinger();
@@ -364,6 +372,7 @@ int RunProgram(int argc, char* argv[]) {
       return read;
     };
     lastSeconds = passed.count();
+    scene.hasTouchButtons = input.touch.ShowsPlayButtons();
     if (scene.sounds)
       scene.sounds->player.Update(step);
     if (menuPart && menuPart->sounds) {
@@ -421,7 +430,7 @@ int RunProgram(int argc, char* argv[]) {
       DrawTimes(scene.times);
     else if (settings.graphics.shownNumbers != 0)
       DrawRate(scene.times);
-    vexxed::DrawTouchControls(input.touch);
+    vexxed::DrawTouchControls(input.touch, step);
     if (input.ShowsPosition() && scene.vexx) DrawPosition(scene.vexx->play.Get(), scene.levelFile);
     DrawControllerUnplugged(controllerBanner, unpluggedNow, input.HasController(), isUsed, menus ? menus->language : static_cast<int>(options.language.value_or(vexxed::Language::English)));
     ++frames;

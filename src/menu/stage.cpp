@@ -115,7 +115,8 @@ void Stage::DrawName(float side) const {
   const std::string text = writings.empty() ? std::string() : !m_title.empty() ? m_title : FindText(LevelName::kTexts, LevelName::TextNumber(m_world));
   if (text.empty())
     return;
-  constexpr float kRight = 585, kMiddle = 60, kWidth = 1.2f, kHeight = 1.4f, kShadow = 3;
+  constexpr float kRight = 585, kWidth = 1.2f, kHeight = 1.4f, kShadow = 3;
+  const float kMiddle = m_nameIsLower ? 150 : 60;
   for (const LevelName::Writing& writing : writings) {
     const Letters& letters = writing.isAstaran ? m_oldLetters : m_letters;
     const float height = kHeight * writing.height;

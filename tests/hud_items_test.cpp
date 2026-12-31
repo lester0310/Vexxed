@@ -38,6 +38,32 @@ static void TestPlaces() {
   items.Update(Usual(), 1);
   CHECK(Near(Find(items, Kind::Heart)[0].x, 0.12f) && Near(Find(items, Kind::Heart)[0].y, 0.14f));
   CHECK(Near(Find(items, Kind::Meter)[0].x, 0.142f) && Near(Find(items, Kind::Meter)[0].y, 0.842f));
+  {
+    // With the buttons for fingers, the meter is in the upper right corner and the button of the claws stands for the bars.
+    HudItems touch;
+    HudValues values = Usual();
+    values.power = 150, values.mostPower = 300;
+    touch.Update(values, 1);
+    CHECK(!Find(touch, Kind::PowerBar).empty() && !Find(touch, Kind::Meter)[0].isAtRight);
+    values.hasTouchButtons = true;
+    touch.Update(values, 1);
+    const HudItem meter = Find(touch, Kind::Meter)[0];
+    CHECK(Near(meter.x, 1 - 0.142f) && Near(meter.y, 0.17f) && meter.isAtRight && Find(touch, Kind::PowerBar).empty() && Find(touch, Kind::Power).empty());
+    // The parts of the meter and the number of lives lie around it as at the left: they are moved, not mirrored.
+    const HudItem usualMeter = Find(items, Kind::Meter)[0];
+    const auto wedges = Find(touch, Kind::Wedge), usualWedges = Find(items, Kind::Wedge);
+    CHECK(wedges.size() == 6 && usualWedges.size() == 6);
+    for (std::size_t i = 0; i < wedges.size() && i < usualWedges.size(); ++i)
+      CHECK(wedges[i].isAtRight && Near(wedges[i].x - meter.x, usualWedges[i].x - usualMeter.x) && Near(wedges[i].y - meter.y, usualWedges[i].y - usualMeter.y));
+    const auto lives = [](const HudItems& from) {
+      for (const HudItem& item : from.Get())
+        if (item.kind == Kind::Number && item.number == 5)
+          return item;
+      return HudItem{};
+    };
+    CHECK(lives(touch).isAtRight && Near(lives(touch).x - meter.x, lives(items).x - usualMeter.x) && Near(lives(touch).y - meter.y, lives(items).y - usualMeter.y));
+    CHECK(!Find(touch, Kind::Heart)[0].isAtRight && Near(Find(touch, Kind::Heart)[0].x, 0.12f));
+  }
   const auto numbers = Find(items, Kind::Number);
   CHECK(numbers.size() == 4 && numbers[0].number == 2 && numbers[1].number == 3 && numbers[2].number == 45 && numbers[3].number == 5);
   CHECK(Near(numbers[2].x, 0.29f) && Near(numbers[2].width, 1) && Near(numbers[2].opacity, 1));

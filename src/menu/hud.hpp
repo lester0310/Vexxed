@@ -21,7 +21,10 @@ public:
   // Returns null, and a message in `error`, if a picture or the font is missing.
   static std::unique_ptr<Hud> Load(GameFiles& files, std::string& error);
 
-  void Update(const HudValues& values, float seconds) { m_items.Update(values, seconds); }
+  void Update(const HudValues& values, float seconds) {
+    m_items.Update(values, seconds);
+    m_hasTouchButtons = values.hasTouchButtons;
+  }
   void Draw() const;
   void Draw(const std::vector<Countdown>& countdowns) const;
   struct Label {
@@ -35,6 +38,7 @@ private:
   void DrawNumber(const HudItem& item, float side) const;
 
   HudItems m_items;
+  bool m_hasTouchButtons = false;
   std::array<Texture, 8> m_pictures; // one for each HudItem::Kind before Number
   Font m_font;
   Texture m_letters;

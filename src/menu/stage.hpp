@@ -30,6 +30,8 @@ public:
   void RemoveBars() { m_wantsBars = false, m_bars = 0; } // at once
   bool WantsBars() const { return m_wantsBars; } // not while they move out
   bool HasBars() const { return m_wantsBars || m_bars > 0; }
+  // The buttons for fingers are shown, so the meter of his health is in the upper right corner: the name of the level is written below it.
+  void MakeRoomForTouch(bool hasTouchButtons) { m_nameIsLower = hasTouchButtons; }
   bool HasController() const { return m_messages.HasController(); }
   bool HasMessage() const { return m_messages.Now() != nullptr; }
   // The world he is in: the value 52 of game.hst. Its name is there for some seconds at the start of a level. (The link that shows it again
@@ -62,6 +64,7 @@ private:
   float m_seconds = 0; // since the start of the level
   bool m_wantsBars = false, m_showsBars = true;
   float m_bars = 0; // how far they have come in
+  bool m_nameIsLower = false;
 };
 
 } // namespace vexxed

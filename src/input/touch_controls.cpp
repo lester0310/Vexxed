@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace vexxed {
 namespace {
@@ -9,6 +10,10 @@ namespace {
 constexpr float kDeadzone = 0.12f;      // of the way of the stick
 constexpr float kDegrees = 0.3f;        // of the camera, for each unit that a finger moves
 constexpr float kReach = 1.2f;          // a finger is not exact: how much larger a button is than its picture
+constexpr float kDegree = 0.01745329f;
+// After a flick the game must see Crouch and the other button together, and then Crouch let go: held any longer, he would skid after
+// landing, and a second slash would be an uppercut.
+constexpr int kCrouchFrames = 2;
 bool IsWay(TouchButton button) { return button >= TouchButton::Up && button <= TouchButton::Right; }
 
 } // namespace
@@ -27,12 +32,49 @@ void TouchControls::SetMode(Mode mode) {
   Arrange();
 }
 
+void TouchControls::Shake(float strength, int milliseconds) {
+  if (m_style == Style::Phone && (!m_buzz || strength >= m_buzz->strength))
+    m_buzz = Buzz{strength, milliseconds};
+}
+
+void TouchControls::SetHints(const TouchHints& hints) {
+  if (hints.isBurning && !m_hints.isBurning && hints.hasVexx && m_hints.hasVexx)
+    Shake(1, 70); // the claws take fire
+  m_hints = hints;
+}
+
+void TouchControls::SetStyle(Style style) {
+  if (std::exchange(m_style, style) == style)
+    return;
+  LetGo();
+  Arrange();
+}
+
+void TouchControls::SetSize(float size) {
+  if (std::exchange(m_size, std::clamp(size, 0.4f, 1.6f)) != m_size)
+    Arrange();
+}
+
 void TouchControls::Arrange() {
   const float left = m_safe.left, right = m_safe.right, top = m_safe.top, bottom = m_safe.bottom;
-  if (m_mode == Mode::Play) {
+  if (m_mode == Mode::Play && m_style == Style::Classic) {
     m_places = {{TouchButton::Jump, right - 62, bottom - 62, 38},     {TouchButton::Attack, right - 148, bottom - 50, 34},
                 {TouchButton::Claws, right - 136, bottom - 130, 30},  {TouchButton::Crouch, right - 56, bottom - 152, 30},
                 {TouchButton::Look, right - 212, bottom - 108, 24},   {TouchButton::Pause, (left + right) / 2, top + 28, 20}};
+    return;
+  }
+  if (m_style == Style::Phone && m_mode != Mode::Play) { // the menus are tapped themselves
+    m_places.clear();
+    return;
+  }
+  if (m_mode == Mode::Play) {
+    // The big Attack in the middle. Crouch is in the corner, where the thumb rests: a flick up is Jump, up and to the left is Attack.
+    const auto at = [&](TouchButton button, float fromRight, float fromBottom, float radius) {
+      return Place{button, right - fromRight * m_size, bottom - fromBottom * m_size, radius * m_size};
+    };
+    m_places = {at(TouchButton::Attack, 160, 120, 57), at(TouchButton::Jump, 53, 179, 40),   at(TouchButton::Crouch, 60, 72, 40),
+                at(TouchButton::Claws, 261, 65, 39),   at(TouchButton::Camera, 212, 205, 21), at(TouchButton::Look, 149, 220, 21),
+                {TouchButton::Pause, (left + right) / 2, top + 28, 20}};
     return;
   }
   const float x = left + 90, y = bottom - 92;
@@ -41,6 +83,49 @@ void TouchControls::Arrange() {
               {TouchButton::X, right - 62, bottom - 150, 23}};
   if (m_mode == Mode::Page)
     m_places.insert(m_places.end(), {{TouchButton::Y, right - 124, bottom - 126, 23}, {TouchButton::L, left + 60, top + 34, 23}, {TouchButton::R, right - 60, top + 34, 23}});
+}
+
+const TouchControls::Place* TouchControls::PlaceOf(TouchButton button) const {
+  for (const Place& place : m_places)
+    if (place.button == button)
+      return &place;
+  return nullptr;
+}
+
+// The nearer of Jump and Attack wins, by the direction alone. Between the two there is a band where a flick is neither, so that an
+// unclear one does nothing rather than the wrong move.
+std::optional<TouchControls::Flick> TouchControls::FlickOf(const Finger& one, float x, float y) const {
+  const Place *const crouch = PlaceOf(TouchButton::Crouch), *const jump = PlaceOf(TouchButton::Jump), *const attack = PlaceOf(TouchButton::Attack);
+  if (m_style != Style::Phone || m_mode != Mode::Play || !m_hints.canFlick || !crouch || !jump || !attack)
+    return std::nullopt;
+  Flick out{one.startX, one.startY, x, y, std::nullopt, 0};
+  const float dx = x - one.startX, dy = y - one.startY, moved = std::hypot(dx, dy);
+  if (moved < 4 * m_size) // the thumb shakes
+    return out;
+  struct Way {
+    TouchButton button;
+    float x, y, length, off;
+  };
+  const auto wayTo = [&](const Place& place) {
+    const float wx = place.x - crouch->x, wy = place.y - crouch->y, length = std::hypot(wx, wy);
+    return Way{place.button, wx, wy, length, std::acos(std::clamp((dx * wx + dy * wy) / (moved * length), -1.0f, 1.0f)) / kDegree};
+  };
+  const Way toJump = wayTo(*jump), toAttack = wayTo(*attack), &nearer = toJump.off <= toAttack.off ? toJump : toAttack;
+  const float apart = std::acos(std::clamp((toJump.x * toAttack.x + toJump.y * toAttack.y) / (toJump.length * toAttack.length), -1.0f, 1.0f)) / kDegree;
+  const bool isBetween = toJump.off + toAttack.off < apart + 1;
+  if (nearer.off > (isBetween ? apart / 2 - m_rule.band : m_rule.outside))
+    return out;
+  out.aim = nearer.button;
+  out.done = moved / std::max(nearer.length * m_rule.length, m_rule.least * m_size);
+  return out;
+}
+
+std::optional<TouchControls::Flick> TouchControls::GetFlick() const {
+  for (const Finger& one : m_fingers)
+    if (one.role == Role::Button && one.button == TouchButton::Crouch)
+      if (const auto flick = FlickOf(one, one.x, one.y))
+        return flick;
+  return std::nullopt;
 }
 
 const TouchControls::Place* TouchControls::Find(float x, float y) const {
@@ -62,10 +147,19 @@ void TouchControls::Down(std::uint64_t finger, float x, float y) {
   Cancel(finger); // in case its end was lost
   Finger one{finger, Role::Nothing, TouchButton::Jump, x, y, x, y};
   const auto isFree = [&](Role role) { return std::none_of(m_fingers.begin(), m_fingers.end(), [&](const Finger& other) { return other.role == role; }); };
-  const Place* const place = wasShown ? Find(x, y) : nullptr; // nobody presses a button that is not there yet
-  if (place) {
+  const Place* place = wasShown ? Find(x, y) : nullptr; // nobody presses a button that is not there yet
+  const bool watches = m_style == Style::Phone && m_mode == Mode::Play && (m_hints.isWatching || !m_hints.hasVexx);
+  if (watches && place && (place->button != TouchButton::Pause || !m_hints.hasVexx))
+    place = nullptr; // it is not shown
+  if (watches && !place) { // a tap anywhere is A, for a message that waits, and skips a movie
+    one.role = Role::Button;
+    m_tapped.set(static_cast<std::size_t>(TouchButton::Jump));
+    m_tappedAnywhere = true;
+  } else if (place) {
+    Shake(0.4f, 15);
     one.role = Role::Button;
     one.button = place->button;
+    one.swims = place->button == TouchButton::Attack && m_style == Style::Phone && m_mode == Mode::Play && m_hints.attackSwims;
     m_tapped.set(static_cast<std::size_t>(place->button));
   } else if (m_mode != Mode::Play) {
     if (isFree(Role::Menu)) {
@@ -87,6 +181,23 @@ void TouchControls::Move(std::uint64_t finger, float x, float y) {
     if (one.role == Role::Camera) {
       m_cameraRight += x - one.x;
       m_cameraUp -= y - one.y;
+    } else if (one.role == Role::Stick && m_style == Style::Phone) { // it follows a thumb that goes past its edge, so the thumb never runs off it
+      const float dx = x - one.startX, dy = y - one.startY, length = std::hypot(dx, dy);
+      if (length > kStickRadius) {
+        one.startX += dx * (1 - kStickRadius / length);
+        one.startY += dy * (1 - kStickRadius / length);
+      }
+    } else if (one.role == Role::Button && one.button == TouchButton::Crouch && !one.flicked) {
+      if (const auto flick = FlickOf(one, x, y); flick && flick->aim && flick->done >= 1) {
+        // From now on the finger is on the other button, and holds it: a held Jump goes higher.
+        one.button = *flick->aim;
+        one.flicked = true;
+        m_tapped.set(static_cast<std::size_t>(one.button));
+        m_crouchLeft = kCrouchFrames;
+        m_lastFlick = one.button;
+        Shake(0.8f, 30);
+        ++m_flicks;
+      }
     } else if (one.role == Role::Button && IsWay(one.button)) { // the thumb slides over the cross
       if (const Place* const place = Find(x, y); place && IsWay(place->button) && place->button != one.button) {
         one.button = place->button;
@@ -132,6 +243,8 @@ void TouchControls::LetGo() {
   m_fingers.clear();
   m_tapped.reset();
   m_cameraRight = m_cameraUp = 0;
+  m_crouchLeft = 0;
+  m_tappedAnywhere = false;
   m_menuFinger.reset();
 }
 
@@ -154,7 +267,9 @@ std::optional<TouchControls::Stick> TouchControls::GetStick() const {
       const float part = length > kStickRadius ? kStickRadius / length : 1;
       return Stick{one.startX, one.startY, x * part, y * part, true};
     }
-  return Stick{m_safe.left + 136, m_safe.bottom - 96, 0, 0, false}; // beside the dial with Vexx's health
+  if (m_style == Style::Classic)
+    return Stick{m_safe.left + 136, m_safe.bottom - 96, 0, 0, false}; // beside the dial with Vexx's health
+  return Stick{m_safe.left + 104, m_safe.bottom - 100, 0, 0, false}; // that dial is in the upper right corner meanwhile
 }
 
 void TouchControls::AddTo(CameraControls& controls, const ControlSettings& settings) {
@@ -183,13 +298,17 @@ void TouchControls::AddTo(CameraControls& controls, const ControlSettings& setti
   controls.attackHeld |= isDown(TouchButton::Attack);
   controls.flyFast |= isDown(TouchButton::Attack);
   hold(TouchButton::Attack, MenuButton::kB | MenuButton::kBack);
-  controls.crouchHeld |= isDown(TouchButton::Crouch);
+  controls.crouchHeld |= isDown(TouchButton::Crouch) || m_crouchLeft > 0;
+  m_crouchLeft = std::max(m_crouchLeft - 1, 0);
   hold(TouchButton::Crouch, MenuButton::kL);
+  // In the original one button lights the claws, turns the camera and swims. Here these are three: the power button, Camera, and Attack
+  // while he is in water. A finger is always a full press, so he cannot swim slowly.
   controls.claws |= isNew(TouchButton::Claws);
-  controls.goBehind |= isNew(TouchButton::Claws);
-  if (isDown(TouchButton::Claws))
-    controls.swim = 1;
   hold(TouchButton::Claws, MenuButton::kR);
+  controls.goBehind |= isNew(m_style == Style::Classic ? TouchButton::Claws : TouchButton::Camera);
+  controls.confirm |= std::exchange(m_tappedAnywhere, false);
+  if (m_style == Style::Classic ? isDown(TouchButton::Claws) : std::any_of(m_fingers.begin(), m_fingers.end(), [](const Finger& one) { return one.role == Role::Button && one.button == TouchButton::Attack && one.swims; }))
+    controls.swim = 1;
   if (isDown(TouchButton::Claws) || isDown(TouchButton::Crouch))
     controls.flyUp = isDown(TouchButton::Claws) ? 1.0f : -1.0f;
   const bool hasBoth = isDown(TouchButton::Claws) && isDown(TouchButton::Crouch);

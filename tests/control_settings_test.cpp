@@ -105,6 +105,26 @@ static void TestControlsPageKeyRemapping() {
   CHECK(onPhone.Focus() == ControlsRow::Touch && onPhone.ValueOf(ControlsRow::Touch, 2) == "Automatic" && NameOf(ControlsRow::Touch, 2) == "Touch buttons");
   CHECK(NameOf(ControlsRow::KeyJump, 2) == "Jump key" && onPhone.Update(0.016f, {MenuButton::kRight, 0, MenuButton::kRight}).changed && settings.touchButtons == 1);
   CHECK(ControlSettings::Parse(settings.ToText()).touchButtons == 1);
+  // Only the Android app has rows for the size, the opacity and the vibration of its own buttons.
+  CHECK(std::find(onPhone.Rows().begin(), onPhone.Rows().end(), ControlsRow::TouchSize) == onPhone.Rows().end());
+  hasTouchscreen = hasPhoneButtons = true;
+  ControlsPage inApp(settings);
+  hasTouchscreen = hasPhoneButtons = false;
+  for (int i = 0; i < 7; ++i)
+    inApp.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
+  CHECK(inApp.Focus() == ControlsRow::TouchSize && inApp.ValueOf(ControlsRow::TouchSize, 2) == "100%" && NameOf(ControlsRow::TouchSize, 2) == "Touch button size");
+  CHECK(inApp.Update(0.016f, {MenuButton::kRight, 0, MenuButton::kRight}).changed && settings.touchSize == 110);
+  inApp.Update(0.016f, {0, 0, 0});
+  inApp.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
+  CHECK(inApp.Focus() == ControlsRow::TouchOpacity && inApp.ValueOf(ControlsRow::TouchOpacity, 2) == "100%" && !inApp.CanStep(ControlsRow::TouchOpacity, 1));
+  inApp.Update(0.016f, {0, 0, 0});
+  CHECK(inApp.Update(0.016f, {MenuButton::kLeft, 0, MenuButton::kLeft}).changed && settings.touchOpacity == 90);
+  inApp.Update(0.016f, {0, 0, 0});
+  inApp.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
+  CHECK(inApp.Focus() == ControlsRow::TouchVibration && NameOf(ControlsRow::TouchVibration, 2) == "Touch vibration" && NameOf(ControlsRow::KeyJump, 2) == "Jump key");
+  const ControlSettings kept = ControlSettings::Parse(settings.ToText());
+  CHECK(kept.touchSize == 110 && kept.touchOpacity == 90 && kept.touchVibration);
+  CHECK(ControlSettings::Parse("touch-size 500\ntouch-opacity 5\n").touchSize == 100 && ControlSettings::Parse("touch-opacity 5\n").touchOpacity == 100);
   // Move to Defaults (last row) and restore
   while (page.Focus() != ControlsRow::Defaults)
     page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});

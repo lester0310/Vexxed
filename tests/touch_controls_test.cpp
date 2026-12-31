@@ -13,8 +13,12 @@ static int failures = 0;
 using Mode = TouchControls::Mode;
 using Use = TouchControls::Use;
 
-static TouchControls Make(Mode mode = Mode::Play) { // a phone with a camera at the left
+using Style = TouchControls::Style;
+
+// A phone with a camera at the left. Classic is the style of a computer with a touchscreen.
+static TouchControls Make(Mode mode = Mode::Play, Style style = Style::Classic) {
   TouchControls touch;
+  touch.SetStyle(style);
   touch.SetArea({-200, 0, 840, 480}, {-160, 0, 840, 480});
   touch.SetMode(mode);
   touch.Show();
@@ -105,6 +109,213 @@ static void TestButtons() {
   }
 }
 
+static TouchHints InAir() {
+  TouchHints hints;
+  hints.hasVexx = true;
+  return hints;
+}
+static TouchHints OnGround() {
+  TouchHints hints = InAir();
+  hints.canFlick = true;
+  return hints;
+}
+
+// From Crouch towards Jump or Attack: the moves that need two buttons at once on a controller
+static void TestFlick() {
+  TouchControls touch = Make(Mode::Play, Style::Phone);
+  touch.SetHints(OnGround());
+  const auto crouch = PlaceOf(touch, TouchButton::Crouch), jump = PlaceOf(touch, TouchButton::Jump), attack = PlaceOf(touch, TouchButton::Attack);
+  const float upX = (jump.x - crouch.x) / std::hypot(jump.x - crouch.x, jump.y - crouch.y), upY = (jump.y - crouch.y) / std::hypot(jump.x - crouch.x, jump.y - crouch.y);
+  const float way = std::hypot(jump.x - crouch.x, jump.y - crouch.y);
+
+  touch.Down(1, crouch.x, crouch.y);
+  auto now = Read(touch);
+  CHECK(now.crouchHeld && !now.jump); // Crouch counts at once
+  touch.Move(1, crouch.x + upX * way * 0.3f, crouch.y + upY * way * 0.3f);
+  CHECK(touch.GetFlick() && touch.GetFlick()->aim == TouchButton::Jump && touch.GetFlick()->done < 1 && touch.Flicks() == 0);
+  CHECK(!Read(touch).jump);
+  touch.Move(1, crouch.x + upX * way * 0.5f, crouch.y + upY * way * 0.5f); // during the move, long before the finger reaches Jump
+  CHECK(touch.Flicks() == 1 && touch.LastFlick() == TouchButton::Jump && !touch.GetFlick());
+  now = Read(touch);
+  CHECK(now.jump && now.jumpHeld && now.crouchHeld); // the game sees both together
+  now = Read(touch);
+  CHECK(!now.jump && now.jumpHeld && now.crouchHeld);
+  now = Read(touch);
+  CHECK(now.jumpHeld && !now.crouchHeld); // then the finger is on Jump alone, and holds it
+  touch.Move(1, attack.x, attack.y);      // once for each touch
+  CHECK(touch.Flicks() == 1 && !Read(touch).attack && Read(touch).jumpHeld);
+  touch.Up(1);
+  CHECK(!Read(touch).jumpHeld);
+
+  // The way counts from where the finger came down: on the upper edge of Crouch, without moving, it is no flick.
+  touch.Down(1, crouch.x + upX * crouch.radius, crouch.y + upY * crouch.radius);
+  touch.Move(1, crouch.x + upX * crouch.radius + 2, crouch.y + upY * crouch.radius - 2);
+  CHECK(touch.Flicks() == 1 && Read(touch).crouchHeld);
+  touch.Up(1);
+
+  const float toX = (attack.x - crouch.x) / std::hypot(attack.x - crouch.x, attack.y - crouch.y), toY = (attack.y - crouch.y) / std::hypot(attack.x - crouch.x, attack.y - crouch.y);
+  touch.Down(1, crouch.x, crouch.y);
+  Read(touch);
+  touch.Move(1, crouch.x + toX * 60, crouch.y + toY * 60);
+  now = Read(touch);
+  CHECK(touch.Flicks() == 2 && touch.LastFlick() == TouchButton::Attack && now.attack && now.attackHeld && now.crouchHeld && !now.jump);
+  touch.Up(1);
+  Read(touch), Read(touch);
+
+  // Between the two it is neither, and away from both it is nothing. Crouch stays held.
+  const float midX = upX + toX, midY = upY + toY, mid = std::hypot(midX, midY);
+  for (const auto& [dx, dy] : {std::pair{midX / mid, midY / mid}, std::pair{1.0f, 0.0f}, std::pair{0.0f, 1.0f}, std::pair{-0.5f, 1.0f}}) {
+    touch.Down(1, crouch.x, crouch.y);
+    touch.Move(1, crouch.x + dx * 30, crouch.y + dy * 30);
+    CHECK(touch.GetFlick() && !touch.GetFlick()->aim);
+    touch.Move(1, crouch.x + dx * 90, crouch.y + dy * 90);
+    now = Read(touch);
+    CHECK(touch.Flicks() == 2 && now.crouchHeld && !now.jump && !now.attack);
+    touch.Up(1);
+  }
+  // A little beside the button still counts, on both sides of it.
+  for (const float degrees : {40.0f, -25.0f}) {
+    const float c = std::cos(degrees * 0.01745329f), s = std::sin(degrees * 0.01745329f);
+    const int before = touch.Flicks();
+    touch.Down(1, crouch.x, crouch.y);
+    touch.Move(1, crouch.x + (upX * c - upY * s) * 60, crouch.y + (upX * s + upY * c) * 60);
+    CHECK(touch.Flicks() == before + 1 && touch.LastFlick() == TouchButton::Jump);
+    touch.Up(1);
+    Read(touch);
+  }
+
+  // In the air there is nothing to flick to: the finger stays on Crouch, for a ground blast.
+  touch.SetHints(InAir());
+  const int before = touch.Flicks();
+  touch.Down(1, crouch.x, crouch.y);
+  touch.Move(1, crouch.x + upX * 70, crouch.y + upY * 70);
+  now = Read(touch);
+  CHECK(touch.Flicks() == before && !touch.GetFlick() && now.crouchHeld && !now.jump);
+  touch.Up(1);
+
+  // Larger buttons, a longer way
+  touch.SetHints(OnGround());
+  touch.SetSize(1.3f);
+  const auto large = PlaceOf(touch, TouchButton::Crouch);
+  CHECK(IsNear(large.radius, crouch.radius * 1.3f));
+  touch.Down(1, large.x, large.y);
+  touch.Move(1, large.x + upX * way * 0.5f, large.y + upY * way * 0.5f);
+  CHECK(touch.Flicks() == before);
+  touch.Move(1, large.x + upX * way * 0.62f, large.y + upY * way * 0.62f);
+  CHECK(touch.Flicks() == before + 1);
+}
+
+// In water Attack is the button that moves him. What a button does is decided when the finger comes down.
+static void TestSwimming() {
+  TouchControls touch = Make(Mode::Play, Style::Phone);
+  TouchHints water = InAir();
+  water.attackSwims = true;
+  touch.SetHints(water);
+  Press(touch, 1, TouchButton::Attack);
+  CHECK(Read(touch).swim == 1);
+  touch.SetHints(InAir()); // he leaves the water
+  CHECK(Read(touch).swim == 1 && Read(touch).attackHeld);
+  touch.Up(1);
+  Press(touch, 1, TouchButton::Attack);
+  const auto now = Read(touch);
+  CHECK(now.swim == 0 && now.attack);
+  touch.SetHints(water); // he falls into it with the finger on Attack
+  CHECK(Read(touch).swim == 0);
+}
+
+// The Android app: no buttons in the menus, and none while the player only watches
+static void TestPhone() {
+  TouchControls touch = Make(Mode::Play, Style::Phone);
+  CHECK(!touch.ShowsPlayButtons()); // no level with Vexx yet
+  touch.Down(1, 500, 300);
+  auto now = Read(touch);
+  CHECK(now.confirm && now.jump && (now.menu & MenuButton::kA) != 0 && now.degreesRight == 0); // a tap anywhere skips a movie
+  touch.Up(1);
+  Press(touch, 1, TouchButton::Pause); // it is not there
+  CHECK((Read(touch).menu & MenuButton::kStart) == 0);
+  touch.LetGo();
+
+  touch.SetHints(OnGround());
+  CHECK(touch.ShowsPlayButtons());
+  touch.Down(1, 0, 300);
+  touch.Move(1, 500, 300);
+  CHECK(IsNear(Read(touch).right, 1) && IsNear(touch.GetStick()->x, 500 - TouchControls::kStickRadius)); // the stick follows a thumb that goes past its edge
+  touch.Move(1, 300, 300);
+  CHECK(IsNear(Read(touch).right, -1) && IsNear(touch.GetStick()->x, 300 + TouchControls::kStickRadius));
+  touch.LetGo();
+  Press(touch, 1, TouchButton::Claws); // the button of the power only lights the claws
+  now = Read(touch);
+  CHECK(now.claws && !now.goBehind && now.swim == 0 && !now.confirm);
+  touch.LetGo();
+  Press(touch, 1, TouchButton::Camera);
+  now = Read(touch);
+  CHECK(now.goBehind && !now.claws);
+  touch.LetGo();
+  for (const auto& a : touch.Places()) { // all inside, and not over each other
+    CHECK(a.x - a.radius >= -160 && a.x + a.radius <= 840 && a.y - a.radius >= 0 && a.y + a.radius <= 480);
+    for (const auto& b : touch.Places())
+      CHECK(a.button == b.button || std::hypot(a.x - b.x, a.y - b.y) > a.radius + b.radius);
+  }
+
+  // What the thumb feels: a press, more for a flick, most when the claws light. All sizes of the setting fit the screen.
+  touch.TakeBuzz();
+  Press(touch, 1, TouchButton::Jump);
+  auto buzz = touch.TakeBuzz();
+  CHECK(buzz && buzz->milliseconds == 15 && !touch.TakeBuzz());
+  touch.LetGo();
+  const auto crouch = PlaceOf(touch, TouchButton::Crouch), jump = PlaceOf(touch, TouchButton::Jump);
+  touch.Down(1, crouch.x, crouch.y);
+  touch.Move(1, (crouch.x + jump.x) / 2, (crouch.y + jump.y) / 2);
+  buzz = touch.TakeBuzz();
+  CHECK(touch.Flicks() == 1 && buzz && buzz->milliseconds == 30);
+  touch.LetGo();
+  TouchHints burning = OnGround();
+  burning.isBurning = true;
+  touch.SetHints(burning);
+  buzz = touch.TakeBuzz();
+  CHECK(buzz && buzz->strength == 1);
+  touch.SetHints(burning);
+  CHECK(!touch.TakeBuzz());
+  touch.SetHints(OnGround());
+  for (const float size : {0.8f, 1.4f}) {
+    touch.SetSize(size);
+    for (const auto& a : touch.Places()) {
+      CHECK(a.x - a.radius >= -160 && a.x + a.radius <= 840 && a.y - a.radius >= 0 && a.y + a.radius <= 480);
+      for (const auto& b : touch.Places())
+        CHECK(a.button == b.button || std::hypot(a.x - b.x, a.y - b.y) > a.radius + b.radius);
+    }
+  }
+  touch.SetSize(1);
+  touch.SetOpacity(0.5f);
+  CHECK(touch.Opacity() == 0.5f);
+  TouchControls classic = Make();
+  classic.SetOpacity(0.5f);
+  Press(classic, 1, TouchButton::Jump);
+  CHECK(classic.Opacity() == 1 && !classic.TakeBuzz()); // a computer has neither
+
+  TouchHints scene = OnGround(); // a scene: Pause stays, and a tap anywhere else is A
+  scene.isWatching = true;
+  touch.SetHints(scene);
+  CHECK(!touch.ShowsPlayButtons());
+  Press(touch, 1, TouchButton::Attack);
+  now = Read(touch);
+  CHECK(!now.attack && now.jump && (now.menu & MenuButton::kA) != 0);
+  touch.LetGo();
+  Press(touch, 1, TouchButton::Pause);
+  CHECK((Read(touch).menu & MenuButton::kStart) != 0);
+  touch.LetGo();
+
+  for (const Mode mode : {Mode::Menu, Mode::Page}) { // the menus are tapped themselves
+    touch.SetMode(mode);
+    CHECK(touch.Places().empty() && !touch.ShowsPlayButtons());
+    touch.Down(1, 700, 400);
+    const auto finger = touch.TakeFinger();
+    CHECK(finger && Read(touch).menu == 0);
+    touch.Up(1);
+    touch.TakeFinger();
+  }
+}
+
 static void TestMenus() {
   TouchControls touch = Make();
   Press(touch, 1, TouchButton::Pause);
@@ -178,6 +389,9 @@ int main() {
   TestStick();
   TestTogether();
   TestButtons();
+  TestFlick();
+  TestSwimming();
+  TestPhone();
   TestMenus();
   TestHiding();
   if (failures == 0)

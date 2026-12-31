@@ -28,6 +28,9 @@ struct HudValues {
   std::optional<Air> air; // only under water
   bool hasMessage = false; // the number of lives makes room for it
   bool isHidden = false;  // everything moves out of the picture, for example for a film scene
+  // The buttons for fingers are shown. The meter of his health is then in the upper right corner, away from the thumb on the stick, and
+  // the bars of the power are not drawn, because the button of the claws shows it.
+  bool hasTouchButtons = false;
 };
 
 struct HudItem {
@@ -40,6 +43,7 @@ struct HudItem {
   int number = 0;
   bool isPower = false; // a number: at the right, where its last digit is at `x`
   bool hasPlus = false;
+  bool isAtRight = false; // of the left things: it keeps to the right edge of a wide window instead
 };
 
 class HudItems {

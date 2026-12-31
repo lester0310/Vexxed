@@ -8,6 +8,7 @@
 
 #include "game/harm.hpp"
 #include "game/region_push.hpp"
+#include "input/touch_hints.hpp"
 #include "collision/solid_world.hpp"
 #include "files/vector.hpp"
 #include "player/ledge_hands.hpp"
@@ -161,6 +162,8 @@ public:
   // Where the stunned creatures are: his next slash goes to one of them
   void SetTargets(std::vector<Vector> places) { m_targets = std::move(places); }
   void HasStruck(const Vector& enemy) { m_struck = enemy; } // with a slash, and it still lives
+  // For the buttons on a touchscreen: what Jump, Attack and Crouch would do now. The power is not his to know.
+  TouchHints ButtonHints(const VexxSettings& settings) const;
   bool Ignite();                                         // his claws; false: he cannot now
   void SetBurning(bool isBurning) { m_isBurning = isBurning; } // then he throws fire instead of slashing
   int Stabs() const { return action == Action::Stab ? m_stabs : 0; }

@@ -252,6 +252,39 @@ void MoveClawFlames(Scene& scene) {
   }
 }
 
+vexxed::TouchHints ButtonHints(const Scene& scene) {
+  using vexxed::TouchIcon;
+  vexxed::TouchHints out;
+  if (!scene.vexx)
+    return out;
+  const vexxed::Play& play = scene.vexx->play;
+  const vexxed::Vexx& vexx = play.Get();
+  out = vexx.ButtonHints(scene.vexx->settings);
+  out.hasVexx = true;
+  out.isWatching = !scene.PlayerMovesVexx() && !scene.smallGame.HoldsVexx(); // a small game takes him away, but is played
+  using Deed = vexxed::Play::Deed;
+  const bool listens = scene.PlayerMovesVexx() && !play.IsLooking();
+  out.jumpFaded = out.jumpFaded || !listens || !play.May(Deed::Jump);
+  out.attackFaded = out.attackFaded || !listens || !play.May(Deed::Attack);
+  out.crouchFaded = out.crouchFaded || !listens || !play.May(Deed::Crouch);
+  out.canFlick = out.canFlick && listens && play.May(Deed::Crouch);
+  if (!scene.reactions)
+    return out;
+  const auto& links = scene.reactions->Links();
+  if (listens && vexx.CanLift() && links.FindCarriable(vexx.position, vexx.yaw) != vexxed::LevelLinks::kNone) // as in MoveVexx
+    out.attack = TouchIcon::Lift, out.attackFaded = false;
+  else if (listens && vexx.CanUse() && links.FindUsable(vexx.position, vexx.Forward()) != vexxed::LevelLinks::kNone)
+    out.attack = TouchIcon::Use, out.attackFaded = false;
+  constexpr int kPerPart = 100; // CPowerBar
+  const int most = links.Saved(kGameValues, kMostPower), power = links.Saved(kGameValues, kPower);
+  out.powerParts = std::max(most / kPerPart, 1);
+  out.power = static_cast<float>(power) / kPerPart;
+  out.isBurning = links.Saved(kGameValues, kClawsBurn) != 0;
+  out.powerFaded = !scene.PlayerMovesVexx() || !play.May(Deed::Claws) || play.IsFlying() || most <= 0;
+  out.canIgnite = !out.powerFaded && !out.isBurning && power >= most; // PressClaws
+  return out;
+}
+
 // `passed`: seconds since the last frame
 void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
   auto& [settings, animations, animator, posture, face, faceClips, number, play, isSwallowed, looks, look, linksLook, wings, fire, burning] = *scene.vexx;

@@ -65,6 +65,9 @@ void UpdateHud(Scene& scene, float passed) {
   if (const auto air = vexx.AirLeft())
     values.air = {(*air)[0], (*air)[1]};
   values.isHidden = scene.stage && scene.stage->HasBars();
+  values.hasTouchButtons = scene.hasTouchButtons;
+  if (scene.stage)
+    scene.stage->MakeRoomForTouch(scene.hasTouchButtons);
   scene.hud->Update(values, passed);
   scene.hud->Draw();
 

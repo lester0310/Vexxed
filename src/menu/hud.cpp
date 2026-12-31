@@ -53,7 +53,7 @@ void Hud::Draw() const {
     const Texture& picture = m_pictures[static_cast<std::size_t>(item.kind)];
     if (!picture.width)
       continue;
-    const bool isPower = item.kind == HudItem::Kind::Power, isAtRight = isPower || item.kind == HudItem::Kind::PowerBar;
+    const bool isPower = item.kind == HudItem::Kind::Power, isAtRight = isPower || item.kind == HudItem::Kind::PowerBar || item.isAtRight;
     const float x = item.x * kScreenWidth + (isAtRight ? side : -side), y = item.y * kScreenHeight;
     const float width = static_cast<float>(picture.width) * item.width / 2, height = static_cast<float>(picture.height) * item.height / 2;
     DrawPicture(picture, {x - (isPower ? 2 * width : width), y - height, isPower ? x : x + width, y + height}, {0, 0, 1, 1}, item.opacity, item.color);
@@ -63,9 +63,11 @@ void Hud::Draw() const {
 // CCountdownDisplay::RenderSprite and RenderText. At the right; all digits are equally far from each other, and nearer to a point.
 void Hud::Draw(const std::vector<Countdown>& countdowns) const {
   const float side = SideWidth();
+  const float lift = m_hasTouchButtons ? 0.5f : 0; // above the buttons for fingers, below the meter of his health
   for (const Countdown& one : countdowns) {
     if (m_behindTime) {
-      constexpr float kBottom = 0.92f, kOutside = 0.02f, kPi = 3.14159265f;
+      constexpr float kOutside = 0.02f, kPi = 3.14159265f;
+      const float kBottom = 0.92f - lift;
       const float width = static_cast<float>(m_behindTime->width) * 1.25f, height = static_cast<float>(m_behindTime->height) * 1.2f;
       const float shown = kScreenWidth + side - width, hidden = kScreenWidth * (1 + kOutside) + side + width;
       const float x = hidden + (shown - hidden) * (1 - std::cos(one.slide * kPi)) / 2, y = kScreenHeight * kBottom - height;
@@ -77,7 +79,7 @@ void Hud::Draw(const std::vector<Countdown>& countdowns) const {
     const auto opacity = static_cast<std::uint8_t>(std::clamp(one.opacity, 0.0f, 1.0f) * 255);
     const float width = 1.8f * one.size, height = 2.2f * one.size;
     const float digit = m_font.Get('3').width * width * 0.7f, point = m_font.Get('.').width * width;
-    const float right = kScreenWidth * 0.9f + side, top = kScreenHeight * 0.9f - m_font.LineHeight() * height;
+    const float right = kScreenWidth * 0.9f + side, top = kScreenHeight * (0.9f - lift) - m_font.LineHeight() * height;
     const std::string text = one.Text();
     for (const bool isShadow : {true, false}) {
       TextStyle style{width, {255, 255, 255, opacity}, {255, 255, 255, opacity}, height};
@@ -124,7 +126,7 @@ void Hud::DrawNumber(const HudItem& item, float side) const {
   const auto byte = [](float part) { return static_cast<std::uint8_t>(std::lround(part * 255)); };
   const float step = m_font.Get('3').width * item.width * 0.7f;
   const auto length = static_cast<float>(text.size());
-  const float left = item.x * kScreenWidth + (item.isPower ? side - (length - 1) * step : -side - length * step / 2), top = item.y * kScreenHeight;
+  const float left = item.x * kScreenWidth + (item.isPower ? side - (length - 1) * step : (item.isAtRight ? side : -side) - length * step / 2), top = item.y * kScreenHeight;
   for (const bool isShadow : {true, false}) {
     TextStyle style{item.width, {255, 255, 255, opacity}, {byte(item.color[0]), byte(item.color[1]), byte(item.color[2]), opacity}, item.height};
     if (isShadow)

@@ -161,6 +161,16 @@ void UseColor(const Vector& color, float strength) {
 void DrawPicture(const Texture& texture, const Rectangle& place) { DrawPicture(texture, place, {0, 0, 1, 1}, 1); }
 
 void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float opacity, const Vector& color) {
+  DrawTurnedPicture(texture, place, part, 0, opacity, color);
+}
+
+void DrawTurnedPicture(const Texture& texture, const Rectangle& place, const Rectangle& part, float turn, float opacity, const Vector& color) {
+  const float middleX = (place.left + place.right) / 2, middleY = (place.top + place.bottom) / 2, c = std::cos(turn), s = std::sin(turn);
+  const auto corner = [&](float x, float y, float u, float v) {
+    const float dx = x - middleX, dy = y - middleY;
+    GXPosition3f32(middleX + dx * c - dy * s, middleY + dx * s + dy * c, 0);
+    GXTexCoord2f32(u, v);
+  };
   SetUpFlatDrawing();
   UseTexture(texture);
   UseColor(color, opacity);
@@ -173,14 +183,10 @@ void DrawPicture(const Texture& texture, const Rectangle& place, const Rectangle
   GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
   GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
   GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-  GXPosition3f32(place.left, place.top, 0);
-  GXTexCoord2f32(part.left, part.top);
-  GXPosition3f32(place.right, place.top, 0);
-  GXTexCoord2f32(part.right, part.top);
-  GXPosition3f32(place.right, place.bottom, 0);
-  GXTexCoord2f32(part.right, part.bottom);
-  GXPosition3f32(place.left, place.bottom, 0);
-  GXTexCoord2f32(part.left, part.bottom);
+  corner(place.left, place.top, part.left, part.top);
+  corner(place.right, place.top, part.right, part.top);
+  corner(place.right, place.bottom, part.right, part.bottom);
+  corner(place.left, place.bottom, part.left, part.bottom);
   GXEnd();
 }
 

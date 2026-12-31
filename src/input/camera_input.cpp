@@ -2,6 +2,7 @@
 
 #include "video/picture.hpp"
 
+#include <SDL3/SDL_haptic.h>
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_touch.h>
 #include <SDL3/SDL_video.h>
@@ -242,11 +243,50 @@ void CameraInput::ReadTouch(CameraControls& controls, bool usesPad) {
   // Nothing can be drawn on the bars around the picture.
   safe = {std::max(safe.left, -SideWidth()), std::max(safe.top, 0.0f), std::min(safe.right, kScreenWidth + SideWidth()), std::min(safe.bottom, kScreenHeight)};
   touch.SetArea({window.left, window.top, window.right, window.bottom}, safe);
+#ifdef __ANDROID__
+  // The buttons are made for a thumb, not for a part of the screen: on a tablet they would be twice as large as on a phone. Android
+  // says how many pixels are in an inch, roughly: 160 times the scale of the display.
+  constexpr float kPhoneHeight = 67; // millimetres, for which the places of the buttons are made
+  int pixelsHigh = 0;
+  float fit = 1;
+  if (const float scale = SDL_GetWindowDisplayScale(aurora_get_window()); scale > 0 && SDL_GetWindowSizeInPixels(aurora_get_window(), nullptr, &pixelsHigh) && pixelsHigh > 0)
+    fit = std::clamp(kPhoneHeight / (static_cast<float>(pixelsHigh) / (scale * 160) * 25.4f), 0.55f, 1.0f);
+  touch.SetSize(fit * static_cast<float>(m_settings.touchSize) / 100);
+#else
+  touch.SetSize(static_cast<float>(m_settings.touchSize) / 100); // only the phone style uses it
+#endif
+  touch.SetOpacity(static_cast<float>(m_settings.touchOpacity) / 100);
   touch.SetUse(m_settings.touchButtons == 1 ? TouchControls::Use::Always
                : m_settings.touchButtons == 2 && m_hasPad ? TouchControls::Use::Never : TouchControls::Use::Automatic);
   if (usesPad)
     touch.Hide();
   touch.AddTo(controls, m_settings);
+  if (const auto buzz = touch.TakeBuzz(); buzz && m_settings.touchVibration)
+    ShakePhone(buzz->strength, buzz->milliseconds);
+}
+
+// The motor of the phone itself. SDL lists it among the things that can shake, with this name, beside the controllers.
+void CameraInput::ShakePhone(float strength, int milliseconds) {
+  if (!std::exchange(m_lookedForMotor, true)) {
+    int count = 0;
+    SDL_HapticID* const all = SDL_GetHaptics(&count);
+    for (int i = 0; all && i < count && !m_phoneMotor; ++i)
+      if (const char* const name = SDL_GetHapticNameForID(all[i]); name && std::string_view(name) == "VIBRATOR_SERVICE")
+        m_phoneMotor = SDL_OpenHaptic(all[i]);
+    SDL_free(all);
+    if (m_phoneMotor && !SDL_InitHapticRumble(m_phoneMotor)) {
+      SDL_CloseHaptic(m_phoneMotor);
+      m_phoneMotor = nullptr;
+    }
+  }
+  if (m_phoneMotor)
+    SDL_PlayHapticRumble(m_phoneMotor, strength, static_cast<Uint32>(milliseconds));
+}
+
+void CameraInput::AddTouch(CameraControls& controls) {
+  touch.SetStyle(TouchControls::Style::Phone);
+  touch.Show();
+  ReadTouch(controls, false);
 }
 
 CameraControls CameraInput::Read() {

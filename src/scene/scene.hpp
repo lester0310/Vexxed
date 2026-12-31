@@ -326,6 +326,7 @@ struct Scene {
   bool hadBars = false;       // the dark bars of a scene
   float listensIn = 0;        // seconds until Vexx has the controller again after them; 0: not waiting
   bool knowsDeath = false;    // the links of Vexx have heard of his death
+  bool hasTouchButtons = false; // the buttons for fingers are shown, so the HUD makes room for them
   bool hasGameOver = false;   // there are menus that can show that
   ScreenFlashes flashes;
   ScreenShakes shakes;

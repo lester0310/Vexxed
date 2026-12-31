@@ -20,6 +20,7 @@ std::uint32_t RepeatMenuButtons(float seconds, const LevelLinks::Buttons& button
 
 enum class ControlsRow {
   Sensitivity, InvertX, InvertY, Deadzone, Rumble, Layout, Touch,
+  TouchSize, TouchOpacity, TouchVibration, // only in the Android app
   KeyJump, KeyAttack, KeyCrouch, KeyClaws, KeyLook, KeyBehind, KeyReset, KeyFly,
   Defaults
 };

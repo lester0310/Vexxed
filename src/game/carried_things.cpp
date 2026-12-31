@@ -47,7 +47,7 @@ Vector Turned(const Vector& v, float yaw) { return Rotate(PlaceObject({}, {0, ya
 } // namespace
 
 // Of all that are near enough, the one that he looks at the most
-bool LevelLinks::Lift(const Vector& position, float yaw, Output& output) {
+std::size_t LevelLinks::FindCarriable(const Vector& position, float yaw) const {
   constexpr float kNear = 3, kAside = kPi / 4;
   std::size_t best = kNone;
   float least = 0;
@@ -62,6 +62,11 @@ bool LevelLinks::Lift(const Vector& position, float yaw, Output& output) {
       least = angle;
     }
   }
+  return best;
+}
+
+bool LevelLinks::Lift(const Vector& position, float yaw, Output& output) {
+  const std::size_t best = FindCarriable(position, yaw);
   if (best == kNone)
     return false;
   const OutputInUse inUse(*this, output);

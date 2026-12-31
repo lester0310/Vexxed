@@ -2062,3 +2062,54 @@ int main() {
     std::printf("All checks passed\n");
   return failures == 0 ? 0 : 1;
 }
+// What the buttons on a touchscreen show must be what a press then does.
+static void TestButtonHints() {
+  using Action = Vexx::Action;
+  Try t(Flat(), {0, 0, 0});
+  t.Run(0.3f, kStand);
+  auto hints = t.vexx.ButtonHints(t.settings);
+  CHECK(hints.canFlick && !hints.isRunning && hints.jump == TouchIcon::Jump && hints.attack == TouchIcon::Slash && hints.crouch == TouchIcon::Crouch);
+  CHECK(hints.flickJump == TouchIcon::HighJump && hints.flickAttack == TouchIcon::Uppercut && !hints.jumpFaded && !hints.attackFaded && !hints.crouchFaded);
+  VexxControls crouch;
+  crouch.crouchHeld = true;
+  t.Run(0.1f, crouch);
+  CHECK(t.vexx.ButtonHints(t.settings).canFlick && t.vexx.ButtonHints(t.settings).flickJump == TouchIcon::HighJump);
+  crouch.jump = crouch.jumpHeld = true;
+  t.Run(0.1f, crouch);
+  CHECK(t.vexx.action == Action::HighJump);
+  hints = t.vexx.ButtonHints(t.settings);
+  CHECK(!hints.canFlick && hints.jumpFaded && hints.attack == TouchIcon::Kick && hints.attackFaded); // too early for a kick
+  t.Run(0.2f, kStand);
+  CHECK(!t.vexx.ButtonHints(t.settings).attackFaded);
+
+  Try run(Flat(), {0, 0, 0});
+  run.Run(1, kRun);
+  hints = run.vexx.ButtonHints(run.settings);
+  CHECK(hints.canFlick && hints.isRunning && hints.flickJump == TouchIcon::LongJump && hints.flickAttack == TouchIcon::DashUppercut);
+  VexxControls slide = kRun;
+  slide.crouchHeld = true;
+  run.Run(0.05f, slide);
+  CHECK(run.vexx.ButtonHints(run.settings).flickJump == TouchIcon::LongJump); // still, while he skids crouched
+  slide.jump = true;
+  run.Run(0.05f, slide);
+  CHECK(run.vexx.action == Action::LongJump);
+
+  Try air(Flat(), {0, 0, 0});
+  air.Run(0.3f, kStand);
+  VexxControls jump;
+  jump.jump = jump.jumpHeld = true;
+  air.Run(0.3f, jump);
+  hints = air.vexx.ButtonHints(air.settings);
+  CHECK(!air.vexx.onGround && !hints.canFlick && hints.attack == TouchIcon::Kick && !hints.attackFaded && hints.crouch == TouchIcon::GroundBlast && !hints.crouchFaded);
+  VexxControls kick;
+  kick.attack = true;
+  air.Run(Vexx::kStep, kick);
+  CHECK(air.vexx.action == Action::FlareKick && air.vexx.ButtonHints(air.settings).attackFaded); // once in each jump
+  air.Run(2, kStand);
+  CHECK(air.vexx.onGround && !air.vexx.ButtonHints(air.settings).attackFaded);
+
+  air.vexx.SetBurning(true);
+  CHECK(air.vexx.ButtonHints(air.settings).attack == TouchIcon::Fireball);
+}
+
+  TestButtonHints();
