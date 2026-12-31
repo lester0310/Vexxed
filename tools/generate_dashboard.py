@@ -286,8 +286,12 @@ def replace_block(content, name, body):
 
 def readme_content(content, s, parts, decomp, updated):
     done, total = s["count"]["done"], s["total"]
-    badge = "![Progress](https://img.shields.io/badge/Tasks%20done-{}%20%2F%20{}-{}?style=flat-square)".format(
-        done, total, "2ea44f" if done == total else "d29922")
+    label = "Tasks%20done"
+    if parts:  # for visitors, the functions say more than the tasks
+        counts = function_counts(parts)
+        label, done, total = "Original%20functions%20covered", counts[0], sum(counts)
+    badge = "![Progress](https://img.shields.io/badge/{}-{:,}%20%2F%20{:,}-{}?style=flat-square)".format(
+        label, done, total, "2ea44f" if done == total else "d29922")
     lines = ["Updated {}, from [`tasks.toml`](docs/progress/tasks.toml):\n\n".format(updated), "| # | Milestone | Goal | Tasks done |\n|---:|---|---|---:|\n"]
     for i, r in enumerate(s["rows"]):
         title = "**{}** (now)".format(r["title"]) if r["state"] == "current" else r["title"]
@@ -315,8 +319,7 @@ def site_content(content, s, parts, updated):
     rows = "".join('<li><i class="{}"></i><b>{:,}</b> {}</li>'.format(key, n, label) for (key, label), n in zip(kinds, counts) if n)
     return replace_block(content, "progress", (
         '  <p>The original game has {:,} functions that a port needs:</p>\n  <div class="bar" aria-hidden="true">{}</div>\n  <ul class="counts">{}</ul>\n'
-        '  <p class="small">{} of {} planned tasks are completely finished. Updated {}.</p>\n').format(
-            sum(counts), bars, rows, s["count"]["done"], s["total"], updated))
+        '  <p class="small">Updated {}.</p>\n').format(sum(counts), bars, rows, updated))
 
 
 # ---- dashboard page ----

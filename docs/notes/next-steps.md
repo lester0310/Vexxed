@@ -1,7 +1,15 @@
-# Preparing the test release
+# Release checklist
 
-The current milestone is **Polish and release**. The [function list](../FUNCTIONS.md) has no open entries.
-The [dashboard](../dashboard.html) also tracks work that requires a packaged build, a controller or a playthrough.
+What to do for each public release. The [function list](../FUNCTIONS.md) has no open entries, and the [dashboard](../dashboard.html) tracks the rest.
+The maintainer has tested Vexxed on Windows, Linux, macOS and Android (2026-12-30).
+
+## Before the first public release
+
+1. The build of `main` on GitHub must pass.
+2. [Make the Android key](android.md#the-key), keep a copy, and add the two secrets on GitHub. A later change of the key costs players their saves.
+3. Decide about the background of the setup screen, `src/installer/gate.png`. It is artwork of the original game, and every download contains it.
+4. Turn on GitHub Pages for the folder `docs` of `main`, so that the [website](https://lester0310.github.io/Vexxed/) exists.
+5. Go through the packages below, then publish them as a release with the text of the [changelog](../../CHANGELOG.md).
 
 ## Linux test results
 
@@ -11,7 +19,7 @@ On 2026-12-29, the maintainer tested the AppImage on Ubuntu 26.10. Disc selectio
 
 The maintainer confirmed that the Vexxed icon now appears both in the file manager and in the dock while the game is running on Ubuntu 26.10.
 
-For future builds, use these steps to check [optional desktop integration](../../README.md#linux-desktop-integration). Installing and removing the launcher still need an end-to-end check.
+For future builds, use these steps to check [optional desktop integration](packaging.md#linux-desktop-integration). Installing and removing the launcher still need an end-to-end check.
 
 1. Launch the AppImage normally. It should open without creating a desktop entry. File managers without an [AppImage thumbnailer](https://docs.appimage.org/reference/appdir.html) may show a generic file icon.
 2. Run `--install-desktop` as the desktop user. Check the AppImage icon in GNOME Files and the new Vexxed entry in the application menu.
@@ -32,14 +40,14 @@ For each report, include the commit, package version, OS, graphics backend, disc
 
 ## Test the Android app
 
-1. Before the first build that others get, [make the key](android.md#the-key), keep a copy, and add the two secrets on GitHub. A later change of the key costs players their saves.
+1. The [key](android.md#the-key) must be on GitHub.
 2. Run [Android](https://github.com/lester0310/Vexxed/actions/workflows/android.yml). It must not warn about a missing key, and the file must not be called `test-key`.
 3. Install it on a phone without Vexxed. Choose a disc image in the setup screen, wait for the copy, and start the first level.
 4. Change a setting, save after a heart, close the app and start it again. Leave it with Home in the middle of a level, and come back.
-5. Play with fingers and with a controller, import a mod from a `.zip` file, and go through the [open checks](android.md#still-to-be-checked).
+5. Play with fingers and with a controller, import a mod from a `.zip` file, and go through the [open checks](android.md#not-tried-yet).
 6. Install a newer build over it. The saved games, the mods and the game must still be there.
 
-## Checks for the test build
+## Checks for each build
 
 Run these from the repository root after a [release build](../../README.md#building). The last three commands use your own European GameCube disc. The installer test uses a temporary destination.
 

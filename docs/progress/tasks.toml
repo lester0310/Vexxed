@@ -5,7 +5,7 @@
 #   waiting needs a note that says what it waits for
 #   done    needs a date (done = "YYYY-MM-DD") and a proof: how it was checked
 # area = "vexx" ties a task to one list in docs/progress/functions. Its figures are added to the note, and the task can be done only when
-#   nothing in that list is open. See docs/notes/next-steps.md for the test release checklist.
+#   nothing in that list is open. See docs/notes/next-steps.md for the release checklist.
 #
 # now = true marks the milestone that is worked on most. Without it, the first unfinished one counts as the current one.
 
@@ -46,7 +46,9 @@ goal = "A window opens on Windows, Linux and macOS."
 
   [[milestone.task]]
   title = "Open a window on Windows"
-  status = "todo"
+  status = "done"
+  done = "2026-12-30"
+  proof = "The maintainer tested the game on Windows. The packaged app also starts on GitHub (Package Vexxed run #11)"
 
   [[milestone.task]]
   title = "Open a window on Linux"
@@ -451,7 +453,7 @@ goal = "Test the packages and publish a build for Windows, Linux and macOS."
   [[milestone.task]]
   title = "Ready-made downloads for Windows, Linux and macOS"
   status = "doing"
-  note = "Package Vexxed run #3 passed on all three systems. Gameplay was comparable on Ubuntu 26.10 and macOS. The Vexxed icon now appears in the Ubuntu file manager and dock. Chrome did not flag the latest Linux ZIP download. Windows gameplay and Linux launcher installation and removal still need testing (docs/notes/next-steps.md)."
+  note = "Package Vexxed run #11 passed on all three systems, and the maintainer tested Windows, Linux and macOS. The first release still has to be published (docs/notes/next-steps.md)."
 
 [[milestone]]
 id = "android"
@@ -473,7 +475,7 @@ goal = "The game can be installed and played on an Android phone, by touch or wi
   [[milestone.task]]
   title = "Automatic builds, signed with one key"
   status = "doing"
-  note = "The workflow, the signing and tools/check_apk.py are written, and the same build works on macOS. The key must be made and added to GitHub, and the workflow has not run yet (docs/notes/android.md)."
+  note = "The Android workflow builds the app on GitHub. The public key still has to be made and added there (docs/notes/android.md)."
 
   [[milestone.task]]
   title = "Play whole levels on several phones"
@@ -487,10 +489,12 @@ goal = "Players can change the levels of the game and make worlds of their own."
 
   [[milestone.task]]
   title = "Change the levels of the game"
-  status = "doing"
-  note = "Written on the branch level-editor: objects, paths, zones, puzzles, portals and boss arenas. It still has to be merged."
+  status = "done"
+  done = "2026-12-30"
+  proof = "Part of the main version. tests/editor_test.cpp, tests/editor_build_test.cpp and tests/editor_mechanics_test.cpp pass (docs/notes/editor.md)"
 
   [[milestone.task]]
   title = "Make new worlds from GLB maps and play them"
-  status = "doing"
-  note = "Written on the branch level-editor, with a menu page and saved games for custom worlds. It still has to be merged."
+  status = "done"
+  done = "2026-12-30"
+  proof = "tests/editor_world_test.cpp and tests/worlds_test.cpp pass. Custom worlds are in the main menu, each with a saved game of its own (docs/notes/mods.md)"
