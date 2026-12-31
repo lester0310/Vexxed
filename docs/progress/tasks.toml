@@ -478,7 +478,7 @@ goal = "The game can be installed and played on an Android phone, by touch or wi
   [[milestone.task]]
   title = "Play whole levels on several phones"
   status = "todo"
-  note = "Only one phone has been tried so far. The movies of the PlayStation 2 and Xbox are left out on Android."
+  note = "Only one phone has been tried so far."
 
 [[milestone]]
 id = "editor"

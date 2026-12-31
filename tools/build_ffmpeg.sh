@@ -3,8 +3,16 @@
 # nothing in them but what these movies need. CMake takes it from build/ffmpeg, and never takes another FFmpeg of the computer.
 # Run it on macOS or Linux, or on Windows in an MSYS2 shell that has the compiler of Visual Studio on its path. See docs/notes/ffmpeg.md.
 #
-#   tools/build_ffmpeg.sh
+#   tools/build_ffmpeg.sh            for this computer, into build/ffmpeg
+#   tools/build_ffmpeg.sh android    for the Android app, into build/ffmpeg-android-arm64-v8a (macOS or Linux, with the NDK)
 set -eu
+
+system=${1:-computer}
+case $system in
+  computer) folder=ffmpeg ;;
+  android) folder=ffmpeg-android-arm64-v8a ;;
+  *) echo "Usage: $0 [android]" >&2; exit 2 ;;
+esac
 
 version=9.1
 # Of ffmpeg-$version.tar.xz. The script refuses any other file.
@@ -12,9 +20,22 @@ checksum=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 work="$root/build/ffmpeg-source"
-out="$root/build/ffmpeg"
+out="$root/build/$folder"
 name="ffmpeg-$version"
 archive="$work/$name.tar.xz"
+
+if [ "$system" = android ]; then
+  # The NDK and the oldest Android are those of the app.
+  gradle="$root/android/app/build.gradle"
+  ndk_version=$(sed -n "s/.*ndkVersion = '\(.*\)'.*/\1/p" "$gradle")
+  oldest=$(sed -n 's/.*minSdk = \([0-9]*\).*/\1/p' "$gradle")
+  ndk="${ANDROID_HOME:?Set ANDROID_HOME to the folder of the Android SDK}/ndk/$ndk_version"
+  bin=$(echo "$ndk"/toolchains/llvm/prebuilt/*/bin)
+  if [ ! -x "$bin/aarch64-linux-android$oldest-clang" ]; then
+    echo "The NDK $ndk_version is not in $ndk" >&2
+    exit 1
+  fi
+fi
 
 mkdir -p "$work"
 [ -f "$archive" ] || curl --fail --location --proto '=https' --output "$archive" "https://ffmpeg.org/releases/$name.tar.xz"
@@ -28,9 +49,11 @@ if [ "$found" != "$checksum" ]; then
   exit 1
 fi
 
-rm -rf "${work:?}/$name" "$out"
-tar -xf "$archive" -C "$work"
-cd "$work/$name"
+source="$work/$system"
+rm -rf "${source:?}" "$out"
+mkdir -p "$source"
+tar -xf "$archive" -C "$source"
+cd "$source/$name"
 
 # Keep the XMV changes in the distributed build script alongside the original source.
 patch -p0 <<'XMV_PATCH'
@@ -83,7 +106,10 @@ XMV_PATCH
 set -- --prefix="$out" --enable-static --disable-shared --enable-pic \
   --disable-everything --disable-autodetect --disable-programs --disable-doc --disable-network --disable-avdevice --disable-avfilter \
   --enable-demuxer=xmv --enable-parser=mpegvideo --enable-decoder=mpeg2video,wmv2,pcm_s16le,adpcm_ima_xbox
-if command -v cl.exe >/dev/null; then
+if [ "$system" = android ]; then
+  set -- "$@" --enable-cross-compile --target-os=android --arch=aarch64 --cc="$bin/aarch64-linux-android$oldest-clang" \
+    --ar="$bin/llvm-ar" --nm="$bin/llvm-nm" --ranlib="$bin/llvm-ranlib" --strip="$bin/llvm-strip"
+elif command -v cl.exe >/dev/null; then
   # Match the release preset's dynamic Visual C++ runtime.
   set -- "$@" --toolchain=msvc --extra-cflags=-MD
 fi
@@ -97,4 +123,8 @@ make install
 # What a release has to bring along: see docs/notes/ffmpeg.md.
 cp COPYING.LGPLv2.1 "$out/"
 cp "$archive" "$out/"
-echo "FFmpeg $version is in $out. Configure Vexxed again: cmake --preset release"
+if [ "$system" = android ]; then
+  echo "FFmpeg $version is in $out. The next build of the app takes it."
+else
+  echo "FFmpeg $version is in $out. Configure Vexxed again: cmake --preset release"
+fi

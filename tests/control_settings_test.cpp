@@ -125,6 +125,17 @@ static void TestControlsPageKeyRemapping() {
   const ControlSettings kept = ControlSettings::Parse(settings.ToText());
   CHECK(kept.touchSize == 110 && kept.touchOpacity == 90 && kept.touchVibration);
   CHECK(ControlSettings::Parse("touch-size 500\ntouch-opacity 5\n").touchSize == 100 && ControlSettings::Parse("touch-opacity 5\n").touchOpacity == 100);
+  // A phone has no keys to choose, and rows for controllers only while there is one.
+  isOnComputer = false;
+  const auto has = [](const ControlsPage& shown, ControlsRow row) { return std::find(shown.Rows().begin(), shown.Rows().end(), row) != shown.Rows().end(); };
+  const ControlsPage alone(settings);
+  CHECK(has(alone, ControlsRow::Sensitivity) && has(alone, ControlsRow::InvertY) && has(alone, ControlsRow::Defaults));
+  CHECK(!has(alone, ControlsRow::KeyJump) && !has(alone, ControlsRow::KeyFly) && !has(alone, ControlsRow::Rumble) && !has(alone, ControlsRow::Layout));
+  isControllerConnected = true;
+  const ControlsPage withController(settings);
+  CHECK(has(withController, ControlsRow::Rumble) && has(withController, ControlsRow::Deadzone) && !has(withController, ControlsRow::KeyJump));
+  isControllerConnected = false;
+  isOnComputer = true;
   // Move to Defaults (last row) and restore
   while (page.Focus() != ControlsRow::Defaults)
     page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});

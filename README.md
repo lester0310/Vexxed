@@ -49,7 +49,6 @@
 **In development**
 - **Android version.** Setup from a disc image, menus, movies and the start of the first level have been tried on one Android phone, with
   touch controls. It needs Android 10 or later on `arm64-v8a`, and for now you [build it yourself](#android).
-  It leaves out the movies of the PlayStation 2 and Xbox.
 - **Vexxed Level Editor** (coming soon). It changes the levels of your own copy of the game and makes new worlds from `.glb` maps.
   The results are [mods](#mods). It is on a branch of its own and not in this version yet.
 
@@ -204,7 +203,7 @@ First-run setup and gameplay have been tested on both Linux and macOS. Windows p
 | Full screen, or a window | `F10` | |
 | Show what each part of a frame costs | `F` | |
 
-In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Settings" in the options, or `X` in the pause menu, opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls, the cheats and the [mods](#mods).
+In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Settings" in the options or in the pause menu opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls, the cheats and the [mods](#mods).
 
 The table shows the GameCube layout and the keys as they are at first; the controls page changes the keys of the actions. With the "Modern" layout in the controls, `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the speed and direction of the camera, the dead zone of the sticks and the vibration.
 Cheats are off at every start and are never saved.
@@ -278,6 +277,7 @@ without license files, so theirs are kept in `assets/licenses`.
 ### Android
 
 ```bash
+tools/build_ffmpeg.sh android  # for the movies of the PlayStation 2 and Xbox; needs ANDROID_HOME
 cd android
 ./gradlew :app:assembleRelease
 ```

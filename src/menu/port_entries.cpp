@@ -385,6 +385,65 @@ void ChangeMainMenu(LinkedLevel& level, bool hasMods, bool hasWorlds) {
   options->links = LinkSet(std::move(links));
 }
 
+// "Settings" between "Inventory" and "Quit". It is made of the first, and those above it move up,
+// or "Quit" moves down where the title is in the way. These entries are texts, not pictures.
+void ChangePauseMenu(LinkedLevel& level, const std::string& word) {
+  constexpr std::uint32_t kNew = 1301;
+  const auto find = [&](std::string_view name) {
+    const auto found = std::find_if(level.objects.begin(), level.objects.end(), [&](const Object& object) { return object.widget && SameName(object.name, name); });
+    return found == level.objects.end() ? nullptr : &*found;
+  };
+  const Object *const inventory = find("Inventory"), *const quit = find("Quit");
+  if (!inventory || !quit) {
+    std::fprintf(stderr, "WARNING: The pause menu is not as expected, so the settings are only in the options\n");
+    return;
+  }
+  const std::uint32_t kInventory = inventory->id, kQuit = quit->id;
+  const float height = inventory->position[1], step = height - quit->position[1];
+  Object made = *inventory;
+  made.id = kNew;
+  made.name = "Settings";
+  std::erase_if(made.widget->parts, [](const TextPart& part) { return part.name == "w_tmf" || part.name == "w_tmn"; });
+  SetWidget(made, "w_t", word, 0);
+  ChangeLinks(made, [&](Link& link) {
+    const std::uint32_t felt = link.cause.parameters.Bits("any") | link.cause.parameters.Bits("agc");
+    if (link.cause.kind == CauseKind::ControllerButton && (felt & MenuButton::kA) != 0) {
+      std::erase_if(link.events, [](const LinkEvent& event) { return event.kind != EventKind::PlaySound; });
+      LinkEvent open;
+      open.kind = EventKind::Level;
+      open.name = "Level";
+      open.id = kNew;
+      Set(open.parameters, "do", "", 0x10); // on top
+      Set(open.parameters, "ln", std::string(kGraphicsPage), 0);
+      link.events.push_back(std::move(open));
+    }
+    for (LinkEvent& event : link.events)
+      event.id = event.id == kInventory ? kNew : event.id;
+  });
+  // While he goes to the hub, no entry can be chosen. Only "Quit" is never forbidden for another reason.
+  for (Object& object : level.objects)
+    if (object.id != kQuit)
+      ChangeLinks(object, [&](Link& link) {
+        const std::vector<LinkEvent> events = link.events;
+        for (LinkEvent event : events)
+          if (const int how = event.parameters.Integer("a"); event.kind == EventKind::Focus && event.id == kQuit && (how == 6 || how == 7)) {
+            event.id = kNew;
+            link.events.push_back(std::move(event));
+          }
+      });
+  const Object *const title = find("PAUSED"), *const top = find("Continue");
+  if (title && top && title->position[1] - top->position[1] < 2.5f * step) { // in the prototype for the PlayStation 2
+    made.place[1][3] -= step;
+    made.position[1] -= step;
+    SetHeight(level, kQuit, quit->position[1] - step);
+  } else {
+    for (const char* const name : {"Inventory", "Warp to Hub", "Continue"})
+      if (const Object* const object = find(name))
+        SetHeight(level, object->id, object->position[1] + step);
+  }
+  level.objects.push_back(std::move(made));
+}
+
 } // namespace
 
 void AddPortEntries(const std::string& name, int language, const std::string& afterLanguage, LinkedLevel& level, bool hasMods, bool hasDisc,
@@ -394,7 +453,7 @@ void AddPortEntries(const std::string& name, int language, const std::string& af
   else if (SameFileName(name, kLanguageMenu))
     ChangeLanguages(level, language, afterLanguage.empty() ? kOptionsMenu : afterLanguage);
   else if (SameFileName(name, kPauseMenu))
-    AddGraphicsHint(level, SettingsTitle(language));
+    ChangePauseMenu(level, SettingsTitle(language));
   else if (SameFileName(name, kMainMenu))
     ChangeMainMenu(level, hasMods, hasWorlds);
 }

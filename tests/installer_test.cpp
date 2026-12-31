@@ -198,7 +198,8 @@ int main(int argc, char** argv) {
       std::fprintf(stderr, "%s\n", problem.c_str());
     CHECK(problem.empty() && warned && verified && Installed(game) && !fs::exists(partial));
     std::string error;
-    auto disc = vexxed::GameDisc::Open(game, error);
+    const auto folder = game.u8string();
+    auto disc = vexxed::GameDisc::Open(std::string(folder.begin(), folder.end()), error);
     CHECK(disc && disc->IsPs2Prototype());
     auto archive = disc ? disc->OpenArchive(error) : std::nullopt;
     CHECK(archive && archive->IsPs2Prototype());

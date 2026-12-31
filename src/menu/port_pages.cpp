@@ -166,11 +166,21 @@ std::vector<LevelChoice> FindPlayableLevels(const std::vector<std::string>& file
   return out;
 }
 
+static bool IsUseful(ControlsRow row) {
+  if (row >= ControlsRow::TouchSize && row <= ControlsRow::TouchVibration) // of the Android app's own buttons
+    return hasTouchscreen && hasPhoneButtons;
+  if (row == ControlsRow::Touch && !hasTouchscreen)
+    return false;
+  if (row >= ControlsRow::KeyJump && row <= ControlsRow::KeyFly)
+    return isOnComputer;
+  const bool isForController = row == ControlsRow::Deadzone || row == ControlsRow::Rumble || row == ControlsRow::Layout || row == ControlsRow::Touch;
+  return !isForController || isOnComputer || isControllerConnected;
+}
+
 ControlsPage::ControlsPage(ControlSettings& settings) : m_settings(settings) {
   for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i)
-    if (const auto row = static_cast<ControlsRow>(i);
-        row >= ControlsRow::TouchSize && row <= ControlsRow::TouchVibration ? hasTouchscreen && hasPhoneButtons : row != ControlsRow::Touch || hasTouchscreen)
-      m_rows.push_back(row);
+    if (IsUseful(static_cast<ControlsRow>(i)))
+      m_rows.push_back(static_cast<ControlsRow>(i));
 }
 
 std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {

@@ -266,6 +266,12 @@ public:
   // For a finger: the same as if the buttons had led there. False: nothing in this menu feels the buttons now.
   bool GiveFocus(std::size_t object, Output& output);
   bool FeelsHeld(std::size_t object, std::uint32_t buttons) const; // whether it does something for as long as one of them is held
+  bool FeelsPressed(std::size_t object, std::uint32_t buttons) const; // the same when one of them is pressed
+  // Also for a finger: the hearts of the menus that let the player choose one, see heart_choice.cpp. They count from 1; 0: there is none.
+  int CountShownHearts() const;
+  int ChosenHeart() const;
+  std::array<std::size_t, 2> HeartObjects(int heart) const; // the red one and the black one, or kNone
+  void ChooseBefore(int heart); // MenuButton::kRight then leads to this heart, with all that the menu does
   int Saved(const std::string& file, int item) const { return History(file, item); }
   // The key of a file in SavedValues, without the start of a name such as "$\\Data\\History\\Game.hst"
   static std::string SavedName(const std::string& file);
@@ -655,6 +661,7 @@ private:
   void ShowHearts(int world, int heart, std::size_t text);
   bool PointAtHeart(int heart); // false: there is none in this menu
   void PointFinger(std::size_t source, std::size_t target, const LinkParameters& parameters);
+  bool Feels(std::size_t object, std::uint32_t buttons, int how) const;
   std::size_t FindByName(const std::string& name) const; // the first one, or kNone
   void TellName(std::size_t object, const char* name);
 
@@ -708,6 +715,7 @@ private:
   std::vector<Sensor> m_sensors;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
   std::size_t m_focus = kNone, m_previousFocus = kNone;
+  std::size_t m_heartChooser = kNone; // the object whose counters hold the world and the heart
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;

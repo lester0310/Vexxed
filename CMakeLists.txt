@@ -11,6 +11,7 @@ if (ANDROID)
   set(AURORA_SDL3_PROVIDER vendor CACHE STRING "" FORCE) # its Java sources must match
   set(AURORA_SDL3_LINKAGE static CACHE STRING "" FORCE) # Aurora uses functions that a libSDL3.so hides
   set(AURORA_NOD_LINKAGE static CACHE STRING "" FORCE)
+  set(CMAKE_DISABLE_FIND_PACKAGE_PkgConfig ON) # it finds the libraries of this computer, such as SQLite, and not those for Android
 endif ()
 
 # Aurora: GameCube SDK replacement (graphics, window, input, disc, saves)
@@ -188,7 +189,7 @@ if (ANDROID)
   # The licenses of everything that is inside go into the app, as tools/package_game.py does it for computers
   set(VEXXED_LICENSE_DIR "${CMAKE_CURRENT_BINARY_DIR}/licenses" CACHE PATH "Where to put the license files")
   configure_file(LICENSE "${VEXXED_LICENSE_DIR}/vexxed-LICENSE" COPYONLY)
-  configure_file(extern/aurora/LICENSE "${VEXXED_LICENSE_DIR}/aurora-LICENSE" COPYONLY)
+  configure_file("${VEXXED_AURORA_DIR}/LICENSE" "${VEXXED_LICENSE_DIR}/aurora-LICENSE" COPYONLY)
   file(COPY assets/licenses/ DESTINATION "${VEXXED_LICENSE_DIR}")
   file(GLOB libraries "${CMAKE_BINARY_DIR}/_deps/*-src")
   foreach (library ${libraries})
@@ -200,6 +201,9 @@ if (ANDROID)
       configure_file("${text}" "${VEXXED_LICENSE_DIR}/${name}-${file}" COPYONLY)
     endforeach ()
   endforeach ()
+  if (ffmpeg_count EQUAL 5)
+    configure_file("${VEXXED_FFMPEG_DIR}/COPYING.LGPLv2.1" "${VEXXED_LICENSE_DIR}/ffmpeg-COPYING.LGPLv2.1" COPYONLY)
+  endif ()
   return() # the tools and tests are for computers
 endif ()
 target_link_libraries(vexxed PRIVATE vexxed_app aurora::main)

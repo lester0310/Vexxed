@@ -63,8 +63,23 @@ jobs:
         if: runner.os != 'Windows'
         run: tools/build_ffmpeg.sh
       - run: cmake --preset release -DVEXXED_REQUIRE_FFMPEG=ON
-      - run: cmake --build --preset release
-      - run: ctest --test-dir build/release --output-on-failure
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build --preset release 2>&1 | tee build.log
+      - name: Test
+        shell: bash
+        run: |
+          set -o pipefail
+          ctest --test-dir build/release --output-on-failure 2>&1 | tee test.log
+      - name: Show the errors on the summary page
+        if: failure()
+        shell: bash
+        run: |
+          touch build.log test.log
+          { grep -E 'error( [A-Z]+[0-9]+)?:|undefined (reference|symbol)' build.log || true; grep -E '_test\.cpp[:(][0-9]+|\*\*\*' test.log || true; } |
+            head -10 | while IFS= read -r line; do echo "::error::$line"; done
       - name: Package (Linux)
         if: runner.os == 'Linux'
         run: python3 tools/package_game.py --version "$VERSION" --appimagetool /tmp/appimagetool

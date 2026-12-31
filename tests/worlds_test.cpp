@@ -182,6 +182,8 @@ static std::string Changes(const std::vector<std::uint8_t>& original, nlohmann::
                            nlohmann::json added = nlohmann::json::array()) {
   return nlohmann::json{{"original", Crc32(original.data(), original.size())}, {"changed", std::move(changed)}, {"removed", std::move(removed)}, {"added", std::move(added)}}.dump();
 }
+// Always a list. Visual Studio takes braces around one value as the value itself.
+static nlohmann::json List(nlohmann::json::initializer_list_t values) { return nlohmann::json::array(values); }
 static nlohmann::json Moved(int entry, const TextNode& from, const TextNode& to) {
   return {{"entry", entry}, {"id", entry}, {"name", "Jar " + std::to_string(entry)}, {"changes", CompareNodes(from, to)}};
 }
@@ -193,8 +195,8 @@ static void TestChanges(GameFiles& files, const std::vector<std::uint8_t>& origi
   const fs::path mods = temp / "changes", place = "data/levels/a/a.ati.changes";
   Write(mods / "1" / "mod.txt", "name Weak\n");
   Write(mods / "2" / "mod.txt", "name Strong\n");
-  Write(mods / "1" / place, Changes(original, {Moved(0, zero, Object(1, "a.atr", {}, 5)), Moved(1, one, Object(2, "b.atr", {}, 6))}, nlohmann::json::array(), {WriteNode(added)}));
-  Write(mods / "2" / place, Changes(original, {Moved(0, zero, Object(1, "a.atr", {}, 7))}, nlohmann::json::array(), {WriteNode(added)}));
+  Write(mods / "1" / place, Changes(original, {Moved(0, zero, Object(1, "a.atr", {}, 5)), Moved(1, one, Object(2, "b.atr", {}, 6))}, nlohmann::json::array(), List({WriteNode(added)})));
+  Write(mods / "2" / place, Changes(original, List({Moved(0, zero, Object(1, "a.atr", {}, 7))}), nlohmann::json::array(), List({WriteNode(added)})));
   files.SetModFolders({mods / "1", mods / "2"});
   std::string error;
   auto data = files.Read("data\\levels\\a\\a.ati", error);
@@ -232,7 +234,7 @@ static void TestChanges(GameFiles& files, const std::vector<std::uint8_t>& origi
   CHECK(list && x(*list, 0) == 5);
   Write(mods / "1" / place, Changes({1, 2, 3}, nlohmann::json::array())); // of another version of the game
   CHECK(files.Read("data\\levels\\a\\a.ati", error) == original);
-  Write(mods / "1" / place, Changes(original, nlohmann::json::array(), {{{"entry", 0}, {"id", 1}, {"name", "Jar"}}}));
+  Write(mods / "1" / place, Changes(original, nlohmann::json::array(), List({{{"entry", 0}, {"id", 1}, {"name", "Jar"}}})));
   data = files.Read("data\\levels\\a\\a.ati", error);
   list = data ? TextDocument::Read(*data, error) : std::nullopt;
   CHECK(list && list->parts.size() == 1 && list->parts[0].Find("id")->Number() == 2);

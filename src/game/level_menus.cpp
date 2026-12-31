@@ -218,11 +218,14 @@ bool LevelLinks::GiveFocus(std::size_t object, Output& output) {
   return m_focus == object;
 }
 
-bool LevelLinks::FeelsHeld(std::size_t object, std::uint32_t buttons) const {
-  constexpr int kHeld = 2;
+bool LevelLinks::FeelsPressed(std::size_t object, std::uint32_t buttons) const { return Feels(object, buttons, 0); }
+bool LevelLinks::FeelsHeld(std::size_t object, std::uint32_t buttons) const { return Feels(object, buttons, 2); }
+
+// `how`: as "c" in FitsButtons
+bool LevelLinks::Feels(std::size_t object, std::uint32_t buttons, int how) const {
   const auto feels = [&](const Link& link) {
     const LinkParameters& cause = link.cause.parameters;
-    return link.cause.kind == CauseKind::ControllerButton && cause.Integer("c") == kHeld && ((cause.Bits("agc") | cause.Bits("any")) & buttons) != 0;
+    return link.cause.kind == CauseKind::ControllerButton && cause.Integer("c") == how && ((cause.Bits("agc") | cause.Bits("any")) & buttons) != 0;
   };
   const LinkedLevel::Object& from = m_level.objects[object];
   const auto &own = from.links.All(), &all = from.type->links.links.All();

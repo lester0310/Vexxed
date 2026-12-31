@@ -15,6 +15,9 @@ They hold the decoders for MPEG-2, WMV2 and the sound of the Xbox, and the reade
 `patch`, `make` and a C compiler; on x86, `nasm` makes the decoders faster. CMake takes only this build, never an FFmpeg of the computer.
 Without it, the game builds and leaves these movies out.
 
+For the Android app, `tools/build_ffmpeg.sh android` builds the same parts into `build/ffmpeg-android-arm64-v8a`. It runs on macOS or
+Linux and needs `ANDROID_HOME`, with the NDK that `android/app/build.gradle` names. The next build of the app takes the libraries.
+
 Rerun the script after updates to the bundled XMV patch, then configure and build again. The patch allows the final picture
 of an XMV packet to use up to four overlapping bytes per audio track within the packet. It preserves the original sound offsets.
 If an Xbox ADPCM block has an invalid step index, the reader substitutes 64 samples of silence per channel for that block
@@ -30,6 +33,8 @@ use the Visual Studio names (for example, `avcodec.lib`). Older Windows packages
 need a rebuilt executable, even when running under Proton.
 
 ## Releasing a build that has it
+
+The Android app holds the license among its files, and the GitHub workflow puts the source and the script in the folder `FFmpeg` next to the app.
 
 The libraries are under the LGPL 2.1, and the game stays under the MIT license. Whoever gives out a build must:
 

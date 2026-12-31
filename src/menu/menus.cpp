@@ -121,8 +121,6 @@ void Menus::OpenDiscQuestion() {
     m_graphics->AskDiscChange(m_changeDisc);
 }
 
-bool Menus::IsPauseMenu() const { return !m_screens.empty() && m_screens.back()->Name() == kPauseMenu; }
-
 void Menus::AskLanguage(const std::string& afterwards) {
   m_afterLanguage = afterwards;
   Open(kLanguageMenu);
@@ -342,9 +340,8 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& fromButtons, const 
     }
     return;
   }
-  const LevelLinks::Buttons buttons = WithFinger(fromButtons, finger);
-  if (IsPauseMenu() && (buttons.pressed & MenuButton::kX) != 0)
-    return OpenGraphics();
+  const LevelLinks::Buttons all = WithFinger(fromButtons, finger);
+  const LevelLinks::Buttons buttons = m_screens.empty() ? all : WithoutNeedlessStart(all, m_screens.back()->Links());
   // Only the one on top feels the buttons, and those below stand still.
   if (!m_screens.empty()) {
     MenuScreen& top = *m_screens.back();

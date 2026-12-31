@@ -18,6 +18,7 @@ The project for Gradle is in `android/`; it runs the same `CMakeLists.txt` as th
 cd android
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
+../tools/build_ffmpeg.sh android  # once, for the movies of the PlayStation 2 and Xbox
 ./gradlew :app:assembleRelease
 python3 ../tools/check_apk.py app/build/outputs/apk/release/app-release.apk
 ```
@@ -108,9 +109,16 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
   anywhere. This is `menu/menu_taps`, which works with all menus of the disc, because it only uses the places of their widgets. On the
   pages with the settings (`menu/page_taps`), a tap chooses a row and a tap on the chosen one changes it. Large rows change at once when
   their value is tapped, but not those that bring back or start something. A finger that goes up or down moves through the rows.
+- Where the player chooses a heart, at the door of a world and in the inventory, a tap goes to that heart and shows its riddle. Another tap on it takes it.
+- The settings leave out what only a computer has: the window and the keys. The dead zone, vibration and layout of controllers, and when the buttons on the
+  screen hide, are there only while a controller is connected.
+- The first visit to a level takes longer. The graphics chip needs a small program for each kind of material, which Aurora builds one after the
+  other, and leaves out what is not ready. So the first frame of a level asks for all of them behind the picture for loading, which stays until they
+  are there (at most 30 seconds). They are kept, so the next visit is quick. Computers do the same, but it is hardly noticed there.
 - The game stands still and is silent while something of the system covers it, such as the notifications. In the background, SDL stops
   the whole program at once, so the settings are saved from an event watch (`BackgroundWatch`) and not from the loop of the game.
-- The movies of the PlayStation 2 and Xbox are left out, as there is no FFmpeg for Android yet.
+- The movies of the PlayStation 2 and Xbox need `tools/build_ffmpeg.sh android` before the app is built, see [ffmpeg.md](ffmpeg.md).
+  Without it they are left out, and `tools/check_apk.py` says so. The app from GitHub always has them.
 
 ## Still to be checked
 

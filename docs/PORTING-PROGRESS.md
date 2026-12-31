@@ -336,6 +336,7 @@ Found by playing the port.
 | 2026-12-28 | The PlayStation 2 preview disc does not start a level: "no valid fslash3nocanceltime" | ✔ 2026-12-30: the prototype of November 2002 has [experimental support](notes/discs.md#november-2002-playstation-2-prototype) |
 | 2026-12-30 | PlayStation 2 prototype: "Settings" lay on "Vibration" in the options and could not be reached | ✔ `port_entries.cpp` |
 | 2026-12-30 | Vexx could jump again for a tenth of a second after an attack that ended in the air | ✔ |
+| 2026-12-30 | Android: cliffs, doors and water came one after the other when a level had begun, for about six seconds | ✔ The picture for loading now stays until Aurora has prepared all materials of the level (`IsEverythingPrepared`) |
 | 2026-12-30 | Xbox disc: no music in Timberdale after its first scene | ✔ The Xbox version starts it with a link to `admin`, see [sound](notes/sound.md) |
 | 2026-12-27 | Darby's messages and voice were missing in all levels, such as at the start of Timberdale: their links are in `AutoSpawnAdministrator` | ✔ `LinkedLevel::AddDarbysMessages` |
 | 2026-12-27 | Crash on Windows (`TestTrackingFire`): what hits something can remove itself while its movements are being gone through | ✔ |

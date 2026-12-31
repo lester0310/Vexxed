@@ -357,7 +357,7 @@ CameraControls CameraInput::Read() {
     }
   }
   const bool hasPad = activeChannel >= 0;
-  m_hasPad = hasPad;
+  m_hasPad = isControllerConnected = hasPad;
   bool usesPad = false;
   if (hasPad) {
     const PADStatus& p = pads[activeChannel];

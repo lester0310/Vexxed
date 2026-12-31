@@ -77,6 +77,7 @@ void LevelLinks::ChooseHeart(int action, std::size_t source, std::size_t target)
   auto& counters = m_objects[source].counters;
   if (counters.size() < 3)
     return;
+  m_heartChooser = source;
   int &world = counters[0], &heart = counters[2];
   const int before = world + 1;
   std::tie(world, heart) = hearts::GoAround(world, heart);
@@ -107,6 +108,18 @@ void LevelLinks::ChooseHeart(int action, std::size_t source, std::size_t target)
   }
   if (PointAtHeart(heart + 1))
     TellName(source, "HeartChosen");
+}
+
+int LevelLinks::CountShownHearts() const {
+  return m_heartChooser == kNone ? 0 : hearts::CountIn(hearts::GoAround(m_objects[m_heartChooser].counters[0], 0).first + 1);
+}
+int LevelLinks::ChosenHeart() const { return m_heartChooser == kNone ? 0 : m_objects[m_heartChooser].counters[2] + 1; }
+std::array<std::size_t, 2> LevelLinks::HeartObjects(int heart) const {
+  return {FindByName("Heart" + std::to_string(heart)), FindByName("Black" + std::to_string(heart))};
+}
+void LevelLinks::ChooseBefore(int heart) {
+  if (m_heartChooser != kNone)
+    m_objects[m_heartChooser].counters[2] = heart - 2; // GoAround makes the last one of -1
 }
 
 // DeterminePauseMenuHintText: the text about the heart, and the row of all hearts of its world

@@ -42,6 +42,8 @@ jobs:
         run: >
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install
           "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.31.6"
+      - name: Build FFmpeg
+        run: tools/build_ffmpeg.sh android
       # A pull request gets no key: its code could send it away. Then the app has a key for tests that is new each time.
       - name: Fetch the key
         if: github.event_name != 'pull_request'
@@ -59,7 +61,16 @@ jobs:
         env:
           VEXXED_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEY_PASSWORD || '' }}
           VEXXED_VERSION: ${{ inputs.version }}
-        run: ./gradlew :app:assembleRelease --console=plain
+          VEXXED_REQUIRE_FFMPEG: "ON"
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleRelease --console=plain 2>&1 | tee ../build.log
+      - name: Show the errors on the summary page
+        if: failure()
+        run: |
+          touch build.log
+          { grep -E 'error:|CMake Error|undefined (reference|symbol)' build.log || true; grep -A4 'What went wrong' build.log || true; } |
+            head -10 | while IFS= read -r line; do echo "::error::$line"; done
       - name: Check it
         run: |
           app=android/app/build/outputs/apk/release/app-release.apk
@@ -69,11 +80,14 @@ jobs:
           name=vexxed-android-arm64
           [ -n "${VEXXED_KEYSTORE:-}" ] || name="$name-test-key"
           cp "$app" "build/packages/$name.apk"
+          # The LGPL asks for the source of FFmpeg next to the app, see docs/notes/ffmpeg.md
+          mkdir -p build/packages/FFmpeg
+          cp build/ffmpeg-android-arm64-v8a/ffmpeg-*.tar.xz build/ffmpeg-android-arm64-v8a/COPYING.LGPLv2.1 tools/build_ffmpeg.sh build/packages/FFmpeg/
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/vexxed-android.p12"
       - uses: actions/upload-artifact@v4
         with:
           name: vexxed-Android
-          path: build/packages/*.apk
+          path: build/packages/
           if-no-files-found: error
