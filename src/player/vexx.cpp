@@ -837,6 +837,15 @@ void Vexx::Land(const VexxSettings& settings) {
     m_slidesBackwards = false;
     return;
   }
+  // HandleFootSphereCollision, cases 56 and 85: out of the ground blast and the high jump he just stands, however long he fell.
+  if (action == Action::GroundBlast || action == Action::HighJump) {
+    m_fallTime = 0;
+    m_sinceLanding = 0;
+    if (StandsOnSlide())
+      return StartSlide(settings);
+    velocity[1] = 0;
+    return Change(Action::Idle);
+  }
   const float fallTime = m_fallTime;
   const bool dives = action == Action::Dive;
   m_fallTime = 0;

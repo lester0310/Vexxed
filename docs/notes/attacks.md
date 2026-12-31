@@ -108,3 +108,25 @@ The event `jatd` in the settings of Vexx begins a blow. `radi` is the size of it
 - A creature that is hit but not hurt, like one that guards, throws him back in the same way.
 
 Until 2026-12-26 the port added the offset to the hot point of the hand. Checked in `ac3`: the sparks at a wall, no wall in open ground, hits on creatures.
+
+## Rules from the audit of 2026-12-30, section 4
+
+The port had these differently (`plans/audit-2026-12-30.md`). Tests: `TestKindsOfHarm` in `tests/platforms_test.cpp`, and the stabs,
+the stone and the leap in `tests/movement_test.cpp`.
+
+- **Flinching** comes only from the touch of a creature (`CCreature::BounceThisAndPlayer`, which `HandleDamage` also calls for
+  damage of kind 0 from a creature). A region, a spike or fire of kind 0 takes health and no more.
+- **The lunge of a stab** (`FuryAttackAdvance`): `SetVelocityOverride(forward * 15, 0.1, 1)`. It is added to his own speed and gets
+  evenly slower, so each stab after the first carries him 0.625, not 1.5.
+- **Death by shock**: the shock is the suggested death mode, so he is shocked for `fShockedTime` first and dies after it
+  (`ShockedAdvance`), in the air with the fall of the dead.
+- **Shock in `podling_garden`**: there, and only there, a shock counts like a fall or a crush. It gets through the moment after a
+  hit, the protection of a link, the stone and the cheat, and ends that protection.
+- **As stone** he has no attack, except the dive after a fall of `fMinTimeBeforeSwanDiveAllowed`.
+- **After a leap along a wall begins**, the attack button does nothing for 0.1 s.
+- **Out of the ground blast and the high jump** a landing is just standing, with no hard landing (`HandleFootSphereCollision`, cases
+  56 and 85). No test reaches this: the blast pushes him up before it ends, so he lands from the fall after it.
+
+No difference after all: falls, crushing and quicksand end the protection of a link in the original too (they are the kinds that
+`HandleDamage` treats as a knock).
+

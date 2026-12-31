@@ -60,17 +60,20 @@ void Vexx::StartSlash(const VexxSettings& settings, Action slash) {
 bool Vexx::PressAttack(const VexxSettings& settings) {
   if (m_carries || action == Action::Throw || action == Action::ThrowInAir)
     return PressThrow();
-  if (IsStone())
+  // AttemptToHandleActionButtonPress: as stone he has no attack but the dive, after a long fall.
+  const bool falls = action == Action::Jump || action == Action::DoubleJump || action == Action::Fall || action == Action::WallJump ||
+                     action == Action::WallJumpFall || action == Action::ClimbLeap;
+  if (IsStone() && !(falls && m_fallTime >= settings.diveTime))
     return false;
   constexpr float kHighJumpTime = 0.15f; // before he can kick out of a high jump
   const auto kick = [&] {
-    if (m_attackDelay > 0) // after he let go of a wall with this button
+    if (m_attackDelay > 0) // after he let go of a wall with this button, or began a leap along it
       return false;
     if (m_fallTime >= settings.diveTime) {
       Change(Action::Dive);
       return true;
     }
-    if (!m_mayKick)
+    if (!m_mayKick || IsStone())
       return false;
     constexpr float kThrowSpeed = 10;
     if (m_isBurning && action != Action::HighJump)
@@ -220,8 +223,10 @@ void Vexx::Stab(const VexxSettings& settings) {
       m_stabTime = 0;
     }
   }
+  // SetVelocityOverride(forward * 15, 0.1, 1): on top of his own speed, and it gets evenly slower until the time is over.
   const bool lunges = action == Action::Stab && m_stabs > 1 && m_stabTime < kLungeTime;
-  velocity = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()) * (lunges ? kLunge : m_slashSpeed);
+  const float lunge = lunges ? kLunge * std::max(1 - (m_stabTime + kStep) / kLungeTime, 0.0f) : 0;
+  velocity = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()) * (m_slashSpeed + lunge);
 }
 
 // AttemptToHandleMightyGauntlets. The original can do it wherever he is, also on a wall or a pole. That was not tried.

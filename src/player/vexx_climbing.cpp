@@ -362,6 +362,7 @@ void Vexx::LeapAlongWall(const VexxSettings& settings, const SolidWorld& world, 
     if (m_actionTime < settings.Get(CurrentClip(settings)).length)
       return;
     Change(Action::ClimbLeap);
+    m_attackDelay = 0.1f; // ClimbLeapFallSetup
     // The original does not add this, and he falls behind a net that moves.
     m_keptSpeed = carriedSpeed;
     velocity = m_leap + m_keptSpeed;

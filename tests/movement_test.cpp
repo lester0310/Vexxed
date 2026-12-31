@@ -1555,6 +1555,20 @@ static void TestClimbingRules() {
     t.Run(1.5f, kStand, [&] { fell = fell || t.vexx.action == Action::Fall; });
     CHECK(fell && t.Feet() < 1);
   }
+  // For a tenth of a second after a leap along the wall begins, the attack button does nothing.
+  for (const int wait : {0, 12}) {
+    Try t = AtWall();
+    JumpAt(t);
+    t.Run(1.5f, kStand);
+    t.Run(Vexx::kStep, {0, 1, true, true});
+    for (int i = 0; i < 60 && t.vexx.action != Action::ClimbLeap; ++i)
+      t.Run(Vexx::kStep, {0, 1, false, true});
+    CHECK(t.vexx.action == Action::ClimbLeap);
+    for (int i = 0; i < wait; ++i)
+      t.Run(Vexx::kStep, {0, 1, false, true});
+    t.Run(Vexx::kStep, {0, 1, false, true, false, true, true});
+    CHECK(t.vexx.action == (wait == 0 ? Action::ClimbLeap : Action::FlareKick));
+  }
   // Poles: a quarter of a second after a leap from the side of one he can take the next, also on the way up.
   {
     Builder level;
@@ -1739,6 +1753,27 @@ static void TestAttacks() {
   longer.Run(1.3f, kStand);
   CHECK(longer.vexx.action == Action::Idle);
   CHECK(stab(1, 60).second == 12); // not more, however long he presses
+  // Each stab after the first throws him forward at 15 m/s, which is gone evenly within a tenth of a second: 0.625 for each.
+  {
+    const float start = make().vexx.position[0];
+    auto [far, count] = stab(1, 10);
+    far.Run(0.5f, kStand);
+    const float each = (far.vexx.position[0] - start) / static_cast<float>(count - 1);
+    CHECK(count >= 3 && each > 0.55f && each < 0.8f);
+  }
+  // As stone he has no attack but the dive, after a long fall.
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    Try stone(level.Build(), {0, 300, 0});
+    stone.vexx.power = Vexx::Power::Stone;
+    stone.Run(1, kStand);
+    stone.Run(Vexx::kStep, {0, 0, false, false, false, true, true});
+    CHECK(stone.vexx.action == Action::Fall);
+    stone.Run(stone.settings.diveTime, kStand);
+    stone.Run(Vexx::kStep, {0, 0, false, false, false, true, true});
+    CHECK(stone.vexx.action == Action::Dive && !stone.vexx.onGround);
+  }
 
   // His claws begin to burn: he stands still for it. Then he throws fire instead of slashing, also in the air.
   Try burning = make();

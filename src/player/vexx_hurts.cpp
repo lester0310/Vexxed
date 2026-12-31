@@ -178,7 +178,7 @@ bool Vexx::CanKickOutOfBlow() const {
 
 void Vexx::KickOutOfBlow(const VexxSettings& settings) { StartInAir(Action::FlareKick, settings.kickSpeed); }
 
-void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
+void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown, bool flinches) {
   health -= std::ceil(damage);
   if (damage > 0)
     m_taken = Taken{HarmKind::Usual, health};
@@ -206,6 +206,9 @@ void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float 
     m_fallTime = 0;
     return Change(Action::KnockedBack);
   }
+  // CCreature::BounceThisAndPlayer: only the touch of a creature makes him flinch. What else hurts him takes health and no more.
+  if (!flinches)
+    return;
   const Vector way = position - source;
   const Vector away = Direction({way[0], 0, way[2]}, Forward() * -1);
   const bool fromBehind = Dot(Forward(), away) > 0;
@@ -245,7 +248,8 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
     return false;
   const bool isFall = kind == HarmKind::Fall || kind == HarmKind::OtherFall;
   // Against these, neither the moment after a hit helps, nor the cheat, nor to be made of stone, nor the protection of a link, which ends.
-  if (isFall || kind == HarmKind::Squashed || kind == HarmKind::Crushed || kind == HarmKind::Quicksand)
+  if (isFall || kind == HarmKind::Squashed || kind == HarmKind::Crushed || kind == HarmKind::Quicksand ||
+      (kind == HarmKind::Shock && shockAlwaysHurts))
     m_isProtected = false;
   else if (!CanBeHurt())
     return false;
@@ -262,7 +266,7 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
   const bool burns = kind == HarmKind::Fire || kind == HarmKind::Lava;
   if (kind == HarmKind::Crushed)
     damage = health;
-  TakeDamage(settings, source, damage, std::nullopt);
+  TakeDamage(settings, source, damage, std::nullopt, false);
   if (m_taken)
     m_taken->kind = kind;
   if (IsDying() && IsSwimming() && kind == HarmKind::Frozen)
@@ -274,6 +278,13 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
       Change(Action::DieLava);
     else if (kind == HarmKind::Quicksand)
       Change(Action::DieQuicksand);
+  }
+  // SetSuggestedDeathMode(130) and ShockedAdvance: who dies of a shock is shocked first, and dies when that is over.
+  if (IsDying() && !IsSwimming() && kind == HarmKind::Shock) {
+    m_wall.reset();
+    velocity = {0, std::min(velocity[1], 0.0f), 0};
+    Change(Action::Shocked);
+    return true;
   }
   if (IsDying() || IsSwimming())
     return true;
@@ -477,7 +488,9 @@ void Vexx::Suffer(const VexxSettings& settings) {
   case Action::Struggle:
   case Action::BreakFree:
     velocity = {0, onGround ? 0 : velocity[1] - gravity, 0};
-    if ((action == Action::BreakFree && m_actionTime >= time) || (action == Action::Shocked && m_actionTime >= settings.shockedTime))
+    if (action == Action::Shocked && m_actionTime >= settings.shockedTime && health <= 0)
+      Change(onGround ? Action::Die : Action::DieInAir);
+    else if ((action == Action::BreakFree && m_actionTime >= time) || (action == Action::Shocked && m_actionTime >= settings.shockedTime))
       Change(onGround ? Action::Idle : Action::Fall);
     break;
   case Action::WallKnockback: { // WallKnockbackAdvance

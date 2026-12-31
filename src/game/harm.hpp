@@ -4,12 +4,22 @@
 
 #include "files/compiled_text.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdint>
+#include <string_view>
 
 namespace vexxed {
 
 // How Vexx is hurt, or dies of it
 enum class HarmKind { Usual, Squashed, Crushed, Frozen, Drowned, Quicksand, Lava, Fire, Fall, OtherFall, Shock };
+
+// CPlayerObject::HandleDamage: in this one level a shock also gets through the moment after a hit, a link's protection and the stone.
+inline bool ShockAlwaysHurtsIn(std::string_view levelFile) {
+  constexpr std::string_view kName = "podling_garden";
+  return std::search(levelFile.begin(), levelFile.end(), kName.begin(), kName.end(),
+                     [](char a, char b) { return std::tolower(static_cast<unsigned char>(a)) == b; }) != levelFile.end();
+}
 
 struct HarmSettings {
   std::uint32_t targets = 0; // the kinds of objects that it hurts, bits of LinkedLevel::Type::kinds

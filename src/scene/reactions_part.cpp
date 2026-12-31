@@ -346,7 +346,10 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           play.SetHealth(std::min(*order.health, vexxed::Vexx::kMostHealth));
       },
       [&scene](std::size_t object, float amount, vexxed::HarmKind kind) {
-        return scene.vexx && scene.vexx->play.Harm(scene.vexx->settings, scene.reactions->Links().Get(object).position, amount, kind, [] { return AnyNumber(0, 1); });
+        if (!scene.vexx)
+          return false;
+        scene.vexx->play.SetShockAlwaysHurts(vexxed::ShockAlwaysHurtsIn(scene.levelFile));
+        return scene.vexx->play.Harm(scene.vexx->settings, scene.reactions->Links().Get(object).position, amount, kind, [] { return AnyNumber(0, 1); });
       },
       [&scene](std::size_t object, float amount) {
         if (!scene.creatures)

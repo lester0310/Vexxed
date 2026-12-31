@@ -327,7 +327,14 @@ static void TestKindsOfHarm() {
   const auto chance = [] { return 0.5f; };
   Vexx vexx;
   vexx.onGround = true;
-  CHECK(vexx.Harm(settings, {1, 0, 0}, 1, HarmKind::Usual, chance) && vexx.action == Vexx::Action::FlinchBackwards);
+  // Only the touch of a creature makes him flinch. What else hurts him takes health and no more.
+  const float before = vexx.health;
+  const Vexx::Action stays = vexx.action;
+  CHECK(vexx.Harm(settings, {1, 0, 0}, 1, HarmKind::Usual, chance) && vexx.action == stays && Near(vexx.health, before - 1));
+  Vexx touched;
+  touched.onGround = true;
+  touched.Hurt(settings, {1, 0, 0}, 1);
+  CHECK(touched.action == Vexx::Action::FlinchBackwards);
   CHECK(!vexx.Harm(settings, {}, 1, HarmKind::Fire, chance)); // just after a hit he is safe
   CHECK(vexx.Harm(settings, {}, 1000, HarmKind::Crushed, chance) && vexx.action == Vexx::Action::DieSquashed);
   CHECK(!vexx.Harm(settings, {}, 1000, HarmKind::Fall, chance));
@@ -343,6 +350,28 @@ static void TestKindsOfHarm() {
   const auto taken = burning.TakeDamaged();
   CHECK(taken && taken->kind == HarmKind::Fire && Near(taken->health, health - 1) && !burning.TakeDamaged());
   CHECK(vexx.TakeDamaged().has_value() && vexx.TakeDamaged() == std::nullopt);
+
+  // Who dies of a shock is shocked first, and dies when that is over.
+  const SolidWorld nothing;
+  Vexx shocked;
+  shocked.onGround = true;
+  CHECK(shocked.Harm(settings, {}, 1000, HarmKind::Shock, chance) && shocked.action == Vexx::Action::Shocked && shocked.health <= 0 && !shocked.IsDying());
+  CHECK(!shocked.Harm(settings, {}, 1, HarmKind::Usual, chance));
+  for (int i = 0; i < 60; ++i)
+    shocked.Step(settings, nothing, {}, 0);
+  CHECK(shocked.action == Vexx::Action::Shocked);
+  for (int i = 0; i < 45; ++i)
+    shocked.Step(settings, nothing, {}, 0);
+  CHECK(shocked.IsDying());
+  // In the level podling_garden a shock also gets through the moment after a hit.
+  CHECK(ShockAlwaysHurtsIn("Data\\Levels\\World1\\Podling_Garden\\podling_garden.atr") && !ShockAlwaysHurtsIn("data/levels/world2/final/dragonsreach/dragonsreach.atr"));
+  for (const bool always : {false, true}) {
+    Vexx hit;
+    hit.onGround = true;
+    hit.shockAlwaysHurts = always;
+    hit.Hurt(settings, {1, 0, 0}, 1);
+    CHECK(hit.UnhurtableFor() > 0 && hit.Harm(settings, {}, 1, HarmKind::Shock, chance) == always);
+  }
 
   Vexx falling;
   falling.position = {0, 5, 0};
