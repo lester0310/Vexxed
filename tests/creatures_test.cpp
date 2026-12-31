@@ -60,6 +60,40 @@ static void TestLife() {
   CHECK(play.Had(Mode::Return) && Length(body.position) < 14);
 }
 
+// A slash stuns a creature, and it forgets him: one without a mode to recover in stands idle after it and must notice him again
+// before it attacks, as the first time. Between two slashes and the blow on the ground, this is the time that he has.
+static void TestForgetsWhenStunned() {
+  auto settings = Podling();
+  settings.stunned = {0.5f, 0};
+  settings.alert = {1, 0};
+  for (const bool recovers : {false, true}) {
+    settings.recover = recovers ? CreatureSettings::Seconds{0.5f, 0} : CreatureSettings::Seconds{};
+    if (recovers)
+      settings.clips[static_cast<std::size_t>(Mode::Recover)] = settings.clips[static_cast<std::size_t>(Mode::Alert)];
+    Play play(Floor(60));
+    const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+    play.prey.position = {0, Vexx::kSole, -2}; // in front of it
+    play.Run(0.1f);
+    Blow blow;
+    blow.from = blow.to = {0, Vexx::kSole, -0.5f};
+    blow.number = 1;
+    play.all.Strike(blow);
+    play.Run(0.1f);
+    CHECK(play.all.Get(one).Mode() == Mode::Stunned);
+    play.events.clear();
+    play.Run(0.6f);
+    if (recovers) {
+      CHECK(play.Had(Mode::Recover) && !play.Had(Mode::Idle));
+      continue;
+    }
+    CHECK(play.Had(Mode::Idle) && play.all.Get(one).Mode() == Mode::Alert && !play.Had(Mode::Approach) && !play.Had(Mode::Attack));
+    play.Run(0.7f);
+    CHECK(play.all.Get(one).Mode() == Mode::Alert);
+    play.Run(0.5f);
+    CHECK(play.Had(Mode::Approach) || play.Had(Mode::Attack));
+  }
+}
+
 // The repeated stabs: he holds the creature that he has struck in front of him, and it dies only after the last one.
 static void TestStabs() {
   Play play(Floor(60));
@@ -594,6 +628,7 @@ int main() {
   TestSenses();
   TestSettings();
   TestLife();
+  TestForgetsWhenStunned();
   TestStabs();
   TestCarry();
   TestHits();

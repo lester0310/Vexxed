@@ -188,6 +188,11 @@ An animation of Vexx says when and where he strikes (the event `jatd` in `jinx.a
 back and up. What is between the blows of the same attack is hit too, and everybody only once by each attack.
 Slashes 1 and 2 stun; the third one throws it away (9); uppercut, kick and smash throw it up (10). Without health it dies once it has landed.
 
+A stunned creature forgets him (`CommonStunSetup` resets its targets), and while it stands stunned it looks for nobody
+(`IgnoreThisTarget`, mode 8). One with a mode to recover in goes there. The others, like the Puggle, stand idle for a frame, notice him
+again and go through their alert (the Puggle: 0.5 s stunned, then about 1.2 s) before they attack. This is the time for the pause in the
+combo of two slashes, the blow on the ground and the uppercut. Thrown through the air or held on his claws, it finds him again at once.
+
 If Vexx falls on a creature's head, he bounces off, higher with the jump button held.
 
 ## 4. Vexx is hurt

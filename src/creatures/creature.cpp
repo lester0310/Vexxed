@@ -422,8 +422,14 @@ void Creature::Advance(Context& context) {
   }
   case CreatureMode::Stunned:
     if (m_isOver) {
+      // CommonStunSetup forgets whom it hunts, and what stands stunned looks for nobody (IgnoreThisTarget). So one that does not
+      // recover has to notice him again, as from idle, before it attacks. Held on his claws, it has found him again by then.
+      const bool forgot = m_mode == CreatureMode::Stunned;
       if (health <= 0)
         Enter(CreatureMode::Die, context);
+      else if (forgot)
+        EnterFirst({CreatureMode::StunRecover, CreatureMode::Recover, CreatureMode::Idle, CreatureMode::Patrol, CreatureMode::Approach, CreatureMode::Attack,
+                    CreatureMode::Return}, context);
       else
         EnterFirst({CreatureMode::StunRecover, CreatureMode::Recover, CreatureMode::Approach, CreatureMode::Attack, CreatureMode::Return}, context);
     }
