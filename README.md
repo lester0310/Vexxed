@@ -50,7 +50,6 @@
 **In development**
 - **Android version.** Setup from a disc image, menus, movies and the start of the first level have been tried on one Android phone, with
   touch controls. It needs Android 10 or later on `arm64-v8a`, and for now you [build it yourself](#android).
-  It leaves out the movies of the PlayStation 2 and Xbox.
 - **Vexxed Level Editor** (coming soon). It changes the levels of your own copy of the game and makes new worlds from `.glb` maps.
   The results are [mods](#mods). It is on a branch of its own and not in this version yet.
 
@@ -279,6 +278,7 @@ without license files, so theirs are kept in `assets/licenses`.
 ### Android
 
 ```bash
+tools/build_ffmpeg.sh android  # for the movies of the PlayStation 2 and Xbox; needs ANDROID_HOME
 cd android
 ./gradlew :app:assembleRelease
 ```

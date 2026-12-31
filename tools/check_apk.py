@@ -10,8 +10,8 @@ import zipfile
 
 LIBRARY = "lib/arm64-v8a/libvexxed.so"
 CLASSES = (b"Ldev/vexxed/VexxedActivity;", b"Lorg/libsdl/app/SDLActivity;")
-LICENSES = ("vexxed-LICENSE", "aurora-LICENSE", "dawn-LICENSE", "sdl-LICENSE.txt")
-GAME_FILES = (".tre", ".thp", ".iso", ".rvz", ".gcm", ".dol", ".bin", ".wmv", ".pss")
+LICENSES = ("vexxed-LICENSE", "aurora-LICENSE", "dawn-LICENSE", "sdl-LICENSE.txt", "ffmpeg-COPYING.LGPLv2.1")
+GAME_FILES = (".tre", ".thp", ".iso", ".rvz", ".gcm", ".dol", ".bin", ".wmv", ".xmv", ".pss")
 LARGE_PAGE = 0x4000  # newer phones have pages of 16 KB, and load only libraries that fit them
 
 

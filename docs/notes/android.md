@@ -18,6 +18,7 @@ The project for Gradle is in `android/`; it runs the same `CMakeLists.txt` as th
 cd android
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
 export ANDROID_HOME=~/Library/Android/sdk
+../tools/build_ffmpeg.sh android  # once, for the movies of the PlayStation 2 and Xbox
 ./gradlew :app:assembleRelease
 python3 ../tools/check_apk.py app/build/outputs/apk/release/app-release.apk
 ```
@@ -98,7 +99,8 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
   are there (at most 30 seconds). They are kept, so the next visit is quick. Computers do the same, but it is hardly noticed there.
 - The game stands still and is silent while something of the system covers it, such as the notifications. In the background, SDL stops
   the whole program at once, so the settings are saved from an event watch (`BackgroundWatch`) and not from the loop of the game.
-- The movies of the PlayStation 2 and Xbox are left out, as there is no FFmpeg for Android yet.
+- The movies of the PlayStation 2 and Xbox need `tools/build_ffmpeg.sh android` before the app is built, see [ffmpeg.md](ffmpeg.md).
+  Without it they are left out, and `tools/check_apk.py` says so. The app from GitHub always has them.
 
 ## Still to be checked
 

@@ -43,6 +43,8 @@ class CheckApk(unittest.TestCase):
             ({"lib/x86_64/libvexxed.so": b""}, "libraries"),
             ({"classes2.dex": None}, "SDLActivity"),
             ({"assets/licenses/dawn-LICENSE": None}, "dawn"),
+            ({"assets/licenses/ffmpeg-COPYING.LGPLv2.1": None}, "ffmpeg"),
+            ({"assets/Open-n.xmv": b""}, "file of the game"),
             ({"assets/supertree0.tre": b""}, "file of the game"),
         ):
             found = check_apk.problems(app(changes))
