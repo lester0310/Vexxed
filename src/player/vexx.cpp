@@ -258,8 +258,8 @@ void Vexx::Settle(const SolidWorld& world) {
   m_friction = floor->friction;
   groundTypes = floor->types;
   m_edge = isEdge ? Vector{floor->normal[0], 0, floor->normal[2]} : Vector{};
-  // On an edge, he moves as on the surface that ends there.
-  m_ground = isEdge && floor->surface[1] >= kWalkable ? floor->surface : floor->normal;
+  // HandleFootSphereCollision: he moves along what his feet touch. Only where that is too steep, the surface that ends there counts.
+  m_ground = height < kWalkable && isEdge && floor->surface[1] >= kWalkable ? floor->surface : floor->normal;
 }
 
 void Vexx::MoveOnGround(const SolidWorld& world, Vector movement) {
