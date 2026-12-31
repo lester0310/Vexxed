@@ -3,7 +3,9 @@ package dev.vexxed;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.OpenableColumns;
+import android.view.WindowInsetsController;
 
 import dev.encounter.aurora.AuroraSurface;
 
@@ -22,6 +24,23 @@ public class VexxedActivity extends SDLActivity {
     @Override
     protected SDLSurface createSDLSurface(Context context) {
         return new AuroraSurface(context);
+    }
+
+    /**
+     * Whether the back gesture works at once. Otherwise the first swipe from the side only shows the bars of the system, and Back takes
+     * a second one. Android 10 always needs two. Called from src/app/platform.cpp.
+     */
+    public void setBackAtOnce(boolean isAtOnce) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return;
+        }
+        runOnUiThread(() -> {
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars != null) {
+                bars.setSystemBarsBehavior(isAtOnce ? WindowInsetsController.BEHAVIOR_DEFAULT
+                        : WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        });
     }
 
     /** The name of a file that the player has chosen, or "". Called from src/app/platform.cpp. */

@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <optional>
 #include <thread>
 #endif
 
@@ -76,10 +77,28 @@ std::string NameOfChosenFile(const std::string& path) {
   env->DeleteLocalRef(activity);
   return name;
 }
+
+void SetBackAtOnce(bool isAtOnce) {
+  static std::optional<bool> last;
+  if (last == isAtOnce)
+    return;
+  auto* const env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
+  const auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+  if (!env || !activity)
+    return;
+  last = isAtOnce;
+  const jclass kind = env->GetObjectClass(activity);
+  if (const jmethodID set = env->GetMethodID(kind, "setBackAtOnce", "(Z)V"))
+    env->CallVoidMethod(activity, set, static_cast<jboolean>(isAtOnce));
+  env->ExceptionClear();
+  env->DeleteLocalRef(kind);
+  env->DeleteLocalRef(activity);
+}
 #else
 void PreparePlatform() {}
 GraphicsSettings UsualGraphics() { return {}; }
 std::string NameOfChosenFile(const std::string&) { return {}; }
+void SetBackAtOnce(bool) {}
 #endif
 
 static bool SDLCALL Watch(void* leave, SDL_Event* event) {

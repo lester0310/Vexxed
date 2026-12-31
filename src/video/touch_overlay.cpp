@@ -105,6 +105,12 @@ struct Pictures {
     const float off = (std::hypot(x, y) - 0.72f) / 0.26f;
     return std::max(1 - off * off, 0.0f);
   });
+  Texture drag = MakePicture([](float x, float y) { // a finger that goes to both sides
+    float nearest = std::hypot(x, y) - 0.12f;
+    for (const Line& line : {Line{0.35f, -0.25f, 0.62f, 0}, Line{0.62f, 0, 0.35f, 0.25f}})
+      nearest = std::min(nearest, DistanceTo(line, std::abs(x), y));
+    return Edge(nearest - 0.075f);
+  });
   std::array<Texture, kTouchButtons> signs;
   std::map<int, Texture> arcs; // by how many make a ring
 
@@ -319,7 +325,68 @@ void DrawClassic(const Pictures& pictures, const TouchControls& touch) {
   }
 }
 
+float signTime = 0; // for the signs in texts, which also move while no level runs
+
+// The button whose sign is shown if the picture of the move is missing
+TouchButton SignFor(TouchIcon icon) {
+  switch (ColorOf(icon)) {
+  case TouchColor::Jump: case TouchColor::Stone: return TouchButton::Jump;
+  case TouchColor::Power: return TouchButton::Claws;
+  default: break;
+  }
+  switch (icon) {
+  case TouchIcon::HopOut: return TouchButton::Jump;
+  case TouchIcon::Crouch: case TouchIcon::GroundBlast: case TouchIcon::Dive: return TouchButton::Crouch;
+  default: return TouchButton::Attack;
+  }
+}
+
+void DrawSign(Pictures& pictures, TouchSign sign, float x, float y, float radius, float opacity) {
+  if (sign == TouchSign::Stick) {
+    DrawRound(pictures.glow, x, y, radius * 1.1f, 0.4f * opacity, {0.42f, 0.14f, 0.78f});
+    if (pictures.shardRing.picture.width)
+      DrawFrame(pictures.shardRing, signTime, x, y, radius / 0.75f, opacity);
+    else
+      DrawRound(pictures.classicRing, x, y, radius, 0.9f * opacity, kShard);
+    if (pictures.shardFlame.picture.width)
+      DrawFrame(pictures.shardFlame, signTime, x, y, radius * 0.75f, opacity);
+    else
+      DrawRound(pictures.glow, x, y, radius * 0.7f, opacity, {1, 0.75f, 0.3f});
+    return;
+  }
+  if (sign == TouchSign::Tap) { // a finger touches, and a ring runs away from it
+    const float part = std::fmod(signTime, 1.0f);
+    DrawRound(pictures.disc, x, y, radius * 0.36f, 0.95f * opacity);
+    DrawRound(pictures.classicRing, x, y, radius * (0.4f + 0.7f * part), (1 - part) * opacity);
+    return;
+  }
+  DrawRound(pictures.disc, x, y, radius, 0.55f * opacity, kDark);
+  DrawRound(pictures.classicRing, x, y, radius, 0.6f * opacity);
+  DrawRound(sign == TouchSign::Drag ? pictures.drag : pictures.signs[static_cast<std::size_t>(sign == TouchSign::Left ? TouchButton::Left : TouchButton::Right)], x, y, radius,
+            0.95f * opacity);
+}
+
 } // namespace
+
+void DrawTouchPicture(const ActionPicture& picture, float x, float y, float radius, float opacity) {
+  Pictures& pictures = AllPictures();
+  strengthOfAll = 1;
+  if (const TouchSign* const sign = std::get_if<TouchSign>(&picture))
+    return DrawSign(pictures, *sign, x, y, radius, opacity);
+  const TouchIcon icon = std::get<TouchIcon>(picture);
+  const Vector color = ColorOf(ColorOf(icon));
+  DrawRound(pictures.disc, x, y, radius, 0.7f * opacity, kDark);
+  DrawRound(pictures.glow, x, y, radius, 0.3f * opacity, color);
+  if (const Texture& painted = pictures.icons[static_cast<std::size_t>(icon)]; painted.width)
+    DrawRound(painted, x, y, radius * 1.04f, opacity);
+  else
+    DrawRound(pictures.signs[static_cast<std::size_t>(SignFor(icon))], x, y, radius, 0.95f * opacity, color);
+  DrawRound(pictures.classicRing, x, y, radius, 0.9f * opacity, color);
+}
+
+void DrawTouchAnswer(const TouchAnswer& answer) {
+  DrawPicture(AllPictures().glow, {answer.left - 12, answer.top - 8, answer.right + 12, answer.bottom + 8}, {0, 0, 1, 1}, 0.45f + 0.25f * Wave(signTime, 0.8f), kGold);
+}
 
 void LoadTouchPictures(const std::filesystem::path& folder) {
   Pictures& pictures = AllPictures();
@@ -336,6 +403,7 @@ void LoadTouchPictures(const std::filesystem::path& folder) {
 }
 
 void DrawTouchControls(const TouchControls& touch, float passed) {
+  signTime += passed;
   if (!touch.IsShown())
     return;
   static State state;

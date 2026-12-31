@@ -384,7 +384,32 @@ static void TestMenuFinger() {
   CHECK(!touch.TakeFinger());
 }
 
+// Somebody asks for a race: Yes is A, No is X. A tap beside them must not say Yes.
+static void TestAnswers() {
+  TouchControls touch = Make(Mode::Play, Style::Phone);
+  TouchHints asked = OnGround();
+  asked.isWatching = true;
+  asked.answers = {{200, 380, 260, 410, 3}, {262, 380, 320, 410, 2}};
+  touch.SetHints(asked);
+  const auto tap = [&](float x, float y) {
+    touch.Down(1, x, y);
+    const auto controls = Read(touch);
+    touch.Up(1);
+    Read(touch);
+    return controls;
+  };
+  CHECK(tap(230, 395).menu == (MenuButton::kA | MenuButton::kAny)); // not Start, which would open the pause menu
+  CHECK(tap(290, 395).menu == (MenuButton::kX | MenuButton::kAny));
+  const auto beside = tap(450, 200);
+  CHECK(beside.menu == 0 && !beside.confirm && !beside.jump);
+  CHECK((tap(PlaceOf(touch, TouchButton::Pause).x, PlaceOf(touch, TouchButton::Pause).y).menu & MenuButton::kStart) != 0);
+  asked.answers.clear();
+  touch.SetHints(asked);
+  CHECK(tap(450, 200).confirm);
+}
+
 int main() {
+  TestAnswers();
   TestMenuFinger();
   TestStick();
   TestTogether();

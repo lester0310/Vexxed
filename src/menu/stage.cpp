@@ -1,11 +1,13 @@
 #include "stage.hpp"
 
 #include "game/level_links.hpp"
+#include "menu/action_buttons.hpp"
 #include "menu/level_name.hpp"
 #include "menu/sharp_words.hpp"
 
 #include "video/picture.hpp"
 #include "video/text.hpp"
+#include "video/touch_overlay.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -84,7 +86,9 @@ void Stage::Handle(std::size_t object, const LinkEvent& event) {
   if (!own.empty()) {
     message.text = TranslateEscapeSequences(own);
   } else if (const std::string file = LevelLinks::SavedName(parameters.Text("w_tmf")); !file.empty()) {
-    message.text = FindText(file, parameters.Integer("w_tmn"));
+    message.file = file;
+    message.number = parameters.Integer("w_tmn");
+    message.text = FindText(file, message.number);
   }
   if (message.text.empty())
     return;
@@ -156,12 +160,47 @@ void Stage::Draw() const {
       DrawPicture(m_box, {kScreenWidth - right, top, kCentre, top + height}, {1, 0, part, 1}, 1);
     }
   }
-  const Message* message = m_messages.Now();
-  if (!message)
-    return;
+  if (const Message* const message = m_messages.Now())
+    DrawMessage(*message);
+}
+
+std::array<float, 2> Stage::TextCorner() const {
   // A little more from Darby's head than in the original, where it covers the first letters when it leans.
   constexpr float kClearOfHead = 16;
-  const float left = 0.25f * kScreenWidth + kClearOfHead, top = (1.2f + (0.78f - 1.2f) * m_messages.Slide()) * kScreenHeight;
+  return {0.25f * kScreenWidth + kClearOfHead, (1.2f + (0.78f - 1.2f) * m_messages.Slide()) * kScreenHeight};
+}
+
+// Each answer begins with the picture of its button and goes on to the next one, or to the end of its line.
+std::vector<TouchAnswer> Stage::Answers() const {
+  constexpr float kAround = 8, kLastLetter = 16;
+  std::vector<TouchAnswer> out;
+  if (!m_messages.Now())
+    return out;
+  const auto [left, top] = TextCorner();
+  bool isOpen = false;
+  float line = 0;
+  for (const Messages::Letter& letter : m_messages.Letters()) {
+    const int choice = Messages::Letter::ButtonOf(letter.letter) + 1;
+    isOpen = isOpen && letter.y == line;
+    if (choice >= 1 && choice <= 4 && m_messages.Awaits(choice)) {
+      const float x = left + letter.x - kAround / 2, y = top + letter.y;
+      if (isOpen)
+        out.back().right = x;
+      out.push_back({x, y - kAround, x + Messages::kButtonWidth, y + Messages::kLineHeight + kAround, choice});
+      isOpen = true;
+      line = letter.y;
+    } else if (isOpen && letter.letter != ' ')
+      out.back().right = left + letter.x + kLastLetter + kAround;
+  }
+  return out;
+}
+
+void Stage::DrawMessage(const Message& message) const {
+  const auto [left, top] = TextCorner();
+  constexpr float kRadius = 14, kMiddleX = Messages::kButtonWidth * Messages::kScale / 2, kMiddleY = 11; // of the picture of a move
+  const std::vector<TouchAnswer> answers = showsActions ? Answers() : std::vector<TouchAnswer>();
+  for (const TouchAnswer& answer : answers)
+    DrawTouchAnswer(answer);
   const auto toColor = [](const Message::Color& color) { return Color{color[0], color[1], color[2], 255}; };
   const auto drawButton = [&](std::size_t number, float middleX, float middleY) {
     if (const auto& picture = m_buttons[number]) {
@@ -172,17 +211,24 @@ void Stage::Draw() const {
   for (const Messages::Letter& letter : m_messages.Letters()) {
     if (const int button = Messages::Letter::ButtonOf(letter.letter); button >= 0) {
       const auto number = static_cast<std::size_t>(button);
-      if (const auto& picture = m_buttons[number])
+      if (showsActions)
+        DrawTouchPicture(!answers.empty() && button < 4 ? ActionOfAnswer(button + 1) : ActionInText(message.file, message.number, button), left + letter.x + kMiddleX,
+                         top + letter.y + kMiddleY, kRadius);
+      else if (const auto& picture = m_buttons[number])
         drawButton(number, left + letter.x + static_cast<float>(picture->width) / 2, top + letter.y - 4 + static_cast<float>(picture->height) / 2);
       continue;
     }
     const Letters& letters = letter.isOld ? m_oldLetters : m_letters;
     PrintText(letters.font, letters.texture, std::string_view(&letter.letter, 1), left + letter.x, top + letter.y,
-              {letter.scale, toColor(message->upper), toColor(message->lower)});
+              {letter.scale, toColor(message.upper), toColor(message.lower)});
   }
   constexpr std::size_t kA = 2;
-  if (m_messages.ShowsPrompt() && m_buttons[kA])
-    drawButton(kA, left + Messages::kWidth + static_cast<float>(m_buttons[kA]->width) / 2, top + Messages::kHeight / 2);
+  if (showsActions ? m_messages.WaitsForButton() : m_messages.ShowsPrompt()) {
+    if (showsActions) // a tap anywhere goes on; it pulses by itself
+      DrawTouchPicture(TouchSign::Tap, left + Messages::kWidth + kRadius, top + Messages::kHeight / 2, kRadius);
+    else if (m_buttons[kA])
+      drawButton(kA, left + Messages::kWidth + static_cast<float>(m_buttons[kA]->width) / 2, top + Messages::kHeight / 2);
+  }
 }
 
 } // namespace vexxed

@@ -116,7 +116,7 @@ static void TestChoice() {
   show.messages.Add({"Yes or no?<respond 3 4>", {}, {}, 1, true});
   show.Run(3, {false, false, 0});
   show.Run(0.1f, {false, false, 1}); // not one of them
-  CHECK(show.messages.Now());
+  CHECK(show.messages.Now() && show.messages.Awaits(3) && show.messages.Awaits(4) && !show.messages.Awaits(1));
   show.Run(0.1f, {false, false, 4});
   CHECK(!show.messages.Now() && show.answers == (std::vector<int>{Messages::kFirstChoice + 3, Messages::kOver}));
 }

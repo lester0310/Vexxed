@@ -406,6 +406,9 @@ int RunProgram(int argc, char* argv[]) {
     };
     lastSeconds = passed.count();
     scene.hasTouchButtons = input.touch.ShowsPlayButtons();
+    vexxed::showsActions = input.touch.IsShown() && input.touch.GetStyle() == vexxed::TouchControls::Style::Phone;
+    vexxed::showsPlayButtons = scene.hasTouchButtons;
+    vexxed::SetBackAtOnce(!scene.hasTouchButtons);
     if (scene.sounds)
       scene.sounds->player.Update(step);
     if (menuPart && menuPart->sounds) {

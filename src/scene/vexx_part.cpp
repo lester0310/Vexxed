@@ -261,6 +261,8 @@ vexxed::TouchHints ButtonHints(const Scene& scene) {
   const vexxed::Vexx& vexx = play.Get();
   out = vexx.ButtonHints(scene.vexx->settings);
   out.hasVexx = true;
+  if (scene.stage)
+    out.answers = scene.stage->Answers();
   out.isWatching = !scene.PlayerMovesVexx() && !scene.smallGame.HoldsVexx(); // a small game takes him away, but is played
   using Deed = vexxed::Play::Deed;
   const bool listens = scene.PlayerMovesVexx() && !play.IsLooking();

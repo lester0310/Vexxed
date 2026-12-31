@@ -205,10 +205,8 @@ std::vector<Messages::Told> Messages::Update(float seconds, const Buttons& butto
   return told;
 }
 
-bool Messages::ShowsPrompt() const {
-  return m_now && (m_now->isWaiting || (m_now->shown == m_now->text.size() && !m_now->IsTimed() && !m_now->isMenu)) &&
-         (static_cast<int>(m_now->blinking * 2) & 1) != 0;
-}
+bool Messages::WaitsForButton() const { return m_now && (m_now->isWaiting || (m_now->shown == m_now->text.size() && !m_now->IsTimed() && !m_now->isMenu)); }
+bool Messages::ShowsPrompt() const { return WaitsForButton() && (static_cast<int>(m_now->blinking * 2) & 1) != 0; }
 
 std::vector<Messages::Letter> Messages::Letters() const {
   std::vector<Letter> letters;

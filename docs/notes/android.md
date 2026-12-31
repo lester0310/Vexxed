@@ -83,7 +83,8 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
 - Mods can be imported only from a `.zip` file, not from a folder.
 - The game always fills the screen, so the settings have no rows for the window. It begins with low quality, 720 lines and at most 60
   frames a second; the player can choose more.
-- Back is the Escape key: it goes back in the menus, and pauses and continues in a level.
+- Back is the Escape key: it goes back in the menus, and pauses and continues in a level. One swipe is enough in the menus. While the
+  buttons for playing are shown it takes two, as the thumbs are near the sides (`SetBackAtOnce`). Android 10 always needs two.
 - The menus have no buttons on the screen: they are tapped themselves (see below), and Back is the key of the system. A computer with a
   touchscreen keeps its own buttons, which copy a controller, in menus and in levels (`TouchControls::Style::Classic`); nothing of what
   follows changes the versions for computers.
@@ -109,6 +110,10 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
   anywhere. This is `menu/menu_taps`, which works with all menus of the disc, because it only uses the places of their widgets. On the
   pages with the settings (`menu/page_taps`), a tap chooses a row and a tap on the chosen one changes it. Large rows change at once when
   their value is tapped, but not those that bring back or start something. A finger that goes up or down moves through the rows.
+- "A Accept" and "B Back" are not shown in the menus and on the pages with the settings: a tap accepts, and the Back of the system goes back.
+  `FindNeedlessHints` in `menu/menu_taps` finds them by their picture and place in the lower corners. "Listen" in Reia's diary stays, as no
+  entry does the same. The arrows at the sides and above and below stay and can be tapped. With a controller all of them come back.
+- Back keeps a changed volume (`WithBackThatKeeps`). On the discs it takes the change back, and only A keeps it.
 - Where the player chooses a heart, at the door of a world and in the inventory, a tap goes to that heart and shows its riddle. Another tap on it takes it.
 - The settings leave out what only a computer has: the window and the keys. The dead zone, vibration and layout of controllers, and when the buttons on the
   screen hide, are there only while a controller is connected.
