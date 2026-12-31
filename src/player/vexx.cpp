@@ -1206,9 +1206,17 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     // He can run up a slide for a moment.
     constexpr float kRunsUp = 2;
     const bool runsUp = action == Action::Move && Length(velocity) > kRunsUp && Dot(Forward(), m_ground) < 0;
-    if (!onGround && action != Action::Slide)
+    if (!onGround && action != Action::Slide) {
+      // His feet have already gone down over the edge; he falls on with that speed and does not stop in the air for a frame.
+      const float down = m_downSpeed;
       Change(m_carries ? Action::CarryFall : Action::Fall);
-    else if (action == Action::Slide)
+      if (down < 0) {
+        velocity[1] = down - Weight(settings, world);
+        MoveInAir(world, {0, velocity[1] * kStep, 0});
+        if (onGround)
+          Land(settings);
+      }
+    } else if (action == Action::Slide)
       AdvanceSlideExit();
     else if (StandsOnSlide() && !runsUp)
       StartSlide(settings);
@@ -1240,6 +1248,7 @@ void Vexx::EndStep(const Vector& before) {
   ClampSpeed(), DropWhenBusy();
   m_stepsWithoutWall = m_wall ? 0 : m_stepsWithoutWall + 1;
   m_realVelocity = (position - before) * (1 / kStep);
+  m_downSpeed = velocity[1];
   m_speeds[m_nextSpeed] = m_wantedSpeed; // UpdateWalkAnimPair: what the stick asks for. On ice his legs run before he gets on.
   m_nextSpeed = (m_nextSpeed + 1) % m_speeds.size();
   averageSpeed = 0;

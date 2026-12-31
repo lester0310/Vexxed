@@ -51,7 +51,7 @@ def play(scene, options):
         steer.write_text("-\n" * round(settle * 60) + "".join(frame[9] + "\n" for frame in frames), encoding="utf-8")
         saves = pathlib.Path(folder, "saves")
         saves.mkdir()
-        command = [options.build / "vexxed", options.disc, "--headless", "--no-mods", "--play", "--saves", saves,
+        command = [options.build / "vexxed", options.disc, "--headless"] + (["--mod", options.mod] if options.mod else ["--no-mods"]) + ["--play", "--saves", saves,
                    "--level", (scene / "level.txt").read_text(encoding="utf-8").strip(), "--input", keys, "--frames", str(count),
                    "--trace", whole, "--steer", steer] + (["--from", ",".join(map(str, start))] if start else [])
         done = subprocess.run(command, capture_output=True, text=True, errors="replace")
@@ -69,6 +69,7 @@ def main():
     parser.add_argument("disc")
     parser.add_argument("scenes", nargs="*", type=pathlib.Path)
     parser.add_argument("--build", default=ROOT / "build/release", type=pathlib.Path)
+    parser.add_argument("--mod", type=pathlib.Path, help="a mod that has the level of the scenes, see tools/physics_level.py")
     parser.add_argument("--keep", action="store_true", help="leave the port's trace in the scene's folder, as port.tsv")
     options = parser.parse_args()
     scenes = options.scenes or sorted(path.parent for path in (ROOT / "tests/scenes").glob("*/input.txt"))

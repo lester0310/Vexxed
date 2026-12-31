@@ -965,6 +965,24 @@ static void TestMovementRules() {
     wall.Run(0.6f, {});
     CHECK(!wall.vexx.onGround && wall.vexx.position[0] > 2 && wall.vexx.AirControl() == 1);
   }
+  // He runs over an edge: his feet are already on their way down, and he falls on with that speed. He does not stop in the air for a
+  // step first (measured in the original with the test level: -3.5 m/s in the first step of the fall).
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(-3, 3, -3, 3, 0, 6);
+    Try edge(level.Build(), {0, 6, 0});
+    float before = 0, first = 1, dropped = 0;
+    edge.Run(2, kRun, [&] {
+      if (edge.vexx.action == Vexx::Action::Fall && first > 0) {
+        first = edge.vexx.velocity[1];
+        dropped = before - edge.vexx.position[1];
+      }
+      before = edge.vexx.position[1];
+    });
+    CHECK(first < -2.5f && first > -5 && dropped > 0.04f);
+  }
+
   // The same for what does not stop him, such as a pickup that he flies through; not in the step of the lock itself.
   {
     Try through(Flat(), {0, 40, 0});

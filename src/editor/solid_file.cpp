@@ -224,6 +224,18 @@ std::vector<std::uint8_t> WriteSolidFile(const CollisionMesh& mesh, const std::s
       Little(nodes, child, isLong ? 3 : 2);
   }
   out.Add("Vect", group, std::move(corners));
+  // CCollisionOctree::Load of the original also wants the box that just holds all corners.
+  Bytes bounds;
+  for (std::size_t i = 0; i < 3; ++i) {
+    float low = mesh.corners.empty() ? 0 : mesh.corners[0][i], high = low;
+    for (const Vector& corner : mesh.corners) {
+      low = std::min(low, corner[i]);
+      high = std::max(high, corner[i]);
+    }
+    Float(bounds, low);
+    Float(bounds, high);
+  }
+  out.Add("Boun", group, std::move(bounds));
   out.Add("SBou", group, std::move(box));
   out.Add("Face", group, std::move(faces));
   out.Add("FaLi", group, std::move(lists));

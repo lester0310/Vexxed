@@ -146,6 +146,45 @@ First use: the shards of a copy of the Podling garden got another flag on their 
 same distance; with the flag 2 he does not touch them at all. That is the rule of `LinkedLevel::ShapeFlags`. A ball of 3 m at the scale
 0.6 was touched when the nearest ball of his body was 2.12 m away: radius times scale plus 0.3.
 
-Not done yet: a level made by the editor in the original. Its ground is a `.mtf` that the game can read for the collision; whether
-the game accepts it without a picture of its own was not tried.
+## The test level (`tools/physics_level.py`)
 
+One level of our own that has every kind of ground and object that a comparison needs, so that nobody has to look for a place in the
+game. Both games load the same files.
+
+    python3 tools/physics_level.py orig/rom.rvz build      the mod for the port and the disc folder for Dolphin, in build/physics
+    python3 tools/physics_level.py orig/rom.rvz record     records the scenes of tests/physics in the original
+    python3 tools/physics_level.py orig/rom.rvz compare    plays them in the port and compares
+
+- `vexxed-physics-level` (`src/tools/physics_level_main.cpp`) writes the level as a world of the editor: `data\levels\custom\physics\physics.atr`.
+  The ground is made in the code; the objects are the lines of `tests/physics/objects.txt`.
+- For the original, the tool extracts the disc once with `dolphin-tool`, and writes `patch0.tre` with the level, its list and its inner
+  archive. List and inner archive are those of a level of the game, the donor (`DONOR`, the Podling garden), plus the files of our level.
+  So the objects can only have types that the donor has: its creatures, platforms, pickups and crates. The tool names those that are missing.
+- The ground of the original needs a picture: without a `MESH` part the game never gives the level its collision
+  (`CGeometry::LoadFinished` calls `HandleMeshLoaded` only then). The tool borrows the picture of the smallest model of the donor.
+- Two faults of the editor's ground file came out on the way, and are fixed: its parts were not linked to their first child and to
+  the next one beside them, which `Iff::seekForm` of the original follows, and the box `Boun` was missing in the collision.
+- A scene is a folder as in `tests/scenes`, with `level.txt`, `start.txt` and `input.txt`. Turned by -90 degrees he runs towards +x.
+
+The lanes go towards +x from x = 0, are 10 m wide, and Vexx starts at -10, 0, 0:
+
+| z | What is there |
+|---|---|
+| 0 | Flat ground. Behind the start, platforms 6 m (x -50 to -40) and 15 m high (x -80 to -70) to fall from |
+| 20, 40, 60, 80 | Slopes of 15, 30, 40 and 50 degrees, 10 m long, each with a platform of 8 m at its top |
+| -20 | Steps of 0.2 m, 0.36 m, 0.5 m and 1 m, then a wall of 12 m |
+| -40 | Two walls of 14 m, 4 m apart (x 2 and x 6) |
+| -60 | Ledges 1.6 m, 2.2 m and 3 m high |
+| -80 | Platforms 2 m high with gaps of 4 m and 7 m |
+| 100 | Objects: a health pickup, shards, a crate, a pole |
+| -100 | A Puggle |
+
+What the first thirteen scenes found:
+
+- **Fixed:** over an edge the port stopped in the air for one step and began its fall with no speed. The original falls on with the speed
+  that his feet already have (-3.5 m/s at a run). He was 0.3 m too high after 0.1 s and landed 0.1 s late.
+- **Known, not fixed** (`known.txt` of the scene): a step of 0.2 m slows the original for a moment; against a slope of 50 degrees the
+  original stops 7 cm before it and does not bounce back; at the end of a skid on an edge the original slips off at once; a small drift
+  after a jump that falls short.
+
+Not done yet: scenes that record the objects themselves (the traces only have Vexx), and moving platforms.
