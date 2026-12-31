@@ -46,6 +46,9 @@ Code: `src/game/camera_shots.*`, test `camera_shots`.
   for `t` seconds after its last letter, or 3 if there is none.
 - Three lines fit. More move up, or with `autp` wait for A.
 - `<1>` to `<11>` in a text are pictures of buttons, `<pause>` waits for A, and `<respond ...>` for one of the buttons Y, X, A, B.
+- With the buttons of the phone (`showsActions`), a text shows the picture of the move in place of the letter, the same as on the button to press.
+  `menu/action_buttons` says which: mostly it follows from the button, and a table has the texts where it is another move, such as the high jump.
+  Yes and No in a question can be tapped, and a tap beside them does nothing. With a controller the pictures of the disc come back.
 - When a text is over, its target gets the cause `Vmsg`. The first level uses this to go on.
 - `t` below 0 ends all texts, without `Vmsg`.
 

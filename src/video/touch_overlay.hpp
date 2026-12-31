@@ -3,6 +3,7 @@
 #pragma once
 
 #include "input/touch_controls.hpp"
+#include "menu/action_buttons.hpp"
 
 #include <filesystem>
 
@@ -15,5 +16,11 @@ void LoadTouchPictures(const std::filesystem::path& folder);
 
 // On top of everything else. Nothing if they are hidden. `passed`: seconds since the last frame
 void DrawTouchControls(const TouchControls& touch, float passed);
+
+// For the texts and menus: a move as it looks on its button, or a sign, around this place. The setting for the opacity of the buttons does
+// not count here.
+void DrawTouchPicture(const ActionPicture& picture, float x, float y, float radius, float opacity = 1);
+// Light behind an answer, so that it looks like something to tap
+void DrawTouchAnswer(const TouchAnswer& answer);
 
 } // namespace vexxed

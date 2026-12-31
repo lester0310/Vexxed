@@ -148,6 +148,21 @@ void TouchControls::Down(std::uint64_t finger, float x, float y) {
   Finger one{finger, Role::Nothing, TouchButton::Jump, x, y, x, y};
   const auto isFree = [&](Role role) { return std::none_of(m_fingers.begin(), m_fingers.end(), [&](const Finger& other) { return other.role == role; }); };
   const Place* place = wasShown ? Find(x, y) : nullptr; // nobody presses a button that is not there yet
+  if (m_style == Style::Phone && m_mode == Mode::Play && !m_hints.answers.empty() && (!place || m_hints.isWatching)) {
+    for (const TouchAnswer& answer : m_hints.answers)
+      if (x >= answer.left && x <= answer.right && y >= answer.top && y <= answer.bottom) {
+        constexpr TouchButton kButtons[] = {TouchButton::Y, TouchButton::X, TouchButton::Jump, TouchButton::B}; // not A, which is also Start
+        one.role = Role::Button;
+        one.button = kButtons[answer.choice - 1];
+        m_tapped.set(static_cast<std::size_t>(one.button));
+        Shake(0.4f, 15);
+        break;
+      }
+    if (one.role == Role::Button || !place || place->button != TouchButton::Pause) {
+      m_fingers.push_back(one);
+      return;
+    }
+  }
   const bool watches = m_style == Style::Phone && m_mode == Mode::Play && (m_hints.isWatching || !m_hints.hasVexx);
   if (watches && place && (place->button != TouchButton::Pause || !m_hints.hasVexx))
     place = nullptr; // it is not shown

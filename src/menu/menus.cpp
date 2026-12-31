@@ -341,7 +341,7 @@ void Menus::Update(float seconds, const LevelLinks::Buttons& fromButtons, const 
     return;
   }
   const LevelLinks::Buttons all = WithFinger(fromButtons, finger);
-  const LevelLinks::Buttons buttons = m_screens.empty() ? all : WithoutNeedlessStart(all, m_screens.back()->Links());
+  const LevelLinks::Buttons buttons = m_screens.empty() ? all : m_screens.back()->Adapt(all);
   // Only the one on top feels the buttons, and those below stand still.
   if (!m_screens.empty()) {
     MenuScreen& top = *m_screens.back();

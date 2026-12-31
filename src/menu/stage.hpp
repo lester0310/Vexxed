@@ -7,6 +7,7 @@
 #include "files/game_text.hpp"
 #include "files/links.hpp"
 #include "files/texture.hpp"
+#include "input/touch_hints.hpp"
 #include "menu/messages.hpp"
 
 #include <array>
@@ -33,6 +34,7 @@ public:
   // The buttons for fingers are shown, so the meter of his health is in the upper right corner: the name of the level is written below it.
   void MakeRoomForTouch(bool hasTouchButtons) { m_nameIsLower = hasTouchButtons; }
   bool HasController() const { return m_messages.HasController(); }
+  std::vector<TouchAnswer> Answers() const; // of a question that waits, where they are on the screen
   bool HasMessage() const { return m_messages.Now() != nullptr; }
   // The world he is in: the value 52 of game.hst. Its name is there for some seconds at the start of a level. (The link that shows it again
   // when the value changes is not for the GameCube.)
@@ -53,6 +55,8 @@ private:
   static std::optional<Texture> LoadPicture(GameFiles& files, const std::string& name, std::string& error);
   std::string FindText(const std::string& file, int number) const;
   void DrawName(float side) const;
+  void DrawMessage(const Message& message) const;
+  std::array<float, 2> TextCorner() const; // left and top
 
   Letters m_letters, m_oldLetters;
   Texture m_box, m_bar;

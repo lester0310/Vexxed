@@ -1,5 +1,6 @@
 // Tests of fingers on the menus of the game.
 #include "link_builder.hpp"
+#include "menu/action_buttons.hpp"
 #include "menu/menu_taps.hpp"
 #include "video/flying_camera.hpp"
 
@@ -149,7 +150,67 @@ static void TestHearts() {
   CHECK(menu.Tap(320, 400) == 0 && menu.links->ChosenHeart() == 7); // far below them
 }
 
+// "Accept" and "Back" are not there for a finger, but "Listen" is, which is no entry
+static void TestHints() {
+  Menu menu;
+  const auto accept = menu.Add({-24, -18, 0}, {2, 2, 1}, {Words("w_bm", "Textures\\osg_bf_a.tga")});
+  const auto words = menu.Add({-21, -18, 0}, {2, 2, 1}, {Words("w_tmf", "$\\Data\\Text\\FrontEnd.txm"), Value("w_tmn", 1)});
+  const auto back = menu.Add({24, -18, 0}, {2, 2, 1}, {Words("w_bm", "Textures\\osg_bf_bbutton.tga")});
+  menu.Add({0, 5, 0}, {2.5f, 1, 1}, {Words("w_bm", "Textures\\Arrow_UP.tga")});
+  menu.Begin(LevelLinks::kNone);
+  showsActions = true;
+  const auto hidden = FindNeedlessHints(*menu.widgets, *menu.links);
+  CHECK(hidden == (std::vector<std::size_t>{accept, words, back}));
+  CHECK(menu.Tap(80, 420) == 0 && menu.Tap(560, 420) == 0 && menu.Tap(320, 190) == MenuButton::kUp);
+  showsActions = false;
+  CHECK((menu.Tap(80, 420) & MenuButton::kA) != 0 && (menu.Tap(560, 420) & MenuButton::kB) != 0);
+
+  Menu diary;
+  diary.Add({-24, -18, 0}, {2, 2, 1}, {Words("w_bm", "Textures\\osg_bf_a.tga")});
+  diary.Add({-21, -18, 0}, {2, 2, 1}, {Words("w_tmf", "$\\Data\\Text\\ADDENDUM.txm"), Value("w_tmn", 28)});
+  diary.Begin(LevelLinks::kNone);
+  showsActions = true;
+  CHECK(FindNeedlessHints(*diary.widgets, *diary.links).empty() && (diary.Tap(80, 420) & MenuButton::kA) != 0);
+  showsActions = false;
+}
+
+// In the app nothing says "Accept", so Back keeps a volume. Everywhere else it stays Back, such as in a question.
+static void TestBack() {
+  Menu menu;
+  Parts links = TakesFocus(1);
+  for (const std::uint32_t button : {MenuButton::kA, MenuButton::kB})
+    links.push_back(LinkOf(Cause("CoBu", {Value("agc", button)}), {Event("Play sound")}));
+  const auto question = menu.Add({0, 12, 0}, {16, 6, 1}, {Value("w_sp", 1)}, links);
+  links = {links.begin() + 1, links.end()};
+  links.push_back(LinkOf(Cause("CoBu", {Value("agc", MenuButton::kLeft), Value("c", 2)}), {Event("Play sound")}));
+  const auto volume = menu.Add({0, 0, 0}, {30, 6, 1}, {Value("w_sp", 1)}, std::move(links));
+  menu.Begin(question);
+  constexpr std::uint32_t kBack = MenuButton::kB | MenuButton::kBack;
+  const auto back = [&] { return WithBackThatKeeps({kBack, 0, kBack}, *menu.widgets, *menu.links); };
+  showsActions = true;
+  CHECK(back().pressed == kBack);
+  CHECK(menu.links->GiveFocus(volume, menu.output) && back().pressed == MenuButton::kA && back().held == MenuButton::kA);
+  showsActions = false;
+  CHECK(back().pressed == kBack);
+}
+
+// The pictures of moves that take the place of the letters
+static void TestActions() {
+  CHECK(MenuButtonOn("data\\textures\\frontend\\controls\\osg_bf_a.tga") == (MenuButton::kA | MenuButton::kStart) && MenuButtonOn("osg_bf_dpadlr.tga") == 0);
+  CHECK(ActionInMenu(MenuButton::kA | MenuButton::kStart) == ActionPicture(TouchIcon::Use) && ActionInMenu(MenuButton::kB | MenuButton::kBack) == ActionPicture(TouchIcon::LetGo));
+  CHECK(ActionInMenu(MenuButton::kL) == ActionPicture(TouchSign::Left) && ActionInMenu(MenuButton::kR) == ActionPicture(TouchSign::Right));
+  const std::string file = "data\\text\\addendum.txm"; // the texts of the training
+  CHECK(ActionInText(file, 88, 2) == ActionPicture(TouchIcon::Jump) && ActionInText(file, 102, 2) == ActionPicture(TouchIcon::HighJump));
+  CHECK(ActionInText(file, 137, 3) == ActionPicture(TouchIcon::Slash) && ActionInText(file, 138, 3) == ActionPicture(TouchIcon::Uppercut));
+  CHECK(ActionInText(file, 138, 8) == ActionPicture(TouchIcon::Crouch) && ActionInText(file, 139, 8) == ActionPicture(TouchIcon::GroundBlast));
+  CHECK(ActionInText("", 0, 2) == ActionPicture(TouchIcon::Jump) && ActionInText("", 138, 3) == ActionPicture(TouchIcon::Slash)); // of a mod
+  CHECK(ActionInText(file, 77, 6) == ActionPicture(TouchSign::Stick) && ActionInText(file, 152, 10) == ActionPicture(TouchSign::Drag));
+}
+
 int main() {
+  TestActions();
+  TestHints();
+  TestBack();
   TestStart();
   TestHearts();
   TestEntries();

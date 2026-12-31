@@ -1,10 +1,12 @@
 #include "menu_screen.hpp"
 
+#include "menu/action_buttons.hpp"
 #include "menu/made_words.hpp"
 #include "mods/load_model.hpp"
 #include "video/picture.hpp"
 #include "video/lights.hpp"
 #include "video/text.hpp"
+#include "video/touch_overlay.hpp"
 
 #include <dolphin/gx.h>
 #include <dolphin/mtx.h>
@@ -112,6 +114,10 @@ std::unique_ptr<MenuScreen> MenuScreen::ForLevel(const LinkedLevel& level, Level
 }
 
 std::uint32_t MenuScreen::Feel(const MenuFinger* finger) { return m_taps.Update(finger, *m_widgets, Links(), m_reactions->ForLinks()); }
+
+LevelLinks::Buttons MenuScreen::Adapt(const LevelLinks::Buttons& buttons) {
+  return WithBackThatKeeps(WithoutNeedlessStart(buttons, Links()), *m_widgets, Links());
+}
 
 void MenuScreen::Update(float seconds, const LevelLinks::Buttons& buttons) {
   Links().SetButtons(buttons);
@@ -379,6 +385,10 @@ Widgets::Writing MenuScreen::Write(const Widget& widget) {
 void MenuScreen::Draw(float seconds, bool everything) {
   std::vector<std::size_t> order = m_widgets->Order(Links());
   std::erase_if(order, [&](std::size_t i) { return !Links().Get(m_widgets->All()[i].object).IsDrawn(); });
+  if (showsActions) {
+    const std::vector<std::size_t> hints = FindNeedlessHints(*m_widgets, Links());
+    std::erase_if(order, [&](std::size_t i) { return std::find(hints.begin(), hints.end(), m_widgets->All()[i].object) != hints.end(); });
+  }
   // As in CLevel::Render: first the objects of the level and the effects, then the pictures. So a glow lies behind a picture.
   if (m_reactions) { // else they belong to the level
     // They are in the space of the level, of which the screen shows 64 x 48 units.
@@ -418,7 +428,12 @@ void MenuScreen::DrawPicture(const Widget& widget) {
   }
   if (widget.backgroundOpacity > 0)
     DrawBox(ToVector(widget.background), widget.backgroundOpacity * state.opacity, {box.left, box.top, box.left + box.width, box.top + box.height});
-  if (const Texture* picture = GetPicture(widget)) { // CWidget::RenderSprite
+  const Texture* const picture = GetPicture(widget);
+  if (const std::uint32_t button = picture && showsActions ? MenuButtonOn(widget.picture) & ~(MenuButton::kUp | MenuButton::kDown) : 0; button != 0) {
+    const float middleX = box.left + box.width / 2, middleY = box.top + box.height / 2;
+    constexpr float kRadius = 14; // like in the texts, whatever size the picture on the disc has
+    DrawTouchPicture(m_level ? ActionInMenu(button) : ActionInLevel(), middleX, middleY, kRadius, state.opacity);
+  } else if (picture) { // CWidget::RenderSprite
     // With the number of a text, even one that does not exist, it always fills its place.
     const bool fills = !widget.text.empty() || widget.textNumber != 0 || !widget.textFile.empty();
     const auto align = [&](int how, float start, float room, float size) {

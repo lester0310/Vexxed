@@ -1,8 +1,10 @@
 #include "graphics_screen.hpp"
 
+#include "menu/action_buttons.hpp"
 #include "video/flying_camera.hpp"
 #include "video/picture.hpp"
 #include "video/text.hpp"
+#include "video/touch_overlay.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -196,7 +198,8 @@ void GraphicsScreen::Draw(float) {
     if (TabCount() > 1) {
       constexpr float kTabY = 51, kTabH = 17;
       const std::string hint = "L / R";
-      print(hint, kLeft, kTabY, 13, kUsual, kUsualLower);
+      if (!showsActions) // the names are tapped
+        print(hint, kLeft, kTabY, 13, kUsual, kUsualLower);
       const float slotW = (kRight - kLeft - 60) / static_cast<float>(TabCount());
       for (int i = 0; i < TabCount(); ++i) {
         const float cx = kLeft + 60 + slotW * (static_cast<float>(i) + 0.5f);
@@ -376,30 +379,34 @@ void GraphicsScreen::Draw(float) {
     return found == m_texts.end() ? std::string() : found->second;
   };
   const auto addHint = [&](float left, float right, std::uint32_t button) { m_layout.hints.push_back({left - 8, kHints - 7, right + 8, kHints + kButton + 5, button}); };
-  addHint(kLeft - 10, kLeft + 16 + width(text(kSelectText), 17), MenuButton::kA | MenuButton::kStart);
-  addHint(kRight - 16 - width(text(kBackText), 17), kRight + 10, MenuButton::kB);
-  if (m_accept)
-    DrawPicture(*m_accept, {kLeft - 10, kHints, kLeft - 10 + kButton, kHints + kButton}, {0, 0, 1, 1}, appears);
-  print(text(kSelectText), kLeft + 16, kHints + 1, 17, kUsual, kUsualLower);
+  const auto drawButton = [&](const std::optional<Texture>& picture, std::uint32_t button, float x) {
+    if (showsActions)
+      DrawTouchPicture(ActionInMenu(button), x + kButton / 2, kHints + kButton / 2, 13, appears);
+    else if (picture)
+      DrawPicture(*picture, {x, kHints, x + kButton, kHints + kButton}, {0, 0, 1, 1}, appears);
+  };
+  if (!showsActions) { // in the app, a row is tapped, and Back is that of the system
+    addHint(kLeft - 10, kLeft + 16 + width(text(kSelectText), 17), MenuButton::kA | MenuButton::kStart);
+    addHint(kRight - 16 - width(text(kBackText), 17), kRight + 10, MenuButton::kB);
+    drawButton(m_accept, MenuButton::kA, kLeft - 10);
+    print(text(kSelectText), kLeft + 16, kHints + 1, 17, kUsual, kUsualLower);
+    drawButton(m_back, MenuButton::kB, kRight + 10 - kButton);
+    print(text(kBackText), kRight - 16 - width(text(kBackText), 17), kHints + 1, 17, kUsual, kUsualLower);
+  }
   if (Now() == Tab::Mods && m_mods->IsOnMod()) {
     float x = 225;
     for (const auto& [button, hint] : {std::pair(&m_y, StrongerHint(m_language)), std::pair(&m_x, DeleteHint(m_language))}) {
-      if (*button)
-        DrawPicture(**button, {x, kHints, x + kButton, kHints + kButton}, {0, 0, 1, 1}, appears);
+      drawButton(*button, button == &m_y ? MenuButton::kY : MenuButton::kX, x);
       print(hint, x + 26, kHints + 1, 17, kUsual, kUsualLower);
       addHint(x, x + 26 + width(hint, 17), button == &m_y ? MenuButton::kY : MenuButton::kX);
       x += 46 + width(hint, 17);
     }
   }
   if (Now() == Tab::Worlds && m_worlds->RowCount() != 0) {
-    if (m_x)
-      DrawPicture(*m_x, {225, kHints, 225 + kButton, kHints + kButton}, {0, 0, 1, 1}, appears);
+    drawButton(m_x, MenuButton::kX, 225);
     print(EraseHint(m_language), 251, kHints + 1, 17, kUsual, kUsualLower);
     addHint(225, 251 + width(EraseHint(m_language), 17), MenuButton::kX);
   }
-  if (m_back)
-    DrawPicture(*m_back, {kRight + 10 - kButton, kHints, kRight + 10, kHints + kButton}, {0, 0, 1, 1}, appears);
-  print(text(kBackText), kRight - 16 - width(text(kBackText), 17), kHints + 1, 17, kUsual, kUsualLower);
 }
 
 } // namespace vexxed

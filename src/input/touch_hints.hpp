@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 namespace vexxed {
 
@@ -17,6 +18,9 @@ enum class TouchIcon : std::uint8_t {
 // A file of each in the folder touch-icons of the player, with .png at its end. Without it the button shows a simple sign.
 constexpr const char* kTouchIconNames[] = {"jump", "high", "long", "wall", "pull", "leap", "stonejump", "hop", "slash", "upper", "dash", "kick",
                                            "fire", "throw", "drop", "swim", "open", "carry", "crouch", "blast", "dive", "claws", "ignite"};
+
+// Signs for what is no button: the stick, a finger that drags the camera, a tap anywhere, and the pages to both sides
+enum class TouchSign : std::uint8_t { Stick, Drag, Tap, Left, Right };
 
 // What a picture is about: the color of its button
 enum class TouchColor : std::uint8_t { Attack, Jump, Ground, Water, Power, Fire, Stone };
@@ -34,6 +38,12 @@ constexpr TouchColor ColorOf(TouchIcon icon) {
   }
 }
 
+// An answer to a question of somebody, to be tapped: its place on the screen, and which one it is, from 1 to 4: Y, X, A, B
+struct TouchAnswer {
+  float left, top, right, bottom;
+  int choice;
+};
+
 struct TouchHints {
   TouchIcon jump = TouchIcon::Jump, attack = TouchIcon::Slash, crouch = TouchIcon::Crouch;
   bool jumpFaded = false, attackFaded = false, crouchFaded = false; // a press would do nothing now
@@ -45,6 +55,7 @@ struct TouchHints {
   bool isHeld = false;      // something holds him: only the stick helps
   bool hasVexx = false;     // a level with him runs. Without him there are no buttons at all
   bool isWatching = false;  // the player does not move him now, as in a scene: nothing but Pause is shown, and a tap anywhere is A
+  std::vector<TouchAnswer> answers; // while a question waits. Then a tap beside them does nothing.
 
   // The power of his claws
   float power = 0;    // how many of its parts are full, such as 1.5

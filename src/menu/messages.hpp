@@ -30,6 +30,8 @@ struct Message {
   bool canBeReplaced = false;   // by the next one
   bool hasPages = false;        // instead of lines that move up
   float seconds = 0;            // that it stays; 0: 3 seconds, or until the button
+  std::string file = {};        // where it is from, and its number there; empty: it is no text of the game
+  int number = 0;
 };
 
 class Messages {
@@ -71,7 +73,10 @@ public:
   bool HasController() const { return m_restoring > 0 || (m_now && m_now->message.needsButton); }
   std::vector<Letter> Letters() const; // of the text now
   const Message* Now() const { return m_now ? &m_now->message : nullptr; }
-  bool ShowsPrompt() const; // the button A blinks
+  // A question has been shown, and this answer, from 1 to 4, is one that counts
+  bool Awaits(int choice) const { return m_now && m_now->isMenu && m_now->shown == m_now->text.size() && m_now->choices[static_cast<std::size_t>(choice - 1)]; }
+  bool WaitsForButton() const; // A
+  bool ShowsPrompt() const;    // that button blinks
   // How far the box and the text have come up, from 0 to 1
   float Box() const { return Ease(m_box); }
   float Slide() const { return Ease(m_slide); }

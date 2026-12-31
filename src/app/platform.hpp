@@ -25,6 +25,10 @@ GraphicsSettings UsualGraphics();
 // The name of a file from the picker of the system. Empty: it is that of the path. Android's picker gives no paths.
 std::string NameOfChosenFile(const std::string& path);
 
+// Whether one swipe is enough for the back gesture of Android. While playing it takes two, as the thumbs are near the sides.
+// Call every frame. Computers have no such gesture.
+void SetBackAtOnce(bool isAtOnce);
+
 // Calls `leave` when the app goes to the background, where the system may end it. SDL then stops the program before it sees any
 // event, so this cannot wait for the next frame. Computers never do this.
 class BackgroundWatch {

@@ -1,5 +1,6 @@
 #include "menu/menu_taps.hpp"
 
+#include "menu/action_buttons.hpp"
 #include "video/flying_camera.hpp"
 
 #include <algorithm>
@@ -13,7 +14,7 @@ namespace {
 
 constexpr float kWidth = 640, kHeight = 480;
 constexpr float kAround = 9;                        // a finger is not exact: how far beside an entry it may be
-constexpr float kWordsBeside = 90, kAboveHint = 12; // the words of a button are to the left or to the right of its picture
+constexpr float kWordsBeside = 90, kAboveHint = 12, kAroundArrow = 40; // the words of a button are to the left or to the right of its picture
 
 float MiddleX(const Widget::Box& box) { return box.left + box.width / 2; }
 float MiddleY(const Widget::Box& box) { return box.top + box.height / 2; }
@@ -29,17 +30,6 @@ bool IsOnScreen(const Widget& widget, const Widget::Box& box, const LevelLinks& 
   return state.IsActive() && state.opacity > 0 && MiddleX(box) >= 0 && MiddleX(box) <= kWidth && MiddleY(box) >= 0 && MiddleY(box) <= kHeight;
 }
 
-std::uint32_t ButtonOf(std::string_view picture) {
-  static constexpr std::pair<std::string_view, std::uint32_t> kPictures[] = {
-      {"osg_bf_a.", MenuButton::kA | MenuButton::kStart}, {"osg_bf_bbutton.", MenuButton::kB | MenuButton::kBack},
-      {"osg_bf_x.", MenuButton::kX}, {"osg_bf_y.", MenuButton::kY},
-      {"osg_bf_ltrig", MenuButton::kL}, {"osg_bf_rtrig", MenuButton::kR}};
-  for (const auto& [name, button] : kPictures)
-    if (picture.find(name) != std::string_view::npos)
-      return button;
-  return 0;
-}
-
 struct Touched {
   std::size_t entry = LevelLinks::kNone;
   std::uint32_t buttons = 0;
@@ -49,16 +39,20 @@ Touched Find(const Widgets& widgets, const LevelLinks& links, float x, float y) 
   Touched entry, hint;
   float nearestEntry = 1, nearestHint = 1;
   bool hasAny = false;
+  const std::vector<std::size_t> hidden = showsActions ? FindNeedlessHints(widgets, links) : std::vector<std::size_t>();
   for (const Widget& widget : widgets.All()) {
-    const std::uint32_t button = widget.canHaveFocus ? 0 : ButtonOf(widget.picture);
+    const std::uint32_t button = widget.canHaveFocus ? 0 : MenuButtonOn(widget.picture);
     if (!widget.canHaveFocus && button == 0)
       continue;
     const Widget::Box box = widgets.Place(widget, links);
     if (!IsOnScreen(widget, box, links))
       continue;
     hasAny = true;
+    if (std::find(hidden.begin(), hidden.end(), widget.object) != hidden.end())
+      continue;
     // The entry with the focus is often larger than the others and covers a part of them, so the nearest middle counts.
-    const float distance = button == 0 ? DistanceIn(box, kAround, kAround, x, y) : DistanceIn(box, kWordsBeside, kAboveHint, x, y);
+    const bool isArrow = (button & (MenuButton::kUp | MenuButton::kDown)) != 0; // small, and without words
+    const float distance = button == 0 ? DistanceIn(box, kAround, kAround, x, y) : DistanceIn(box, isArrow ? kAroundArrow : kWordsBeside, kAboveHint, x, y);
     if (button == 0 && distance <= nearestEntry) {
       nearestEntry = distance;
       entry.entry = widget.object;
@@ -108,11 +102,51 @@ std::optional<float> FindPointer(const Widgets& widgets, const LevelLinks& links
 
 } // namespace
 
+std::vector<std::size_t> FindNeedlessHints(const Widgets& widgets, const LevelLinks& links) {
+  constexpr float kCorner = 180, kLowest = 400, kBeside = 110, kSameLine = 14; // on the PlayStation 2, "Back" is 165 from the side
+  std::vector<std::size_t> out;
+  for (const Widget& hint : widgets.All()) {
+    const Widget::Box place = widgets.Place(hint, links);
+    const float x = MiddleX(place), y = MiddleY(place);
+    const bool isInCorner = y > kLowest && (x < kCorner || x > kWidth - kCorner);
+    const bool isAcceptOrBack = isInCorner && (MenuButtonOn(hint.picture) & (MenuButton::kA | MenuButton::kB)) != 0;
+    if (hint.canHaveFocus || (!isAcceptOrBack && hint.picture.find("osg_bf_dpad") == std::string::npos) || !IsOnScreen(hint, place, links))
+      continue;
+    std::vector<std::size_t> words;
+    bool isMore = false; // "Listen" in the diary: this A does something that no entry does
+    for (const Widget& other : widgets.All()) {
+      const Widget::Box box = widgets.Place(other, links);
+      if (other.canHaveFocus || !other.picture.empty() || std::abs(MiddleX(box) - x) >= kBeside || std::abs(MiddleY(box) - y) >= kSameLine || !IsOnScreen(other, box, links))
+        continue;
+      words.push_back(other.object);
+      isMore = isMore || other.textFile.ends_with("addendum.txm");
+    }
+    if (isMore)
+      continue;
+    out.push_back(hint.object);
+    out.insert(out.end(), words.begin(), words.end());
+  }
+  return out;
+}
+
 LevelLinks::Buttons WithoutNeedlessStart(LevelLinks::Buttons buttons, const LevelLinks& links) {
   constexpr std::uint32_t kBoth = MenuButton::kA | MenuButton::kStart;
   if ((buttons.pressed & kBoth) == kBoth && links.Focus() != LevelLinks::kNone && links.FeelsPressed(links.Focus(), MenuButton::kA)) {
     buttons.pressed &= ~MenuButton::kStart;
     buttons.held &= ~MenuButton::kStart;
+  }
+  return buttons;
+}
+
+LevelLinks::Buttons WithBackThatKeeps(LevelLinks::Buttons buttons, const Widgets& widgets, const LevelLinks& links) {
+  constexpr std::uint32_t kSides = MenuButton::kLeft | MenuButton::kRight, kBoth = MenuButton::kB | MenuButton::kBack;
+  const std::size_t entry = links.Focus();
+  if (!showsActions || (buttons.pressed & MenuButton::kB) == 0 || entry == LevelLinks::kNone || !widgets.Find(entry))
+    return buttons;
+  // Only the volumes and the headphones change by left and right, and have an answer of their own to both A and B.
+  if ((links.FeelsHeld(entry, kSides) || links.FeelsPressed(entry, kSides)) && links.FeelsPressed(entry, MenuButton::kA) && links.FeelsPressed(entry, kBoth)) {
+    buttons.pressed = (buttons.pressed & ~kBoth) | MenuButton::kA;
+    buttons.held = (buttons.held & ~kBoth) | MenuButton::kA;
   }
   return buttons;
 }

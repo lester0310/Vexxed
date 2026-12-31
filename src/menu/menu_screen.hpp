@@ -52,6 +52,7 @@ public:
 
   // The buttons that a finger holds, see MenuTaps. Once a frame, before Update. `finger`: null if there is none
   std::uint32_t Feel(const MenuFinger* finger);
+  LevelLinks::Buttons Adapt(const LevelLinks::Buttons& buttons); // to this menu, see menu_taps.hpp
   // Once a frame. `buttons`: see LevelLinks::SetButtons; none if another screen is on top
   void Update(float seconds, const LevelLinks::Buttons& buttons);
   // On top of what is there. `everything`: see DrawModels
