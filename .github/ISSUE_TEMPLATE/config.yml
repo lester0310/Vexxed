@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Known differences from the original
+    url: https://github.com/lester0310/Vexxed/blob/main/docs/PORTING-PROGRESS.md
+    about: Is it on this list already?

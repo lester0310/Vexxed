@@ -73,7 +73,7 @@ class Dashboard(unittest.TestCase):
             milestones = files[f"{g.IMAGES}/milestones-{theme}.svg"]
             self.assertIn("1 / 2 functions, 0 / 1 tasks", milestones)
             self.assertIn(">0%</text>", milestones)
-        self.assertIn("Tasks%20done-1%20%2F%203-", files[g.README])
+        self.assertIn("Original%20functions%20covered-1%20%2F%202-d29922", files[g.README])
         self.assertEqual(s["rows"][1]["tasks"][0]["note"], "1 of 2 functions are written or replaced; 1 missing. the first")
         done = (root / g.TASKS).read_text(encoding="utf-8").replace('status = "waiting"\n  note = "the first"', 'status = "done"\n  done = "2026-01-02"\n  proof = "x"')
         (root / g.TASKS).write_text(done, encoding="utf-8")
