@@ -125,7 +125,6 @@ private:
   WorldsPage::Host ForWorlds();
   bool HasWorlds() { return m_hasWorlds && !FindCustomWorlds(m_files).empty(); }
   void OpenDiscQuestion();
-  bool IsPauseMenu() const;
   void Close(std::size_t number);
   void KeepSaved(MenuScreen& screen);
   void UpdatePopup(float seconds);

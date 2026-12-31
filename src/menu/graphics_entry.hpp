@@ -20,7 +20,4 @@ const TextPart* PictureOf(const LinkedLevel::Object& object);
 // `lower`: so far below "Default", in the units of the menu. False, and nothing changes, if the menu is not as expected.
 bool AddGraphicsEntry(LinkedLevel& options, float lower);
 
-// Shows the button X and `word` at the bottom of the pause menu, between "Select" and "Back". Menus opens the page.
-bool AddGraphicsHint(LinkedLevel& pause, const std::string& word);
-
 } // namespace vexxed

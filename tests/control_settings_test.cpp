@@ -105,6 +105,17 @@ static void TestControlsPageKeyRemapping() {
   CHECK(onPhone.Focus() == ControlsRow::Touch && onPhone.ValueOf(ControlsRow::Touch, 2) == "Automatic" && NameOf(ControlsRow::Touch, 2) == "Touch buttons");
   CHECK(NameOf(ControlsRow::KeyJump, 2) == "Jump key" && onPhone.Update(0.016f, {MenuButton::kRight, 0, MenuButton::kRight}).changed && settings.touchButtons == 1);
   CHECK(ControlSettings::Parse(settings.ToText()).touchButtons == 1);
+  // A phone has no keys to choose, and rows for controllers only while there is one.
+  isOnComputer = false;
+  const auto has = [](const ControlsPage& shown, ControlsRow row) { return std::find(shown.Rows().begin(), shown.Rows().end(), row) != shown.Rows().end(); };
+  const ControlsPage alone(settings);
+  CHECK(has(alone, ControlsRow::Sensitivity) && has(alone, ControlsRow::InvertY) && has(alone, ControlsRow::Defaults));
+  CHECK(!has(alone, ControlsRow::KeyJump) && !has(alone, ControlsRow::KeyFly) && !has(alone, ControlsRow::Rumble) && !has(alone, ControlsRow::Layout));
+  isControllerConnected = true;
+  const ControlsPage withController(settings);
+  CHECK(has(withController, ControlsRow::Rumble) && has(withController, ControlsRow::Deadzone) && !has(withController, ControlsRow::KeyJump));
+  isControllerConnected = false;
+  isOnComputer = true;
   // Move to Defaults (last row) and restore
   while (page.Focus() != ControlsRow::Defaults)
     page.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});

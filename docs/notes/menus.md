@@ -51,12 +51,15 @@ The options hold the volumes from 0 to 2600: item 7 effects, 8 music, 11 speech.
 
 The menus can be tapped: `src/menu/menu_taps.*` for those of the disc, and `page_taps.*` for the pages with the settings. See [android.md](android.md#what-is-different).
 
+Enter and a tap press A and Start at once, as some screens only know Start. In the pause menu, Start goes on with the game, so "Quit" closed the menu again.
+`WithoutNeedlessStart` leaves only A where the entry with the focus feels it.
+
 ## Languages and settings
 
 The GameCube tells the original its language, so its menus never ask. But the disc has a menu with five flags, which nothing opens. The port shows it at the first
 start, with the language of the computer chosen, and from the entry "Language" in the options.
 
-Choose **Settings** in Options or press X in the pause menu. The tabs cover [graphics](graphics-settings.md), controls, cheats and [mods](mods.md). The choices are in `settings.txt`, next to the folder `saves`.
+Choose **Settings** in Options or in the pause menu. The tabs cover [graphics](graphics-settings.md), controls, cheats and [mods](mods.md). The choices are in `settings.txt`, next to the folder `saves`.
 
 The menus are pictures of words. The disc has the English ones with 256 x 64 pixels, but most of the others only with 128 x 32. Both look blurry on a large screen. The port draws them anew
 when a menu opens (`src/menu/sharp_words.cpp`), with 1024 x 256 pixels, and smaller copies for smaller screens:

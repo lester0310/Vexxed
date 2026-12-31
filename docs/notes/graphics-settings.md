@@ -1,6 +1,6 @@
 # Graphics settings
 
-The original has none. The port adds a page to its options menu: **Options → Settings**, its first tab, "Graphics". In the pause menu, X opens the same page over the
+The original has none. The port adds a page to its options menu: **Options → Settings**, its first tab, "Graphics". **Settings** in the pause menu opens the same page over the
 game, so each change can be seen at once.
 
 ## 1. What can be chosen

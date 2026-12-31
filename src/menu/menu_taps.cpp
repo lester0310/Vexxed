@@ -72,6 +72,23 @@ Touched Find(const Widgets& widgets, const LevelLinks& links, float x, float y) 
   return entry.entry != LevelLinks::kNone ? entry : hint;
 }
 
+// 0: there is none. Of each heart, a red one or a black one is shown, or neither while the inventory shows another page.
+int FindHeart(const Widgets& widgets, const LevelLinks& links, float x, float y) {
+  int nearest = 0;
+  float distance = 1;
+  for (int heart = 1; heart <= links.CountShownHearts(); ++heart) {
+    const auto [red, black] = links.HeartObjects(heart);
+    const Widget* const widget = black == LevelLinks::kNone ? nullptr : widgets.Find(black); // the red one is no widget, but in the same place
+    if (!widget || red == LevelLinks::kNone || (!links.Get(red).IsActive() && !links.Get(black).IsActive()))
+      continue;
+    if (const float now = DistanceIn(widgets.Place(*widget, links), 0, kAround, x, y); now <= distance) {
+      distance = now;
+      nearest = heart;
+    }
+  }
+  return nearest;
+}
+
 // The volumes have a small pointer, which is a widget of its own. Nothing: there is none.
 std::optional<float> FindPointer(const Widgets& widgets, const LevelLinks& links, std::size_t slider) {
   constexpr float kWidestPointer = 40;
@@ -90,6 +107,15 @@ std::optional<float> FindPointer(const Widgets& widgets, const LevelLinks& links
 }
 
 } // namespace
+
+LevelLinks::Buttons WithoutNeedlessStart(LevelLinks::Buttons buttons, const LevelLinks& links) {
+  constexpr std::uint32_t kBoth = MenuButton::kA | MenuButton::kStart;
+  if ((buttons.pressed & kBoth) == kBoth && links.Focus() != LevelLinks::kNone && links.FeelsPressed(links.Focus(), MenuButton::kA)) {
+    buttons.pressed &= ~MenuButton::kStart;
+    buttons.held &= ~MenuButton::kStart;
+  }
+  return buttons;
+}
 
 // Left and right move the pointer for as long as they are held, but slowly. So it goes on when the finger has only tapped.
 std::uint32_t MenuTaps::Slide(const Widgets& widgets, const LevelLinks& links) {
@@ -110,6 +136,7 @@ std::uint32_t MenuTaps::Update(const MenuFinger* finger, const Widgets& widgets,
   if (!finger) {
     m_entry = LevelLinks::kNone;
     m_buttons = 0;
+    m_heart = 0;
     const std::uint32_t slides = Slide(widgets, links);
     if (slides == 0)
       m_slider = LevelLinks::kNone;
@@ -117,12 +144,21 @@ std::uint32_t MenuTaps::Update(const MenuFinger* finger, const Widgets& widgets,
   }
   if (finger->begins) {
     m_slider = LevelLinks::kNone;
+    m_heart = FindHeart(widgets, links, finger->x, finger->y);
+    if (m_heart != 0 && m_heart != links.ChosenHeart()) {
+      links.ChooseBefore(std::exchange(m_heart, 0));
+      m_entry = LevelLinks::kNone;
+      m_buttons = 0;
+      return MenuButton::kRight;
+    }
     const Touched touched = Find(widgets, links, finger->x, finger->y);
     m_entry = touched.entry;
     m_buttons = touched.buttons;
     if (m_entry != LevelLinks::kNone && !links.GiveFocus(m_entry, output))
       m_entry = LevelLinks::kNone;
   }
+  if (m_heart != 0)
+    return finger->ends && std::exchange(m_heart, 0) == FindHeart(widgets, links, finger->x, finger->y) ? MenuButton::kA | MenuButton::kStart : 0;
   const std::size_t entry = m_entry;
   const std::uint32_t buttons = m_buttons;
   if (finger->ends) {

@@ -5,7 +5,7 @@ The sounds, music and movies of the game cannot be replaced. A [new world](#cust
 
 ## The Mods menu
 
-**Mods** in the main menu opens the page. It is also a tab of the page with the graphics settings, so L and R reach it from **Options → Graphics** and, with X, from the pause menu.
+**Mods** in the main menu opens the page. It is also a tab of the page with the graphics settings, so L and R reach it from **Options → Settings** and from **Settings** in the pause menu.
 
 - **Import a .zip file...** and **Import a folder...** copy a mod into the folder `mods`. While the page is open, you can also drop a file or a folder on the window. The original stays where it is.
 - A switches a mod on or off. Y moves it up: where two mods change the same thing, the upper one counts. X, pressed twice, deletes it from the computer.

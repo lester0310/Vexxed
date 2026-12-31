@@ -1,7 +1,6 @@
 #include "graphics_entry.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
 #include <map>
 #include <utility>
@@ -109,31 +108,6 @@ bool AddGraphicsEntry(LinkedLevel& options, float lower) {
     copy.links = LinkSet(std::move(links));
     options.objects.push_back(std::move(copy));
   }
-  return true;
-}
-
-bool AddGraphicsHint(LinkedLevel& pause, const std::string& word) {
-  const auto ends = [](const LinkedLevel::Object& object, std::string_view picture) {
-    const TextPart* const own = PictureOf(object);
-    return own && own->text.size() >= picture.size() && SameName(std::string_view(own->text).substr(own->text.size() - picture.size()), picture);
-  };
-  const auto button = std::find_if(pause.objects.begin(), pause.objects.end(), [&](const auto& object) { return ends(object, "OSG_bf_a.tga"); });
-  const auto text = std::find_if(pause.objects.begin(), pause.objects.end(), [](const auto& object) { return object.widget && SameName(object.name, "select"); });
-  if (button == pause.objects.end() || text == pause.objects.end())
-    return false;
-  std::array<LinkedLevel::Object, 2> copies{*button, *text};
-  const float move = -3 - copies[0].position[0]; // to the middle of the screen
-  for (LinkedLevel::Object& copy : copies) {
-    copy.id = 0;
-    copy.links = {};
-    copy.position[0] += move;
-    copy.place[0][3] += move;
-  }
-  SetPicture(*copies[0].widget, "$/Data/Textures\\FrontEnd\\CONTROLS\\OSG_bf_x.tga");
-  std::erase_if(copies[1].widget->parts, [](const TextPart& part) { return part.name == "w_tmf" || part.name == "w_tmn"; });
-  copies[1].widget->parts.push_back({"w_t", word, {}, {}});
-  for (LinkedLevel::Object& copy : copies)
-    pause.objects.push_back(std::move(copy));
   return true;
 }
 

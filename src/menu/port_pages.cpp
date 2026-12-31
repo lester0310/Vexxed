@@ -157,9 +157,18 @@ std::vector<LevelChoice> FindPlayableLevels(const std::vector<std::string>& file
   return out;
 }
 
+static bool IsUseful(ControlsRow row) {
+  if (row == ControlsRow::Touch && !hasTouchscreen)
+    return false;
+  if (row >= ControlsRow::KeyJump && row <= ControlsRow::KeyFly)
+    return isOnComputer;
+  const bool isForController = row == ControlsRow::Deadzone || row == ControlsRow::Rumble || row == ControlsRow::Layout || row == ControlsRow::Touch;
+  return !isForController || isOnComputer || isControllerConnected;
+}
+
 ControlsPage::ControlsPage(ControlSettings& settings) : m_settings(settings) {
   for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i)
-    if (static_cast<ControlsRow>(i) != ControlsRow::Touch || hasTouchscreen)
+    if (IsUseful(static_cast<ControlsRow>(i)))
       m_rows.push_back(static_cast<ControlsRow>(i));
 }
 

@@ -5,6 +5,7 @@
 
 #include <cstdio>
 #include <memory>
+#include <string>
 #include <utility>
 
 using namespace vexxed;
@@ -103,7 +104,54 @@ static void TestNoController() { // the menu is busy, and the buttons do nothing
   CHECK(menu.Tap(320, 240) == 0 && menu.links->Focus() == LevelLinks::kNone);
 }
 
+static void TestStart() { // in the pause menu, Start goes on with the game, and A chooses "Quit"
+  Menu menu;
+  Parts links = TakesFocus(1);
+  links.push_back(LinkOf(Cause("CoBu", {Value("any", MenuButton::kA)}), {Event("Play sound")}));
+  const auto quit = menu.Add({0, 0, 0}, {16, 6, 1}, {Value("w_sp", 1)}, std::move(links));
+  const auto other = menu.Add({0, 12, 0}, {16, 6, 1}, {Value("w_sp", 1)}); // knows neither
+  menu.Begin(quit);
+  const auto left = WithoutNeedlessStart({kAccept, 0, kAccept}, *menu.links);
+  CHECK(left.pressed == MenuButton::kA && left.held == MenuButton::kA);
+  CHECK(WithoutNeedlessStart({MenuButton::kStart, 0, MenuButton::kStart}, *menu.links).pressed == MenuButton::kStart);
+  CHECK(menu.links->GiveFocus(other, menu.output) && WithoutNeedlessStart({kAccept, 0, kAccept}, *menu.links).pressed == kAccept);
+}
+
+static void TestHearts() {
+  Menu menu;
+  const auto special = [](int number) { return Event("jscase", {Value("targetid", 1), Value("sc", number)}); };
+  const auto chooser =
+      menu.Add({0, 20, 0}, {4, 4, 1}, {},
+           {LinkOf(Cause("Setup"), {Event("Controller", {Value("targetid", 1), Value("tact", 1)}), special(0)}),
+            LinkOf(Cause("CoBu", {Value("any", MenuButton::kRight)}), {special(7), special(0)})});
+  menu.level.objects[chooser].counters = 3;
+  menu.Add({-28, -20, 0}, {2, 2, 1}, {Words("w_bm", "Textures\\osg_bf_a.tga")});
+  for (int heart = 1; heart <= 10; ++heart)
+    for (const char* const color : {"Heart", "Black"}) {
+      const auto object = menu.Add({static_cast<float>(5 * heart - 27), 4, 0}, {6, 6, 1}, {Words("w_bm", "Textures\\heart.tga")});
+      menu.level.objects[object].name = color + std::to_string(heart);
+    }
+  menu.Begin(LevelLinks::kNone);
+  CHECK(menu.links->CountShownHearts() == 10 && menu.links->ChosenHeart() == 1);
+  const auto tap = [&](int heart) {
+    const Widget::Box box = menu.widgets->Place(*menu.widgets->Find(menu.links->HeartObjects(heart)[1]), *menu.links);
+    const float x = box.left + box.width / 2, y = box.top + box.height / 2;
+    const std::uint32_t first = menu.Feel({x, y, x, y, true, false});
+    menu.links->SetButtons({first, 0, first});
+    menu.links->Update(1 / 60.0f, nullptr, 0.5f, menu.output);
+    menu.links->SetButtons({});
+    return std::pair(first, menu.Feel({x, y, x, y, false, true}));
+  };
+  for (const int heart : {4, 10, 1, 7}) {
+    CHECK(tap(heart) == std::pair(MenuButton::kRight, 0u) && menu.links->ChosenHeart() == heart); // the first tap only goes there
+    CHECK(tap(heart) == std::pair(0u, kAccept) && menu.links->ChosenHeart() == heart);
+  }
+  CHECK(menu.Tap(320, 400) == 0 && menu.links->ChosenHeart() == 7); // far below them
+}
+
 int main() {
+  TestStart();
+  TestHearts();
   TestEntries();
   TestSlider();
   TestWaiting();

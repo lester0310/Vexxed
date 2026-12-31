@@ -28,6 +28,13 @@ struct KeyCapture {
 };
 inline KeyCapture keyCapture;
 
+// The settings of a phone leave out what only a computer has: the keys. Those of controllers are there while one is connected.
+#ifdef __ANDROID__
+inline bool isOnComputer = false;
+#else
+inline bool isOnComputer = true;
+#endif
+inline bool isControllerConnected = false; // The input knows it, too.
 inline bool hasTouchscreen = false; // The input knows it. Only then is there a setting for its buttons.
 
 struct ControlSettings {
