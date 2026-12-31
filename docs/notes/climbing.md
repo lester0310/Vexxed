@@ -121,9 +121,36 @@ The second row was first measured when he already moved with the rock. "Before" 
 
 ## 6. Missing or open
 
-- The attack button lets go of walls and bars, and climbs from the top of a pole down to its side. The port has no such
-  button yet.
 - Sounds that belong to the change of a mode, and not to an animation, were not
   looked for.
 - Which hand a pole starts with is inferred: the original keeps the one of the last climb.
 - None of this was compared with the running original side by side.
+
+## 7. Rules from the audit of 2026-12-30
+
+The port had these differently (`plans/audit-2026-12-30.md`, section 3). `TestClimbingRules` in `tests/movement_test.cpp` checks each.
+
+- **The attack button lets go** of a wall and of bars (`CheckForDropFromWall`): 3 m/s away from it, the time of the fall starts at 0,
+  and for 0.5 s (a setting without a name, at 808 of the landing group) he cannot attack in the air. While a hand moves on a wall,
+  only after the first 0.25 s.
+- **Room below him.** A wall that he only touches (`HandleWallCollision`: `GrabCliff(..., 1.0f)`) is not taken if he could stand
+  within 1.9 below his middle. A wall he reaches for, as in a leap, needs 0.9 (`JinxCanStandHere`).
+- **From a wall onto bars** he turns around and keeps that direction (`unknown3616`), but only until the first swing ends
+  (`MonkeyBarForwardExit`). After that the stick turns him as on any bars.
+- **Ledges ask for no mode** (`GrabLedge`, from the ball around his hands): not rising, not as stone, no delay. So he takes one
+  while he glides, and keeps the wings, and in the jump that cancels an attack. The port does this in those two; other attacks in
+  the air still take none.
+- **Gliding takes no net and no bars**: its modes lack the flag 0x4000000. Into a wall he turns around and loses the wings.
+- **Pulling up** (`LedgePullupAdvance`): after 0.2 s, something solid that touches him throws him back, 5 away and 5 up. The port
+  looks only for what is over his head, because its pull-up does not collide.
+- **Poles** are looked for in every mode but flying, unless he is on one, dead, carries something, or the delay runs: 0.25 s after
+  a leap or a step off, 0.5 s after a blow or fire. So a leap from one pole can end on the next on the way up.
+
+Still open:
+
+- On bars the original's carrier is the object of his left wall hand (`CheckForSpecialCarrier`), which is stale there. The port
+  carries him with the bars, which is what the moving bars need. Kept on purpose.
+- The reach on bars is 2.5 only after the first swing in the original; the value before it was not found. The port uses 2.5 always.
+- In the original a ledge lets him go when anything but its own object touches him (`HandleCollisionToActor`, mode 38). The port
+  has no touches while he hangs.
+

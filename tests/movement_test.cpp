@@ -1414,6 +1414,169 @@ static void TestBars() {
   CHECK(t.vexx.onGround);
 }
 
+// Rules of walls, bars, poles and ledges that the port once had differently (plans/audit-2026-12-30.md, section 3).
+static void TestClimbingRules() {
+  using Action = Vexx::Action;
+  const VexxControls kAttack{0, 0, false, false, false, true, true};
+  // The attack button lets go of a wall: 3 m/s away from it, and for half a second no attack in the air.
+  {
+    Try t = AtWall();
+    JumpAt(t);
+    t.Run(1.5f, kStand);
+    CHECK(t.vexx.action == Action::ClimbIdle);
+    t.Run(Vexx::kStep, kAttack);
+    CHECK(t.vexx.action == Action::Fall && Near(t.vexx.velocity[0], -3, 0.5f));
+    t.Run(2 * Vexx::kStep, kStand);
+    t.Run(Vexx::kStep, kAttack);
+    t.Run(3 * Vexx::kStep, kStand);
+    CHECK(t.vexx.action == Action::Fall);
+  }
+  // And of bars.
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(-1, 5, -0.8f, 0.8f, 3, 3.2f, 0, 0, CollisionMesh::Face::kMonkeyBar);
+    Try t = AtWall();
+    t.world = level.Build();
+    t.vexx = {};
+    t.vexx.position = {0, kSole + 0.01f, 0};
+    t.vexx.yaw = kCamera;
+    t.Run(0.1f, kStand);
+    t.Run(Vexx::kStep, {0, 0, true, true});
+    t.Run(0.8f, {0, 0, false, true});
+    CHECK(t.vexx.action == Action::BarHangLeft);
+    t.Run(Vexx::kStep, kAttack);
+    CHECK(t.vexx.action == Action::Fall);
+  }
+  // A wall that he only touches is not taken with less than 1.9 of room below his middle.
+  for (const float height : {1.0f, 3.5f}) {
+    Try t = AtWall();
+    t.vexx = {};
+    t.vexx.position = {-0.6f, kSole + height, 0};
+    t.vexx.yaw = kCamera;
+    bool caught = false;
+    t.Run(1.5f, kRun, [&] { caught = caught || t.vexx.action == Action::ClimbCatch; });
+    CHECK(caught == (height > 1.9f - kSole));
+  }
+  // From a wall onto bars he keeps his direction, but only until the first swing ends.
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(0, 10, -5, 5, -1, 10, 0, CollisionMesh::Face::kClimbable);
+    level.Box(-4, 0, -2, 2, 4, 4.2f, 0, 0, CollisionMesh::Face::kMonkeyBar);
+    Try t = AtWall();
+    t.world = level.Build();
+    JumpAt(t);
+    for (int i = 0; i < 300 && !t.vexx.HangsStill(); ++i)
+      t.Run(Vexx::kStep, kRun);
+    CHECK(t.vexx.HangsStill() && std::cos(t.vexx.yaw - kCamera) < -0.9f); // he has turned his back to the wall
+    // Without the wall, which is in his way here.
+    Builder open;
+    open.Floor(-100, 100, -100, 100, 0, 0);
+    open.Box(50, 60, -5, 5, -1, 10, 0, CollisionMesh::Face::kClimbable);
+    open.Box(-4, 0, -2, 2, 4, 4.2f, 0, 0, CollisionMesh::Face::kMonkeyBar);
+    t.world = open.Build();
+    float yaw = t.vexx.yaw;
+    t.Run(0.4f, {1, 0});
+    CHECK(t.vexx.action == Action::BarMove && Near(t.vexx.yaw, yaw)); // sideways, and he does not turn
+    t.Run(1, kStand);
+    CHECK(t.vexx.HangsStill());
+    yaw = t.vexx.yaw;
+    t.Run(0.8f, {1, 0});
+    CHECK(t.vexx.action == Action::BarMove && std::fabs(std::remainder(t.vexx.yaw - yaw, 2 * kPi)) > 1);
+  }
+  // In the jump that cancels an attack he takes a ledge.
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(0, 10, -3, 3, 0, 100, CollisionMesh::Face::kLedge);
+    Try t(level.Build(), {-0.75f, 164.5f, 0});
+    t.settings.Get(Clip::CancelJump).length = 30;
+    t.Run(t.settings.diveTime + 0.1f, kStand);
+    t.Run(Vexx::kStep, kAttack);
+    t.Run(0.1f, kStand);
+    CHECK(t.vexx.action == Action::Dive);
+    t.Run(Vexx::kStep, {0, 0, true, true});
+    CHECK(t.vexx.action == Action::CancelJump);
+    Action from = Action::Idle;
+    for (int i = 0; i < 600 && !t.vexx.onGround && t.vexx.action != Action::LedgeHang; ++i) {
+      from = t.vexx.action;
+      t.Run(Vexx::kStep, kStand);
+    }
+    CHECK(t.vexx.action == Action::LedgeHang && from == Action::CancelJump);
+  }
+  // Gliding: a net is not taken, a ledge is, and he keeps his wings.
+  {
+    Try net = AtWall();
+    net.vexx = {};
+    net.vexx.position = {-6, 8, 0};
+    net.vexx.yaw = kCamera;
+    net.vexx.power = Vexx::Power::Glide;
+    bool caught = false, glided = false;
+    net.Run(3, kStand, [&] {
+      caught = caught || net.vexx.action == Action::ClimbCatch || net.vexx.action == Action::ClimbIdle;
+      glided = glided || net.vexx.IsGliding();
+    });
+    CHECK(glided && !caught && net.vexx.power == Vexx::Power::None);
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(0, 10, -3, 3, 0, 6, CollisionMesh::Face::kLedge);
+    Try ledge(level.Build(), {-1.2f, 7.75f, 0});
+    ledge.vexx.power = Vexx::Power::Glide;
+    bool wasGliding = false;
+    for (int i = 0; i < 240 && ledge.vexx.action != Action::LedgeHang && !ledge.vexx.onGround; ++i) {
+      wasGliding = ledge.vexx.IsGliding();
+      ledge.Run(Vexx::kStep, kStand);
+    }
+    CHECK(ledge.vexx.action == Action::LedgeHang && wasGliding && ledge.vexx.power == Vexx::Power::Glide);
+  }
+  // Something comes over his head while he pulls himself up: he falls back.
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(0, 10, -3, 3, 0, 5, CollisionMesh::Face::kLedge);
+    Try t(level.Build(), {-0.6f, 5.6f, 0});
+    t.settings.Get(Clip::PullUp).length = 1;
+    t.Run(2, kStand);
+    CHECK(t.vexx.action == Action::LedgeHang);
+    Try free = t;
+    free.Run(Vexx::kStep, {0, 0, true, true});
+    free.Run(1.5f, kStand);
+    CHECK(free.vexx.action == Action::Idle && free.Feet() > 4.9f);
+    t.Run(Vexx::kStep, {0, 0, true, true});
+    t.Run(0.1f, kStand);
+    CHECK(t.vexx.action == Action::PullUp);
+    Builder roofed;
+    roofed.Floor(-100, 100, -100, 100, 0, 0);
+    roofed.Box(0, 10, -3, 3, 0, 5, CollisionMesh::Face::kLedge);
+    roofed.Box(-2, 0.5f, -3, 3, t.vexx.position[1] + 0.8f, t.vexx.position[1] + 1.2f);
+    t.world = roofed.Build();
+    bool fell = false;
+    t.Run(1.5f, kStand, [&] { fell = fell || t.vexx.action == Action::Fall; });
+    CHECK(fell && t.Feet() < 1);
+  }
+  // Poles: a quarter of a second after a leap from the side of one he can take the next, also on the way up.
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    Try t(level.Build(), {-3, 0, 0});
+    t.world.SetPoles({{{0, 6, 0}, 6}, {{-1.5f, 6, 0}, 6}});
+    t.vexx.position = {-0.5f, 3, 0};
+    for (int i = 0; i < 120 && t.vexx.action != Action::PoleIdle; ++i)
+      t.Run(Vexx::kStep, kRun);
+    CHECK(t.vexx.action == Action::PoleIdle && t.vexx.position[0] > -0.5f);
+    t.Run(0.3f, kStand);
+    t.Run(Vexx::kStep, {0, -1, true, true});
+    CHECK(t.vexx.action == Action::PoleLeap);
+    float upSpeed = -100;
+    for (int i = 0; i < 200 && !t.vexx.onGround && t.vexx.action != Action::PoleIdle; ++i) {
+      upSpeed = t.vexx.velocity[1];
+      t.Run(Vexx::kStep, {0, -1, false, true});
+    }
+    CHECK(t.vexx.action == Action::PoleIdle && upSpeed > 0 && t.vexx.position[0] < -1);
+  }
+}
+
 static void TestPoles() {
   using Action = Vexx::Action;
   // A pole from the ground to a height of 8. He runs to it from 3 away.
@@ -2315,6 +2478,7 @@ int main() {
   TestRunning();
   TestOriginalLimits();
   TestMovementRules();
+  TestClimbingRules();
   TestLinkModes();
   TestFriction();
   TestJumping();

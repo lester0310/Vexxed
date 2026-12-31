@@ -89,9 +89,9 @@ void Vexx::CarryHands(const Matrix& change) {
 // ----- Grabbing -----
 
 // GrabCliff. It does not matter how fast he is, or where he looks.
-bool Vexx::GrabToClimb(const SolidWorld& world, const Hit& hit) {
+bool Vexx::GrabToClimb(const SolidWorld& world, const Hit& hit, float deeper) {
   constexpr float kAside = 0.25f;
-  if (m_climbDelay > 0 || CanStandAt(world, position))
+  if (m_climbDelay > 0 || CanStandAt(world, position, deeper))
     return false;
   if ((hit.kinds & CollisionMesh::Face::kMonkeyBar) != 0)
     return GrabBar(world);

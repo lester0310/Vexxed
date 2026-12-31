@@ -64,6 +64,8 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
     return false;
   constexpr float kHighJumpTime = 0.15f; // before he can kick out of a high jump
   const auto kick = [&] {
+    if (m_attackDelay > 0) // after he let go of a wall with this button
+      return false;
     if (m_fallTime >= settings.diveTime) {
       Change(Action::Dive);
       return true;
@@ -140,6 +142,23 @@ bool Vexx::PressAttack(const VexxSettings& settings) {
     position = position + Forward() * -kDropBack;
     LetGo(kDropSpeed, 0);
     m_grabDelay = kDropDelay;
+    return true;
+  }
+  case Action::ClimbIdle:
+  case Action::ClimbUp:
+  case Action::ClimbLeft:
+  case Action::ClimbRight:
+  case Action::ClimbSlide:
+  case Action::ClimbCatch:
+  case Action::BarMove:
+  case Action::BarHangLeft:
+  case Action::BarHangRight: { // CheckForDropFromWall
+    constexpr float kFirstTime = 0.25f, kBack = 3;
+    if ((action == Action::ClimbUp || action == Action::ClimbLeft || action == Action::ClimbRight) && m_actionTime < kFirstTime)
+      return false;
+    LetGo(kBack, 0);
+    m_fallTime = 0;
+    m_attackDelay = settings.dropAttackDelay;
     return true;
   }
   case Action::PoleSit: // from its top down to its side

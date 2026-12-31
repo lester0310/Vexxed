@@ -36,7 +36,8 @@ bool Vexx::MoveOnPole(const SolidWorld& world, const Vector& place) {
 // enough. He does not need to look at it, or to press anything.
 bool Vexx::GrabPole(const SolidWorld& world) {
   constexpr float kNear = 0.75f, kNearOnGround = 0.25f, kAbove = 0.5f, kTop = 0.25f;
-  if (IsOnPole() || action == Action::PoleLeap || m_poleDelay > 0)
+  // CActor::Advance of the player and CheckForPoleActorCollisions. After a leap only the time counts, so he can take the next pole.
+  if (IsOnPole() || m_poleDelay > 0 || IsDying())
     return false;
   const Pole* found = nullptr; // Where several are at the same place, the original keeps the last one.
   for (const Pole& pole : world.Poles()) {

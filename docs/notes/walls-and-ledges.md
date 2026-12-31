@@ -406,7 +406,6 @@ Rules that the port had differently until the audit of 2026-12-30 (`plans/audit-
   tenth of what is missing comes back in each step (`UpdateAirControlLockout`); the setting `fAirControlFadeInTime` is not read. The
   time of a fall does not count while he has no control at all.
 
-Still different: in the original any touch ends the loss of air control, in the port only a landing. And in a jump the original takes
-a ledge on the way up, when his body touches the wall below it (`HandleWallCollision`, `GrabCliff`); the port finds a ledge only with
-the ball around his hands, which meets the edge from above, so he takes it at the top of the jump or on the way down.
+Still different: in the original any touch ends the loss of air control, in the port only a landing. A ledge is never taken on
+the way up (`GrabLedge`); only a wall to climb is (`GrabCliff`), see `climbing.md`.
 

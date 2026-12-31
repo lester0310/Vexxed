@@ -127,6 +127,7 @@ struct VexxSettings {
   float blastSlowing = 0.85f, blastHoldTime = 0.33f;
   float blastShotTime = 0.533f, blastRecoil = 8; // then the shot down pushes him up with this speed
   float diveTime = 2;              // of falling; then he dives instead of kicking
+  float dropAttackDelay = 0.5f;    // no attack in the air for so long after that button let go of a wall (the setting has no name)
 
   float mass = 25, waterArea = 1.5f;       // how much the water slows him down depends on both
   float surfaceForce = 200;                // of a stroke

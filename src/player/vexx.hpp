@@ -292,7 +292,7 @@ private:
   bool CanGrabWall(const VexxSettings& settings, const SolidWorld& world, const Hit& hit) const;
   void GrabWall(const Hit& hit);
   bool TryToGrabLedge(const SolidWorld& world, const Hit& hit);
-  bool CanStandAt(const SolidWorld& world, const Vector& place) const;
+  bool CanStandAt(const SolidWorld& world, const Vector& place, float deeper = 0) const;
   bool CanPullUp(const SolidWorld& world) const;
   void PressJumpAtLedge(const SolidWorld& world, const VexxControls& controls);
   void Hang(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls);
@@ -301,7 +301,7 @@ private:
   bool FollowHands(const SolidWorld& world, const Vector& middle, const Vector& target, float backward);
   void FollowLedge(const SolidWorld& world);
   void LetGo(float back, float up);
-  void PullUp(const VexxSettings& settings);
+  void PullUp(const VexxSettings& settings, const SolidWorld& world);
 
   // vexx_carrying.cpp
   void DropWhenBusy();
@@ -319,7 +319,8 @@ private:
   void Sneak(const VexxSettings& settings, const SolidWorld& world);
 
   // vexx_climbing.cpp
-  bool GrabToClimb(const SolidWorld& world, const Hit& hit);
+  bool GrabToClimb(const SolidWorld& world, const Hit& hit, float deeper = 0);
+  bool GrabLedgeNear(const SolidWorld& world, const Vector& before);
   bool GrabAhead(const SolidWorld& world);
   void ClimbAsStick(const Vector& stick);
   void StartClimbing(Action next);
@@ -512,6 +513,7 @@ private:
   bool m_poleLeft = true;       // his left hand is the upper one
   bool m_landsOnPole = false;   // he has just arrived on its top from above
   float m_poleDelay = 0;        // how long he cannot grab a pole
+  float m_attackDelay = 0; // no attack in the air for so long: he has just let go of a wall or bars with that button
   bool m_barKeepsYaw = false;   // he came from a wall
   float m_pullUpStart = 0;      // his height then
   Vector m_hungAt{};            // where he hung before

@@ -211,6 +211,7 @@ void Vexx::TakeDamage(const VexxSettings& settings, const Vector& source, float 
   const bool fromBehind = Dot(Forward(), away) > 0;
   yaw = YawOf(fromBehind ? away : away * -1);
   velocity = away * settings.flinchSpeed;
+  m_poleDelay = 0.5f; // HandleFlinch
   Change(fromBehind ? Action::Flinch : Action::FlinchBackwards);
 }
 
@@ -286,6 +287,7 @@ bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage
     velocity = {std::sin(angle) * -speed, between(settings.leastBurnRise, settings.mostBurnRise), std::cos(angle) * -speed};
     constexpr float kBurnSafeTime = 0.5f;
     m_unhurtable = std::min(m_unhurtable, kBurnSafeTime); // OnFireSetup: fire hurts again much sooner than a blow
+    m_poleDelay = 0.5f; // OnFireSetup
     Change(Action::Burn);
   }
   return true;
