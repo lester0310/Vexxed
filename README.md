@@ -262,8 +262,8 @@ python3 tools/physics_level.py orig/rom.rvz build      # the test level, for the
 python3 tools/physics_level.py orig/rom.rvz compare    # its scenes
 ```
 
-The recordings of the original are in the repository, so these commands need no emulator. Recording new scenes does: see the
-[notes](docs/notes/compare.md).
+The recordings of the original are in the repository, so the first command needs no emulator. Building the test level needs Dolphin, whose tool unpacks
+the disc, and so does recording new scenes: see the [notes](docs/notes/compare.md).
 
 ## Building
 
