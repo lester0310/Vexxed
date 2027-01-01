@@ -4,9 +4,11 @@
 #include "character.hpp"
 #include "draw_budget.hpp"
 #include "fog.hpp"
+#include "lava_glow.hpp"
 #include "lights.hpp"
 #include "material.hpp"
 #include "shadow.hpp"
+#include "shine.hpp"
 #include "view_area.hpp"
 
 #include <dolphin/gx.h>
@@ -19,7 +21,9 @@
 #include <iterator>
 #include <optional>
 #include <ranges>
+#include <set>
 #include <span>
+#include <tuple>
 #include <utility>
 
 namespace vexxed {
@@ -263,6 +267,80 @@ struct Drawn {
   LitKind lit;
 };
 
+// Adds the light of what shines to the solid parts of the models near it. They must have been drawn already.
+void DrawShines(const std::vector<Drawn>& models, const std::vector<Views>& views, float seconds) {
+  if (Shines().empty())
+    return;
+  UseFog(FogUse::Black);
+  FinishMaterials();
+  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_INVDSTCLR, GX_BL_ONE, GX_LO_CLEAR); // less where it is bright already
+  for (std::size_t i = 0; i < models.size(); ++i) {
+    const auto& [model, textures, lit] = models[i];
+    if (lit == LitKind::None)
+      continue;
+    for (const View& view : views[i]) {
+      if (!view.takesShadow || view.opacity < 1)
+        continue;
+      for (const Shine& shine : Shines()) {
+        const auto ball = FindShineBall(shine, view.place);
+        if (!ball || !ball->Touches(model->low, model->high))
+          continue;
+        std::optional<std::size_t> material, vertices;
+        for (const Model::Strips& strips : model->StripsFor(view.detail)) {
+          const auto& used = model->materials[strips.material];
+          if (used.blending != Model::Blending::Solid || !ball->Touches(strips.low, strips.high) || !view.area.CanSee(strips.low, strips.high))
+            continue;
+          if (vertices != strips.vertices && !SetUpVertices(model->vertices[strips.vertices], false))
+            continue;
+          vertices = strips.vertices;
+          if (!TakeCommands(strips.commands.size()))
+            continue;
+          if (material != strips.material)
+            UseShine(shine, used, *textures, view.place, seconds);
+          material = strips.material;
+          LoadPlace(view.matrix, 0);
+          GXCallDisplayList(strips.commands.data(), static_cast<u32>(strips.commands.size()));
+        }
+      }
+    }
+  }
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
+  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
+  UseFog(FogUse::Usual);
+}
+
+// Draws one piece of each kind in black, which changes nothing. Otherwise the game would stop for a moment when something shines for the
+// first time, because the graphics card needs a program for each kind.
+void PrepareShines(const std::vector<Drawn>& models, const std::vector<Views>& views, float seconds) {
+  const Shine black{{}, 1, {}};
+  std::set<std::tuple<bool, bool, bool, bool, bool, bool>> known;
+  UseFog(FogUse::Black);
+  FinishMaterials();
+  GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
+  GXSetBlendMode(GX_BM_BLEND, GX_BL_INVDSTCLR, GX_BL_ONE, GX_LO_CLEAR);
+  for (std::size_t i = 0; i < models.size(); ++i) {
+    const Model& model = *models[i].model;
+    if (views[i].empty())
+      continue;
+    for (const Model::Strips& strips : model.StripsFor(Model::kBaseDetail)) {
+      const auto& used = model.materials[strips.material];
+      const auto& vertices = model.vertices[strips.vertices];
+      if (used.blending != Model::Blending::Solid)
+        continue;
+      const auto main = used.MainPicture();
+      if (!known.emplace(vertices.shortPositions, vertices.shortCoordinates[0], vertices.shortCoordinates[1], used.twoSided, main.has_value(),
+                         main && used.layers[*main].coordinates == 1).second)
+        continue;
+      if (!SetUpVertices(vertices, false) || !TakeCommands(strips.commands.size()))
+        return;
+      UseShine(black, used, *models[i].textures, views[i][0].place, seconds);
+      LoadPlace(views[i][0].matrix, 0);
+      GXCallDisplayList(strips.commands.data(), static_cast<u32>(strips.commands.size()));
+    }
+  }
+}
+
 // `views`: those of the models, then those of the characters that can be seen
 void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter>& characters, const std::vector<Views>& views, const Matrix& camera, float seconds) {
   SetUpReflections(camera);
@@ -302,6 +380,7 @@ void DrawAll(const std::vector<Drawn>& models, const std::vector<PlacedCharacter
       first = last;
     }
   }
+  DrawShines(models, views, seconds);
   for (std::size_t i = 0; i < characters.size(); ++i) {
     for (const View& view : views[models.size() + i]) {
       UseLights(LitKind::Character, view.Lights(LitKind::Character), characters[i].glow ? &*characters[i].glow : nullptr);
@@ -477,6 +556,8 @@ void DrawModels(const std::vector<PlacedModel>& models, const std::vector<Placed
     DrawAll(list, {}, shadowed, camera, seconds);
     GXSetScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
   }
+  if (everything && HasLavaGlow())
+    PrepareShines(list, views, seconds);
   DrawAll(list, characters, views, camera, seconds);
 }
 

@@ -34,7 +34,7 @@ std::filesystem::path SaveFolder(const Options& options) {
 }
 
 SettingsKeeper::SettingsKeeper(const Options& options) {
-  if (const std::filesystem::path folder = options.benchmark ? std::filesystem::path() : SaveFolder(options); !folder.empty())
+  if (const std::filesystem::path folder = options.benchmark ? std::filesystem::path(options.saves) : SaveFolder(options); !folder.empty()) // a benchmark uses only settings that it is told to
     m_file = folder.parent_path() / "settings.txt";
   else
     m_forcesWindow = true; // pictures and measurements always have the same size

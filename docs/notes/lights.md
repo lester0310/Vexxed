@@ -42,16 +42,24 @@ Objects with these kinds (`ACTOR_CODE`). They have no model.
 Vexx, one more light falls on him from there, and he takes on a warm tint (`src/video/lava_glow.cpp`). It looks for such surfaces with lines downwards around
 him, so lava that falls down a wall counts only where it lands.
 
-The same setting lets other things shine on him: his burning claws, his fireballs, lanterns, candles, fires, the lamps of the citadel, the rays of the
-lighthouse, and the balls of fire that others throw.
+The same setting lets other things shine on him: his burning claws, his fireballs, lanterns, candles, fires, the lamps of the citadel, the balls of
+fire that others throw, and the blue signs and doors of the hub.
 
-- All of these are particle effects, so a table with the names of their files says which ones shine, in which colour and how far (`src/game/glow_lights.cpp`). It is
+- Nearly all of these are particle effects, so a table with the names of their files says which ones shine, in which colour and how far (`src/game/glow_lights.cpp`). It is
   made by hand: waterfalls and dust are drawn as brightly as fire.
 - The three strongest at his place count. They come and go within 0.2 seconds. A light shines through walls, so none reaches far.
 - Characters have nearly all the light that the chip can give, everywhere. More light alone could not be seen, so near such a thing the light of the level on him
   becomes up to 60 % weaker. Lava does not do this; its picture is as before.
-- `src/scene/glow_part.cpp` collects them once a frame. Only Vexx gets these lights so far, not the enemies, the objects or the ground.
-- In the Hall of Heroes nothing can be seen of it, because the player looks through Vexx's eyes there.
+- **The hub** has no effects for its signs. Each is an object with a dark twin (`hubdoor_powered` and `hubdoor_dead`), and the links show one of the two. A second
+  table has the names of the lit ones, so a door that is still closed gives no light. The thing in the middle always shines.
+- Blue light on something orange looks green, so the blue lights have more red in them than what they come from.
+- `src/scene/glow_part.cpp` collects them once a frame. Vexx gets these lights, and so does each enemy or other character that stands alone. One that the game
+  draws in several places at once gets none, because the copies share their light. The lava shines on Vexx only.
+- **The ground, walls and objects** get light only from what moves: fireballs and their explosions, claws, balls of fire, and burning barrels. Around lanterns and
+  torches the level has painted light already. The chip calculates light for the corners of triangles, and those of a level are large, so
+  `src/video/shine.cpp` draws the solid parts that are near once more and adds them, with a picture of a round spot laid over them. At most six at a time. It does
+  not fall on what can be seen through, such as leaves and water, it ignores which way a wall looks, and it goes through walls.
+- An explosion goes out within 0.6 seconds (`GlowAges`), although its effect lasts longer.
 
 ## 3. The values of a level
 
@@ -92,7 +100,9 @@ Models that are shown alone, without a level, get a lamp to the upper left of th
 0.31, `daggercrag` 0.29 and 0.26, `fish_pond` 0.13 and 0.14. That is not more than the difference between two runs. There is
 one more drawing call, for the brightness.
 
-The lights of things that shine cost nothing that can be measured: `temple`, with its lanterns, needs 0.14 ms with and without them (January 2027).
+The lights of things that shine (January 2027, three runs in turns, all work of a frame without and with them): `ac1` 0.25 and 0.26 ms, the hub 0.15 and
+0.16 ms. With a fireball thrown every 0.7 seconds in `ac1` 0.39 and 0.48 ms, with 14 more drawing calls, because the ground is drawn again. This was measured on
+an Apple M6 only, not on a phone. What the graphics card needs for this is prepared while the level loads; before that, the first light stopped the game for a moment.
 
 ## 6. Not certain, or missing
 

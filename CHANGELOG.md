@@ -2,7 +2,8 @@
 
 ## Not released yet
 
-- With the setting "Lava glow", burning claws, fireballs, lanterns, candles, fires and lamps shine on Vexx too
+- With the setting "Lava glow", burning claws, fireballs, lanterns, candles, fires, lamps and the blue signs of the hub shine on Vexx and his enemies too, and
+  fireballs, their explosions and the claws also light the ground and the walls
 - Small games against the shadows: when a round is over, the player with the fewest points falls dead, nobody runs or slides on, and who has fallen off comes back at once, as in the original; the death costs Vexx no life
 - The Cheats page says with every cheat that cheats are not part of the original game and can cause bugs
 - Android: the status bar does not stay on the screen any more after a swipe in a menu or a message

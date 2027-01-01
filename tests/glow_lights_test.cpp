@@ -24,6 +24,46 @@ static void TestEffects() {
   CHECK(FindEffectGlow("") == nullptr);
 }
 
+static void TestObjects() {
+  CHECK(FindObjectGlow("data\\actors\\hub\\hubdoor_powered.atr") != nullptr);
+  CHECK(FindObjectGlow("hubdoor_powered.atr") != nullptr);
+  CHECK(FindObjectGlow("data\\actors\\hub\\hubdoor_dead.atr") == nullptr); // its dark twin
+  CHECK(FindObjectGlow("data\\actors\\hub\\old_hubdoor_powered.atr") == nullptr);
+  CHECK(FindEffectGlow("hubdoor_powered.atr") == nullptr);
+}
+
+// The light of an explosion goes out by itself. All others stay as they are.
+static void TestAges() {
+  GlowAges ages;
+  const auto flash = [](std::uint64_t key) {
+    Glow out = At(key, 0);
+    out.look.lasts = 0.5f;
+    return out;
+  };
+  float before = 2;
+  int frames = 0;
+  for (; frames < 60; ++frames) {
+    std::vector<Glow> all = {At(1, 0), flash(2)};
+    ages.Update(all, kFrame);
+    CHECK(!all.empty() && all[0].key == 1 && all[0].look.strength == 1);
+    if (all.size() < 2)
+      break;
+    CHECK(all[1].look.strength < before && (frames > 0 || all[1].look.strength == 1));
+    before = all[1].look.strength;
+  }
+  CHECK(frames >= 29 && frames <= 31);
+  // It stays out while its effect is still there, and a new one begins at full strength.
+  std::vector<Glow> two = {flash(2), flash(3)};
+  ages.Update(two, kFrame);
+  CHECK(two.size() == 1 && two[0].key == 3 && two[0].look.strength == 1);
+  // Forgotten once it was gone
+  std::vector<Glow> none;
+  ages.Update(none, kFrame);
+  std::vector<Glow> again = {flash(2)};
+  ages.Update(again, kFrame);
+  CHECK(again.size() == 1 && again[0].look.strength == 1);
+}
+
 static void TestNothing() {
   GlowOn on;
   const auto nothing = on.Update({}, {}, kFrame);
@@ -115,6 +155,8 @@ static void TestStrongest() {
 
 int main() {
   TestEffects();
+  TestObjects();
+  TestAges();
   TestNothing();
   TestSoft();
   TestUnchanged();

@@ -10,33 +10,52 @@ constexpr float kLeast = 0.01f; // less cannot be seen
 
 constexpr float kRoom = 0.5f;
 
-constexpr GlowLook Lamp(std::array<float, 3> color, std::array<float, 3> tint, float reach, float flicker = 0.05f) {
-  return {color, tint, 1, reach, 0, flicker, kRoom};
+constexpr GlowLook Lamp(std::array<float, 3> color, std::array<float, 3> tint, float reach, float flicker = 0.05f, float room = kRoom, float shine = 0) {
+  return {color, tint, 1, reach, 0, flicker, room, shine};
 }
-constexpr GlowLook Fire(float reach) { return Lamp({255, 130, 40}, {0, 20, 45}, reach, 0.12f); }
+constexpr GlowLook Fire(float reach, float shine = 0) { return Lamp({255, 125, 35}, {0, 28, 60}, reach, 0.12f, 0.6f, shine); }
+// Blue light on something orange is green. So these keep more red than what they look like.
+constexpr GlowLook Blue(float reach) { return Lamp({120, 145, 255}, {18, 14, 0}, reach, 0.03f, 0.25f); }
 
-constexpr std::pair<std::string_view, GlowLook> kEffects[] = {
+using Entry = std::pair<std::string_view, GlowLook>;
+constexpr Entry kEffects[] = {
     // Vexx's own
-    {"jinx\\ekeffects\\gauntlethothands.eff", {{40, 190, 255}, {45, 8, 0}, 1, 3, 0.8f, 0.15f, 0.3f}}, // one on each hand
-    {"jinx\\powerups\\energy_hit\\eh_v2.eff", {{30, 130, 255}, {45, 16, 0}, 1, 7, 0, 0.1f, kRoom}},
+    {"jinx\\ekeffects\\gauntlethothands.eff", {{110, 155, 255}, {25, 20, 0}, 1, 3, 0.8f, 0.15f, 0.25f, 0.4f}}, // one on each hand
+    {"jinx\\powerups\\energy_hit\\eh_v2.eff", Lamp({75, 130, 255}, {25, 22, 0}, 8, 0.1f, kRoom, 1.6f)},
+    {"jinx\\powerups\\energy_hit\\eh_explosion.eff", {{130, 170, 255}, {20, 15, 0}, 1, 10, 0, 0, kRoom, 1.4f, 0.6f}},
     // Torches, candles and fires
-    {"glows\\latern_glow.eff", Lamp({255, 215, 140}, {0, 10, 35}, 11)},
+    {"glows\\latern_glow.eff", Lamp({255, 190, 100}, {0, 18, 55}, 11, 0.05f, 0.6f)},
     {"erikk\\candle_ek.eff", Lamp({255, 180, 95}, {0, 14, 40}, 10, 0.12f)},
     {"world_one\\hall_of_heroes\\medium_motha_flame.eff", Fire(10)},
     {"world_one\\hall_of_heroes\\big_motha_flame.eff", Fire(14)},
-    {"world_one\\level_one\\barrel_fire.eff", Fire(10)},
+    {"world_one\\level_one\\barrel_fire.eff", Fire(10, 0.8f)},
     {"world_five\\inside_volcano\\bigburnv.eff", Fire(14)},
     {"world_six\\endgamefinal\\burn_ek_flame.eff", Fire(8)},
     {"world_three\\smoke\\hurt_fire_vent.eff", Lamp({255, 80, 50}, {0, 35, 45}, 8, 0.12f)},
     // Other lamps
     {"world_six\\electricfx\\elec_lamp.eff", Lamp({150, 60, 255}, {25, 45, 0}, 12, 0.15f)},
-    {"world_four\\lighthouse\\lightray_ek.eff", Lamp({255, 235, 180}, {0, 6, 20}, 9, 0)},
     // Balls of fire that others throw
-    {"fire\\fire_ball_core.eff", Fire(8)},
-    {"spitters\\mainfireball.eff", Fire(9)},
-    {"world_six\\endgamefinal\\yabu_fb_small.eff", Fire(7)},
-    {"world_six\\endgamefinal\\y_throwbig_fb.eff", Fire(14)},
+    {"fire\\fire_ball_core.eff", Fire(8, 0.8f)},
+    {"spitters\\mainfireball.eff", Fire(9, 0.8f)},
+    {"world_six\\endgamefinal\\yabu_fb_small.eff", Fire(7, 0.8f)},
+    {"world_six\\endgamefinal\\y_throwbig_fb.eff", Fire(14, 1)},
 };
+
+// The hub: each of these has a dark twin, and the links show one of the two. The thing in the middle always shines.
+constexpr Entry kObjects[] = {
+    {"hubdoor_powered.atr", Blue(9)},
+    {"glyphstrip_powered.atr", Blue(5)},
+    {"sygil_ring_powered.atr", Blue(6)},
+    {"sygil_n60.atr", Blue(7)},
+    {"light_beam.atr", Lamp({150, 165, 255}, {16, 12, 0}, 13, 0.03f, 0.25f)},
+};
+
+const GlowLook* Find(std::span<const Entry> all, std::string_view file) {
+  for (const auto& [name, look] : all)
+    if (file.ends_with(name) && (file.size() == name.size() || file[file.size() - name.size() - 1] == '\\'))
+      return &look;
+  return nullptr;
+}
 
 float StrengthAt(const Glow& glow, const Vector& place) {
   using namespace vector_math;
@@ -49,11 +68,27 @@ float StrengthAt(const Glow& glow, const Vector& place) {
 
 } // namespace
 
-const GlowLook* FindEffectGlow(std::string_view file) {
-  for (const auto& [name, look] : kEffects)
-    if (file.ends_with(name) && (file.size() == name.size() || file[file.size() - name.size() - 1] == '\\'))
-      return &look;
-  return nullptr;
+const GlowLook* FindEffectGlow(std::string_view file) { return Find(kEffects, file); }
+const GlowLook* FindObjectGlow(std::string_view file) { return Find(kObjects, file); }
+
+void GlowAges::Update(std::vector<Glow>& glows, float passed) {
+  if (passed < 0 || passed > 1)
+    m_ages.clear();
+  for (Age& one : m_ages)
+    one.isThere = false;
+  std::erase_if(glows, [&](Glow& glow) {
+    if (glow.look.lasts <= 0)
+      return false;
+    auto found = std::find_if(m_ages.begin(), m_ages.end(), [&](const Age& one) { return one.key == glow.key; });
+    if (found == m_ages.end())
+      found = m_ages.insert(m_ages.end(), {glow.key, 0, true});
+    else
+      found->age += passed;
+    found->isThere = true;
+    glow.look.strength *= 1 - std::min(found->age / glow.look.lasts, 1.0f);
+    return glow.look.strength <= 0;
+  });
+  std::erase_if(m_ages, [](const Age& one) { return !one.isThere; });
 }
 
 CharacterGlow GlowOn::Update(std::span<const Glow> glows, const Vector& place, float passed) {

@@ -32,7 +32,7 @@ An orange value counts after the next start.
 While fingers play on a phone, the rows of all pages are as high as a fingertip and scroll with the finger (see [android.md](android.md)).
 
 The choices are in `settings.txt`, next to the folder `saves`: a line for each, with its name and value. What is damaged or unknown is left
-out. `--window` and `--height` count for one start only. `--benchmark`, and pictures and clips without `--saves`, do not read the file, so they
+out. `--window` and `--height` count for one start only. Benchmarks, pictures and clips without `--saves` do not read the file, so they
 always look the same.
 
 ## 2. Where it is

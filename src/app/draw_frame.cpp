@@ -13,6 +13,7 @@
 #include "video/fog.hpp"
 #include "video/picture.hpp"
 #include "video/picture_effects.hpp"
+#include "video/shine.hpp"
 #include "video/text.hpp"
 
 #include <dolphin/gx.h>
@@ -168,6 +169,7 @@ float DrawScene(const Options& options, Scene& scene, long frame, float seconds,
         scene.cut.Swap(scene.level);
       ShowHits(scene, passed);
       vexxed::DrawModels(scene.showsSolids ? scene.solidModels : scene.level, scene.levelCharacters, view, seconds, frame == 0 && !scene.cameFrom);
+      vexxed::SetShines({}); // not in the other level, if a rift is open
       scene.hits.Restore(scene.levelCharacters);
       vexxed::LimitDrawing(std::nullopt);
       if (scene.cameFrom)

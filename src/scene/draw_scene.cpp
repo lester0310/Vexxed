@@ -135,9 +135,7 @@ void PaintingsPart::Find(const LinkedLevel& links, const std::vector<std::vector
 }
 
 void DrawShadows(Scene& scene, const LevelLights* lights, const Mtx view, float seconds) {
-  if (scene.vexx) // it is a part of the light on him, as his shadow is
-    scene.levelCharacters[scene.vexx->number].glow =
-        scene.glow.Update(scene.solids, scene.effects.get(), scene.vexx->play.Get().position, seconds);
+  scene.glow.Update(scene, seconds); // it is a part of the light, as his shadow is
   HideShadow();
   if (!scene.reactions || !lights || scene.showsSolids)
     return;

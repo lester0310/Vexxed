@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <vector>
 
 namespace vexxed {
 
@@ -21,6 +22,8 @@ struct GlowLook {
   float fade = 0;    // how fast it becomes weaker on the character itself, with the square of the distance; for what he holds in his hand
   float flicker = 0; // a part of its strength
   float room = 0;    // the part of the level's light that gives way to it. Characters have nearly full light everywhere, so more could not be seen.
+  float shine = 0;   // how strongly it lights the ground, the walls and objects too. Only for what moves: around the others the level has painted light.
+  float lasts = 0;   // seconds in which it goes out after its beginning; 0: it does not
 };
 
 struct Glow {
@@ -33,6 +36,24 @@ struct Glow {
 // The light of a particle effect, by the name of its file; null if it gives none. The effects are chosen by hand, because waterfalls and
 // dust are drawn as brightly as fire.
 const GlowLook* FindEffectGlow(std::string_view file);
+// The same for an object of a level, by the name of its type
+const GlowLook* FindObjectGlow(std::string_view file);
+
+// Remembers when each glow began, for those that go out by themselves.
+class GlowAges {
+public:
+  // Once a frame, with all of them: makes those with `lasts` weaker, and removes what is out. `passed` as in GlowOn
+  void Update(std::vector<Glow>& glows, float passed);
+  void Clear() { m_ages.clear(); }
+
+private:
+  struct Age {
+    std::uint64_t key;
+    float age;
+    bool isThere;
+  };
+  std::vector<Age> m_ages;
+};
 
 // The lights that fall on one character, which are not of the level
 struct CharacterGlow {
