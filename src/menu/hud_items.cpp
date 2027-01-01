@@ -31,11 +31,14 @@ void HudItems::Update(const HudValues& values, float seconds) {
   const int counts[] = {values.hearts, values.jars, values.shards};
   for (std::size_t i = 0; i < std::size(m_counters); ++i)
     UpdateCounter(m_counters[i], counts[i], seconds);
-  if (!values.hasTouchButtons) {
+  if (!values.hasTouchButtons)
     UpdatePower(values.power, values.mostPower, seconds);
-    UpdateGains(values.newPower, seconds);
-  }
-  const std::size_t first = m_items.size();
+  std::size_t first = m_items.size();
+  UpdateGains(values.newPower, seconds);
+  if (values.hasTouchButtons)
+    for (; first < m_items.size(); ++first)
+      m_items[first].x -= 0.15f; // beside the meter of his health, which is where the bars were
+  first = m_items.size();
   UpdateHealth(values, seconds);
   if (values.hasTouchButtons && first < m_items.size()) { // as far from the right edge as it was from the left, and up into the corner
     const float across = 1 - 2 * m_slide.Between(-0.142f, 0.142f); // of the meter, see UpdateHealth; its parts keep their places around it

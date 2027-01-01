@@ -29,7 +29,7 @@ struct HudValues {
   bool hasMessage = false; // the number of lives makes room for it
   bool isHidden = false;  // everything moves out of the picture, for example for a film scene
   // The buttons for fingers are shown. The meter of his health is then in the upper right corner, away from the thumb on the stick, and
-  // the bars of the power are not drawn, because the button of the claws shows it.
+  // the bars of the power are not drawn, because the button of the claws shows it. The points of his blows are to the left of the meter.
   bool hasTouchButtons = false;
 };
 

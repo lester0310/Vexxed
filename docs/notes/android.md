@@ -100,8 +100,8 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
     a throw while he carries something, and is faded when a press would do nothing. A faded button still sends its press: the game decides.
   - A move that needs two buttons at once is a **flick**: the thumb comes down on Crouch and slides towards Jump (high jump, long jump)
     or Attack (uppercut). It counts at 45% of the way, measured from where the thumb came down, and not in a band between the two.
-  - The **power** of the claws is a button that fills; it lights them when it is full. The bars of the power are not drawn then. The
-    camera goes behind him with a button of its own, and in water Attack is the button that swims.
+  - The **power** of the claws is a button that fills; it lights them when it is full. The bars of the power are not drawn then,
+    but the points of his blows and combos are, to the left of the meter of his health. The camera goes behind him with a button of its own, and in water Attack is the button that swims.
   - The **stick** is a shard: it appears where the left thumb comes down and follows it, and the thumb drags its flame. The meter of his
     health is in the upper right corner, so the thumb has the lower left one. A finger on the right half turns the camera.
   - With the cheat "Fly mode" there is a button with **wings** above Jump. A tap starts and ends the flight. Meanwhile Jump rises, Crouch

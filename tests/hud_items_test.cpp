@@ -63,6 +63,13 @@ static void TestPlaces() {
     };
     CHECK(lives(touch).isAtRight && Near(lives(touch).x - meter.x, lives(items).x - usualMeter.x) && Near(lives(touch).y - meter.y, lives(items).y - usualMeter.y));
     CHECK(!Find(touch, Kind::Heart)[0].isAtRight && Near(Find(touch, Kind::Heart)[0].x, 0.12f));
+    // The points of a blow fly beside the meter and add up there.
+    values.newPower = 12;
+    touch.Update(values, 0.1f);
+    values.newPower = 0;
+    touch.Update(values, 1);
+    const auto isSum = [](const HudItem& item) { return item.number == 12 && item.isPower && !item.hasPlus && Near(item.x, 0.73f) && Near(item.y, 0.12f); };
+    CHECK(std::any_of(touch.Get().begin(), touch.Get().end(), isSum));
   }
   const auto numbers = Find(items, Kind::Number);
   CHECK(numbers.size() == 4 && numbers[0].number == 2 && numbers[1].number == 3 && numbers[2].number == 45 && numbers[3].number == 5);
