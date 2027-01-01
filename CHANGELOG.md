@@ -2,8 +2,8 @@
 
 ## Not released yet
 
-- The settings have a page for the keyboard and mouse and one for the controller. Each has its own camera speed and directions, and "Defaults"
-  resets only its own page. Settings from before stay as they were
+- The settings have a page for the keyboard and mouse, and instead of it one for the controller while one is connected. Each has its own camera
+  speed and directions, and "Defaults" resets only the page shown. Settings from before stay as they were
 - The Cheats page says with every cheat that cheats are not part of the original game and can cause bugs
 - Android: the status bar does not stay on the screen any more after a swipe in a menu or a message
 - While the Sumo of Timberdale pulls Vexx, and after a tackle, the stick still moves him, as in the original; only the buttons do nothing then

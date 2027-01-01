@@ -4,6 +4,7 @@
 #include "video/flying_camera.hpp"
 
 #include <algorithm>
+#include <limits>
 
 namespace vexxed {
 namespace {
@@ -137,13 +138,13 @@ bool IsKeyRow(ControlsRow row) { return row >= ControlsRow::KeyJump && row <= Co
 bool IsMouseRow(ControlsRow row) { return row >= ControlsRow::MouseSpeed && row <= ControlsRow::InvertMouseY; }
 bool IsStickRow(ControlsRow row) { return row >= ControlsRow::StickSpeed && row <= ControlsRow::InvertStickY; }
 
-// Whether a page has this row at all. The one for all turns the camera with the same rows for the stick and the mouse.
+// Whether a page has this row at all. The buttons for fingers are on each, so that they can always be reached. The one for all turns the camera with the same rows for the stick and the mouse.
 bool IsOn(ControlsKind kind, ControlsRow row) {
-  if (row == ControlsRow::Defaults)
+  if (row == ControlsRow::Defaults || (row >= ControlsRow::Touch && row <= ControlsRow::TouchVibration))
     return true;
   switch (kind) {
     case ControlsKind::Keyboard: return IsMouseRow(row) || IsKeyRow(row);
-    case ControlsKind::Controller: return IsStickRow(row) || (row >= ControlsRow::Deadzone && row <= ControlsRow::TouchVibration);
+    case ControlsKind::Controller: return IsStickRow(row) || (row >= ControlsRow::Deadzone && row <= ControlsRow::Layout);
     case ControlsKind::All: break;
   }
   return !IsMouseRow(row) && !IsStickRow(row);
@@ -216,10 +217,28 @@ static bool IsUseful(ControlsRow row) {
   return !isForController || isOnComputer || isControllerConnected;
 }
 
-ControlsPage::ControlsPage(ControlSettings& settings, ControlsKind kind) : m_settings(settings), m_kind(kind) {
+ControlsKind ControlsKindNow() {
+  return !isOnComputer ? ControlsKind::All : isControllerConnected ? ControlsKind::Controller : ControlsKind::Keyboard;
+}
+
+ControlsPage::ControlsPage(ControlSettings& settings, ControlsKind kind) : m_settings(settings), m_kind(kind) { FindRows(); }
+
+void ControlsPage::FindRows() {
+  m_rows.clear();
   for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i)
-    if (const auto row = static_cast<ControlsRow>(i); IsOn(kind, row) && IsUseful(row))
+    if (const auto row = static_cast<ControlsRow>(i); IsOn(m_kind, row) && IsUseful(row))
       m_rows.push_back(row);
+}
+
+bool ControlsPage::Show(ControlsKind kind) {
+  if (kind == m_kind)
+    return false;
+  m_kind = kind;
+  m_focus = 0;
+  m_repeatsIn = std::numeric_limits<float>::infinity(); // a way that is still held changes nothing here
+  keyCapture = {};
+  FindRows();
+  return true;
 }
 
 std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
@@ -303,9 +322,10 @@ bool ControlsPage::Restore() {
   const ControlSettings before = m_settings;
   ControlSettings usual;
   const ControlsPage usualPage(usual, m_kind);
-  for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i) // also those that are not useful now
-    if (const auto row = static_cast<ControlsRow>(i); IsOn(m_kind, row))
-      Set(row, usualPage.Get(row));
+  if (m_kind == ControlsKind::All)
+    m_settings = usual; // also what has no row now
+  for (const ControlsRow row : m_rows)
+    Set(row, usualPage.Get(row));
   return !(m_settings == before);
 }
 
@@ -473,10 +493,6 @@ std::string ControlsTitle(ControlsKind kind, int language) {
     case ControlsKind::All: break;
   }
   return Pick({"Controls", "Contr&ocirc;les", "Steuerung", "Controles", "Comandi"}, language);
-}
-std::string NoControllerNote(int language) {
-  return Pick({"No controller is connected.", "Aucune manette n'est connect&eacute;e.", "Es ist kein Controller angeschlossen.",
-               "No hay ning&uacute;n mando conectado.", "Nessun controller collegato."}, language);
 }
 
 std::string NewKeyMessage(int language) { return Pick(kNewKey, language); }

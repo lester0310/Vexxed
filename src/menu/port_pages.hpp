@@ -27,14 +27,17 @@ enum class ControlsRow {
   Defaults
 };
 
-// A computer has a page for the keyboard with the mouse and one for the controller, a phone has one for all.
+// A computer shows the page for the controller while one is connected, and else the one for the keyboard with the mouse. A phone has one for all.
 enum class ControlsKind { Keyboard, Controller, All };
+ControlsKind ControlsKindNow();
 
 class ControlsPage {
 public:
   ControlsPage(ControlSettings& settings, ControlsKind kind);
   ~ControlsPage() { keyCapture = {}; }
 
+  // Becomes the other page, with the first row chosen, and waits for no key any more. The settings stay. False: it is this one already
+  bool Show(ControlsKind kind);
   PortPageHappened Update(float seconds, const LevelLinks::Buttons& buttons);
   const std::vector<ControlsRow>& Rows() const { return m_rows; }
   ControlsKind Kind() const { return m_kind; }
@@ -46,6 +49,7 @@ public:
   bool IsWaitingForKey() const { return keyCapture.isWaiting; }
 
 private:
+  void FindRows();
   void Assign(KeyCode key);
   int Get(ControlsRow row) const;
   void Set(ControlsRow row, int value);
@@ -94,7 +98,6 @@ private:
 std::string NameOf(ControlsRow row, int language);
 std::string ExplanationOf(ControlsRow row, int language);
 std::string ControlsTitle(ControlsKind kind, int language);
-std::string NoControllerNote(int language); // on the page for it, which is there without one, too
 // While a key row waits: what to do, and what to show after a key that the game keeps
 std::string NewKeyMessage(int language);
 std::string CancelKeyNote(int language);

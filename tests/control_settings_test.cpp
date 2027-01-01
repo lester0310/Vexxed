@@ -158,7 +158,7 @@ static void TestControlsPageKeyRemapping() {
   CHECK(reset.changed && settings == ControlSettings());
 }
 
-// On a computer: a page for the keyboard with the mouse, and one for the controller, whether there is one or not
+// On a computer: a page for the keyboard with the mouse, and one for the controller
 static void TestTwoPages() {
   using Row = ControlsRow;
   ControlSettings settings;
@@ -188,12 +188,59 @@ static void TestTwoPages() {
   CHECK(settings.mouseSensitivity == 110 && settings.invertMouseX && settings.keyFly == KeyCode::T && !press(controller, Row::Defaults, MenuButton::kA));
 }
 
+// Only one of the two is there: the one for the controller while it is connected
+static void TestPageFollowsController() {
+  using Row = ControlsRow;
+  CHECK(ControlsKindNow() == ControlsKind::Keyboard);
+  ControlSettings settings;
+  settings.keyJump = KeyCode::T;
+  settings.stickDeadzone = 25;
+  const ControlSettings before = settings;
+  ControlsPage page(settings, ControlsKindNow());
+  CHECK(!page.Show(ControlsKindNow()) && ControlsTitle(page.Kind(), 2) == "Keyboard");
+  // It waits for a key when the controller comes: that is over, and the key stays.
+  page.SetFocus(3);
+  page.Update(0.016f, {MenuButton::kA, 0, MenuButton::kA});
+  CHECK(page.Focus() == Row::KeyJump && page.IsWaitingForKey());
+  keyCapture.pressed = ParseKeyCode("H");
+  isControllerConnected = true;
+  CHECK(ControlsKindNow() == ControlsKind::Controller && page.Show(ControlsKindNow()) && !page.IsWaitingForKey() && !keyCapture.pressed);
+  CHECK(ControlsTitle(page.Kind(), 2) == "Controller" && page.Focus() == Row::StickSpeed && settings == before);
+  CHECK(!page.Show(ControlsKindNow()));
+  // To the right is still held from the other page, and changes nothing until it is pressed again.
+  for (int i = 0; i < 60; ++i)
+    CHECK(!page.Update(0.016f, {0, 0, MenuButton::kRight}).changed);
+  CHECK(settings == before && page.Update(0.016f, {MenuButton::kRight, 0, MenuButton::kRight}).changed && settings.cameraSensitivity == 110);
+  page.SetFocus(4);
+  isControllerConnected = false;
+  CHECK(page.Show(ControlsKindNow()) && page.Focus() == Row::MouseSpeed && settings.mouseSensitivity == 100 && settings.keyJump == KeyCode::T);
+  // A touchscreen has its row on both, and "Defaults" leaves alone what is not shown.
+  settings.touchButtons = 1;
+  page.SetFocus(page.Rows().size() - 1);
+  page.Update(0.016f, {MenuButton::kA, 0, MenuButton::kA});
+  CHECK(settings.touchButtons == 1 && settings.keyJump == KeyCode::Space && settings.stickDeadzone == 25);
+  hasTouchscreen = true;
+  for (const ControlsKind kind : {ControlsKind::Keyboard, ControlsKind::Controller}) {
+    const ControlsPage touched(settings, kind);
+    CHECK(std::count(touched.Rows().begin(), touched.Rows().end(), Row::Touch) == 1);
+  }
+  hasTouchscreen = false;
+  // The one page of a phone stays, with a controller and without.
+  isOnComputer = false;
+  CHECK(ControlsKindNow() == ControlsKind::All);
+  isControllerConnected = true;
+  CHECK(ControlsKindNow() == ControlsKind::All);
+  isControllerConnected = false;
+  isOnComputer = true;
+}
+
 int main() {
   TestParseAndSerialize();
   TestOldFile();
   TestDeadzone();
   TestControlsPageKeyRemapping();
   TestTwoPages();
+  TestPageFollowsController();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;

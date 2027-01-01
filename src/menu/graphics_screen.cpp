@@ -49,6 +49,8 @@ std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlay
   for (const auto& [name, _] : files.Names())
     archiveNames.push_back(name);
   std::unique_ptr<GraphicsScreen> screen(new GraphicsScreen(std::move(page), language, controls, cheats, FindPlayableLevels(archiveNames)));
+  if (controls)
+    screen->m_tabs.push_back(Tab::Controls);
   if (cheats)
     screen->m_tabs.push_back(Tab::Cheats);
   if (mods) {
@@ -79,9 +81,7 @@ std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlay
 
 std::string GraphicsScreen::TitleOf(Tab tab) const {
   switch (tab) {
-    case Tab::Keyboard:
-    case Tab::Controller:
-    case Tab::Controls: return ControlsTitle(m_controls.at(tab).Kind(), m_language);
+    case Tab::Controls: return ControlsTitle(m_controls->Kind(), m_language);
     case Tab::Cheats: return CheatsTitle(m_language);
     case Tab::Mods: return ModsTitle(m_language);
     case Tab::Worlds: return WorldsTitle(m_language);
@@ -110,9 +110,7 @@ void GraphicsScreen::SetTab(int tab) {
 void GraphicsScreen::SetFocus(std::size_t row) {
   switch (Now()) {
     case Tab::Graphics: return m_page.SetFocus(row);
-    case Tab::Keyboard:
-    case Tab::Controller:
-    case Tab::Controls: return Controls()->SetFocus(row);
+    case Tab::Controls: return m_controls->SetFocus(row);
     case Tab::Cheats: return m_cheats->SetFocus(row);
     case Tab::Mods: return m_mods->SetFocus(row);
     case Tab::Worlds: return m_worlds->SetFocus(row);
@@ -122,6 +120,10 @@ void GraphicsScreen::SetFocus(std::size_t row) {
 
 bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& fromButtons, const MenuFinger* finger) {
   m_shown += seconds;
+  if (m_controls && m_controls->Show(ControlsKindNow()) && Now() == Tab::Controls) {
+    m_taps.Restart();
+    return true; // what is pressed now was meant for the other page
+  }
   const PageTaps::Wish wish = m_taps.Update(finger, m_layout, seconds);
   LevelLinks::Buttons buttons = fromButtons;
   buttons.pressed |= wish.buttons;
@@ -134,7 +136,7 @@ bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& fromButton
     if (m_sounds && wish.buttons == 0)
       m_sounds->Play(kMoveSound);
   }
-  if (TabCount() > 1 && !(Controls() && Controls()->IsWaitingForKey())) {
+  if (TabCount() > 1 && !(Now() == Tab::Controls && m_controls->IsWaitingForKey())) {
     if ((buttons.pressed & (MenuButton::kR | MenuButton::kL)) != 0) {
       SetTab((m_tab + TabCount() + ((buttons.pressed & MenuButton::kR) != 0 ? 1 : -1)) % TabCount());
       if (m_sounds)
@@ -154,8 +156,8 @@ bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& fromButton
   } else if (Now() == Tab::Mods) {
     const auto h = m_mods->Update(seconds, buttons);
     moved = h.moved; changed = h.changed; closed = h.closed;
-  } else if (ControlsPage* const controls = Controls()) {
-    const auto h = controls->Update(seconds, buttons);
+  } else if (Now() == Tab::Controls) {
+    const auto h = m_controls->Update(seconds, buttons);
     moved = h.moved; changed = h.changed; closed = h.closed;
   } else if (Now() == Tab::Cheats) {
     const auto h = m_cheats->Update(seconds, buttons);
@@ -310,7 +312,7 @@ void GraphicsScreen::Draw(float) {
     });
   };
 
-  std::string explanation, remark; // the remark stands above it
+  std::string explanation;
   bool hasNote = false;
   if (Now() == Tab::Disc) {
     explanation = DiscExplanation(m_language); // the title says what it is about
@@ -333,22 +335,20 @@ void GraphicsScreen::Draw(float) {
       DrawPicture(*m_picture, {x, low, x + height * shape, low + height}, {0, 0, 1, 1}, appears);
     }
     explanation = m_worlds->Explanation(m_language, hasNote);
-  } else if (const ControlsPage* const controls = Controls()) {
-    const auto& rows = controls->Rows();
+  } else if (Now() == Tab::Controls) {
+    const auto& rows = m_controls->Rows();
     constexpr std::size_t kVisible = 9;
     const std::size_t shown = std::min(rows.size(), kVisible);
-    const std::size_t focusIdx = controls->FocusIndex();
+    const std::size_t focusIdx = m_controls->FocusIndex();
     const std::size_t first = rows.size() <= kVisible ? 0 : std::min(focusIdx > kVisible / 2 ? focusIdx - kVisible / 2 : 0, rows.size() - kVisible);
     const float step = std::min((kBottom - kTop) / static_cast<float>(shown), 36.0f), height = std::min(step * 0.65f, 22.0f);
     settings(rows.size(), focusIdx, first, shown, kTop + 8, step, height, [&](std::size_t number) {
       const ControlsRow row = rows[number];
-      return Setting{NameOf(row, m_language), controls->ValueOf(row, m_language), controls->CanStep(row, -1), controls->CanStep(row, 1),
+      return Setting{NameOf(row, m_language), m_controls->ValueOf(row, m_language), m_controls->CanStep(row, -1), m_controls->CanStep(row, 1),
                      row == ControlsRow::Defaults ? Tap::Careful : Tap::Value};
     });
-    explanation = ExplanationOf(controls->Focus(), m_language);
-    if (controls->Kind() == ControlsKind::Controller && !isControllerConnected)
-      remark = NoControllerNote(m_language);
-    if (controls->IsWaitingForKey()) {
+    explanation = ExplanationOf(m_controls->Focus(), m_language);
+    if (m_controls->IsWaitingForKey()) {
       m_layout.anywhere = MenuButton::kB; // a finger is no key: it cancels
       DrawColor({0, 0, 0}, 0.75f * appears);
       DrawBox({0.08f, 0.18f, 0.36f}, appears, {kLeft - 10, 180, kRight + 10, 290}); // nothing of the page shows through
@@ -384,17 +384,13 @@ void GraphicsScreen::Draw(float) {
   }
 
   const float small = isLarge && tapsMenus ? 20 : 15; // without hints there is room for large letters
+  const std::string wrapped = m_font.Wrap(explanation, 560 * m_font.LineHeight() / small);
   float lineY = kBottom + 9;
-  const auto printLines = [&](const std::string& words, Color color) {
-    const std::string wrapped = m_font.Wrap(words, 560 * m_font.LineHeight() / small);
-    for (std::string_view rest = wrapped; !rest.empty(); lineY += small) {
-      const std::string_view line = rest.substr(0, rest.find('\n'));
-      print(line, 320 - width(line, small) / 2, lineY, small, color, color);
-      rest.remove_prefix(std::min(line.size() + 1, rest.size()));
-    }
-  };
-  printLines(remark, kNote);
-  printLines(explanation, hasNote ? kNote : kUsual);
+  for (std::string_view rest = wrapped; !rest.empty(); lineY += small) {
+    const std::string_view line = rest.substr(0, rest.find('\n'));
+    print(line, 320 - width(line, small) / 2, lineY, small, hasNote ? kNote : kUsual, hasNote ? kNote : kUsual);
+    rest.remove_prefix(std::min(line.size() + 1, rest.size()));
+  }
 
   constexpr float kButton = 20;
   const auto text = [&](int number) {

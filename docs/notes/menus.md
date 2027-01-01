@@ -59,10 +59,11 @@ Enter and a tap press A and Start at once, as some screens only know Start. In t
 The GameCube tells the original its language, so its menus never ask. But the disc has a menu with five flags, which nothing opens. The port shows it at the first
 start, with the language of the computer chosen, and from the entry "Language" in the options.
 
-Choose **Settings** in Options or in the pause menu. The tabs cover [graphics](graphics-settings.md), the keyboard, the controller, cheats and [mods](mods.md). The choices are in `settings.txt`, next to the folder `saves`.
+Choose **Settings** in Options or in the pause menu. The tabs cover [graphics](graphics-settings.md), the keyboard or the controller, cheats and [mods](mods.md). The choices are in `settings.txt`, next to the folder `saves`.
 
-The pages for the keyboard (with the mouse) and the controller are both `ControlsPage`, with another list of rows (`ControlsKind`). "Defaults" resets only the page it is on.
-The one for the controller is there without a controller too, and says so. Android has one page, "Controls", whose rows for the camera change the stick, the finger and a mouse at once.
+Only one of the pages for the keyboard (with the mouse) and the controller is there: that of the controller while one is connected. Both are `ControlsPage`, with another
+list of rows (`ControlsKind`). When a controller comes or goes while the settings are open, the page becomes the other one at once, with its first row chosen (`ControlsPage::Show`);
+a key that it waited for is given up, and no setting changes. "Defaults" resets only the rows that are shown. "Touch buttons" is on both, if there is a touchscreen. Android has one page, "Controls", whose rows for the camera change the stick, the finger and a mouse at once.
 In `settings.txt`, `camera-sensitivity`, `invert-camera-x` and `invert-camera-y` are for the stick and the finger, and `mouse-sensitivity`, `invert-mouse-x` and `invert-mouse-y`
 for the mouse. A file from before the mouse had its own values gives it those of the stick.
 
