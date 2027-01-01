@@ -2,6 +2,7 @@
 
 ## Not released yet
 
+- Android: the status bar does not stay on the screen any more after a swipe in a menu or a message
 - While the Sumo of Timberdale pulls Vexx, and after a tackle, the stick still moves him, as in the original; only the buttons do nothing then
 - The points of blows and combos are shown with touch buttons too, beside the health meter
 - Logs, and a report after a crash, in the folder `logs` beside the saved games ([more](docs/notes/logs.md))

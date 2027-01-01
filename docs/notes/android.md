@@ -92,6 +92,8 @@ What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
   frames a second; the player can choose more.
 - Back is the Escape key: it goes back in the menus, and pauses and continues in a level. One swipe is enough in the menus. While the
   buttons for playing are shown it takes two, as the thumbs are near the sides (`SetBackAtOnce`). Android 10 always needs two.
+- While one swipe is enough, Android leaves its bars on the screen after a swipe. `VexxedActivity` hides them again after 2 seconds, and
+  when the game comes back to the front.
 - The menus have no buttons on the screen: they are tapped themselves (see below), and Back is the key of the system. A computer with a
   touchscreen keeps its own buttons, which copy a controller, in menus and in levels (`TouchControls::Style::Classic`); nothing of what
   follows changes the versions for computers.

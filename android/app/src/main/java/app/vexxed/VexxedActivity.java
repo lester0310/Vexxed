@@ -4,7 +4,10 @@ import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.view.View;
+import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 
 import dev.encounter.aurora.AuroraSurface;
@@ -14,6 +17,54 @@ import org.libsdl.app.SDLSurface;
 
 /** The only screen of the app. SDL runs the game in it. */
 public class VexxedActivity extends SDLActivity {
+    /** How long the bars of the system stay after a swipe, in milliseconds. */
+    private static final long BARS_TIME = 2000;
+
+    /** Whether the bars are shown and will be hidden soon. Other changes of the screen must not start the time again. */
+    private boolean willHideBars;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return;
+        }
+        View all = getWindow().getDecorView();
+        all.setOnApplyWindowInsetsListener((view, insets) -> {
+            boolean hasBars = insets.isVisible(WindowInsets.Type.statusBars()) || insets.isVisible(WindowInsets.Type.navigationBars());
+            if (hasBars && !willHideBars) {
+                willHideBars = true;
+                view.postDelayed(() -> {
+                    willHideBars = false;
+                    hideBarsNow();
+                }, BARS_TIME);
+            }
+            return view.onApplyWindowInsets(insets);
+        });
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            hideBarsNow();
+        }
+    }
+
+    /**
+     * Hides the bars of the system. While Back works at once, a swipe shows them for good, and the flags that SDL sets again do not hide
+     * them: for Android those flags did not change.
+     */
+    private void hideBarsNow() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return;
+        }
+        WindowInsetsController bars = getWindow().getInsetsController();
+        if (bars != null) {
+            bars.hide(WindowInsets.Type.systemBars());
+        }
+    }
+
     /** SDL is inside of libvexxed.so. */
     @Override
     protected String[] getLibraries() {
