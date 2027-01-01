@@ -90,9 +90,9 @@ To use another disc later, choose **Change Disc** in the options. Your saved gam
 | Give Vexx the model of the movies, or his usual one | `J` | |
 | Full screen, or a window | `F10` | |
 
-In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Settings" in the options or in the pause menu opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the controls, the cheats and the [mods](#mods).
+In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Settings" in the options or in the pause menu opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the keyboard, the controller, the cheats and the [mods](#mods).
 
-The table shows the GameCube layout and the keys as they are at first; the controls page changes the keys of the actions. With the "Modern" layout in the controls, `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the speed and direction of the camera, the dead zone of the sticks and the vibration.
+The table shows the GameCube layout and the keys as they are at first; the page "Keyboard" changes the keys of the actions. With the "Modern" layout on the page "Controller", `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the dead zone of the sticks and the vibration. Each of the two pages has its own speed and direction of the camera. On a phone, all of this is on one page, "Controls".
 Cheats are off at every start and are never saved.
 
 `Esc` sets the mouse pointer free, and a click into the window catches it again.

@@ -30,6 +30,24 @@ constexpr RowWords kControlRows[] = {
     {{"Invert camera Y", "Inverser cam&eacute;ra Y", "Kamera Y umkehren", "Invertir c&aacute;mara Y", "Inverti camera Y"},
      {"Reverses up and down camera turning.", "Inverse la rotation haut/bas.", "Dreht Oben und Unten um.",
       "Invierte el giro arriba y abajo.", "Inverte la rotazione alto/basso."}},
+    {{"Stick speed", "Vitesse du stick", "Stick-Tempo", "Velocidad stick", "Velocit&agrave; stick"},
+     {"How fast the right stick turns the camera.", "Vitesse de la cam&eacute;ra avec le stick droit.", "Wie schnell der rechte Stick die Kamera dreht.",
+      "Velocidad de la c&aacute;mara con el stick derecho.", "Velocit&agrave; della camera con lo stick destro."}},
+    {{"Invert stick X", "Inverser stick X", "Stick X umkehren", "Invertir stick X", "Inverti stick X"},
+     {"Reverses left and right of the right stick.", "Inverse gauche et droite du stick droit.", "Dreht Links und Rechts des rechten Sticks um.",
+      "Invierte izquierda y derecha del stick derecho.", "Inverte destra e sinistra dello stick destro."}},
+    {{"Invert stick Y", "Inverser stick Y", "Stick Y umkehren", "Invertir stick Y", "Inverti stick Y"},
+     {"Reverses up and down of the right stick.", "Inverse haut et bas du stick droit.", "Dreht Oben und Unten des rechten Sticks um.",
+      "Invierte arriba y abajo del stick derecho.", "Inverte alto e basso dello stick destro."}},
+    {{"Mouse speed", "Vitesse souris", "Maustempo", "Velocidad rat&oacute;n", "Velocit&agrave; mouse"},
+     {"How fast the mouse turns the camera.", "Vitesse de la cam&eacute;ra avec la souris.", "Wie schnell die Maus die Kamera dreht.",
+      "Velocidad de la c&aacute;mara con el rat&oacute;n.", "Velocit&agrave; della camera con il mouse."}},
+    {{"Invert mouse X", "Inverser souris X", "Maus X umkehren", "Invertir rat&oacute;n X", "Inverti mouse X"},
+     {"Reverses left and right of the mouse.", "Inverse gauche et droite de la souris.", "Dreht Links und Rechts der Maus um.",
+      "Invierte izquierda y derecha del rat&oacute;n.", "Inverte destra e sinistra del mouse."}},
+    {{"Invert mouse Y", "Inverser souris Y", "Maus Y umkehren", "Invertir rat&oacute;n Y", "Inverti mouse Y"},
+     {"Reverses up and down of the mouse.", "Inverse haut et bas de la souris.", "Dreht Oben und Unten der Maus um.",
+      "Invierte arriba y abajo del rat&oacute;n.", "Inverte alto e basso del mouse."}},
     {{"Stick deadzone", "Zone morte", "Stick-Totzone", "Zona muerta", "Zona morta"},
      {"Ignores small movements near the center.", "Ignore les petits mouvements au centre.", "Ignoriert kleine Bewegungen in der Mitte.",
       "Ignora movimientos peque&ntilde;os en el centro.", "Ignora piccoli movimenti al centro."}},
@@ -70,8 +88,9 @@ constexpr RowWords kControlRows[] = {
     {{"Fly toggle key", "Touche vol", "Flug-Taste", "Tecla vuelo", "Tasto volo"},
      {"Toggles fly mode when the cheat is enabled.", "Active le vol quand le code est actif.", "Schaltet Fliegen ein/aus (mit Cheat).", "Alterna el vuelo con el truco activo.", "Attiva/disattiva volo (con trucco)."}},
     {{"Defaults", "Par d&eacute;faut", "Standard", "Predeterminado", "Predefiniti"},
-     {"Brings back the usual control settings.", "R&eacute;tablit les r&eacute;glages habituels.", "Stellt die &uuml;blichen Einstellungen wieder her.",
-      "Restaura los controles habituales.", "Ripristina i comandi consueti."}},
+     {"Brings back the usual settings of this page.", "R&eacute;tablit les r&eacute;glages habituels de cette page.",
+      "Stellt die &uuml;blichen Einstellungen dieser Seite wieder her.", "Restaura los ajustes habituales de esta p&aacute;gina.",
+      "Ripristina le impostazioni consuete di questa pagina."}},
 };
 
 constexpr RowWords kCheatRows[] = {
@@ -115,6 +134,20 @@ constexpr Words kKeptKey = {"The game keeps that key. Press another one.", "Le j
                            "Il gioco usa quel tasto. Premine un altro."};
 
 bool IsKeyRow(ControlsRow row) { return row >= ControlsRow::KeyJump && row <= ControlsRow::KeyFly; }
+bool IsMouseRow(ControlsRow row) { return row >= ControlsRow::MouseSpeed && row <= ControlsRow::InvertMouseY; }
+bool IsStickRow(ControlsRow row) { return row >= ControlsRow::StickSpeed && row <= ControlsRow::InvertStickY; }
+
+// Whether a page has this row at all. The one for all turns the camera with the same rows for the stick and the mouse.
+bool IsOn(ControlsKind kind, ControlsRow row) {
+  if (row == ControlsRow::Defaults)
+    return true;
+  switch (kind) {
+    case ControlsKind::Keyboard: return IsMouseRow(row) || IsKeyRow(row);
+    case ControlsKind::Controller: return IsStickRow(row) || (row >= ControlsRow::Deadzone && row <= ControlsRow::TouchVibration);
+    case ControlsKind::All: break;
+  }
+  return !IsMouseRow(row) && !IsStickRow(row);
+}
 
 std::vector<int> Steps(int low, int high, int step) {
   std::vector<int> out;
@@ -183,17 +216,19 @@ static bool IsUseful(ControlsRow row) {
   return !isForController || isOnComputer || isControllerConnected;
 }
 
-ControlsPage::ControlsPage(ControlSettings& settings) : m_settings(settings) {
+ControlsPage::ControlsPage(ControlSettings& settings, ControlsKind kind) : m_settings(settings), m_kind(kind) {
   for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i)
-    if (IsUseful(static_cast<ControlsRow>(i)))
-      m_rows.push_back(static_cast<ControlsRow>(i));
+    if (const auto row = static_cast<ControlsRow>(i); IsOn(kind, row) && IsUseful(row))
+      m_rows.push_back(row);
 }
 
 std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
   if (IsKeyRow(row))
     return {};
   switch (row) {
-    case ControlsRow::Sensitivity: return Steps(50, 200, 10);
+    case ControlsRow::Sensitivity:
+    case ControlsRow::StickSpeed:
+    case ControlsRow::MouseSpeed: return Steps(50, 200, 10);
     case ControlsRow::Deadzone: return Steps(5, 40, 5);
     case ControlsRow::Touch: return {0, 1, 2};
     case ControlsRow::TouchSize: return Steps(80, 140, 10);
@@ -205,9 +240,15 @@ std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
 
 int ControlsPage::Get(ControlsRow row) const {
   switch (row) {
-    case ControlsRow::Sensitivity: return m_settings.cameraSensitivity;
-    case ControlsRow::InvertX: return m_settings.invertCameraX;
-    case ControlsRow::InvertY: return m_settings.invertCameraY;
+    case ControlsRow::Sensitivity:
+    case ControlsRow::StickSpeed: return m_settings.cameraSensitivity;
+    case ControlsRow::InvertX:
+    case ControlsRow::InvertStickX: return m_settings.invertCameraX;
+    case ControlsRow::InvertY:
+    case ControlsRow::InvertStickY: return m_settings.invertCameraY;
+    case ControlsRow::MouseSpeed: return m_settings.mouseSensitivity;
+    case ControlsRow::InvertMouseX: return m_settings.invertMouseX;
+    case ControlsRow::InvertMouseY: return m_settings.invertMouseY;
     case ControlsRow::Deadzone: return m_settings.stickDeadzone;
     case ControlsRow::Rumble: return m_settings.controllerRumble;
     case ControlsRow::Layout: return m_settings.controllerLayout;
@@ -230,10 +271,15 @@ int ControlsPage::Get(ControlsRow row) const {
 
 void ControlsPage::Set(ControlsRow row, int value) {
   switch (row) {
-    // One row for the stick and the mouse
     case ControlsRow::Sensitivity: m_settings.cameraSensitivity = m_settings.mouseSensitivity = value; break;
     case ControlsRow::InvertX: m_settings.invertCameraX = m_settings.invertMouseX = value != 0; break;
     case ControlsRow::InvertY: m_settings.invertCameraY = m_settings.invertMouseY = value != 0; break;
+    case ControlsRow::StickSpeed: m_settings.cameraSensitivity = value; break;
+    case ControlsRow::InvertStickX: m_settings.invertCameraX = value != 0; break;
+    case ControlsRow::InvertStickY: m_settings.invertCameraY = value != 0; break;
+    case ControlsRow::MouseSpeed: m_settings.mouseSensitivity = value; break;
+    case ControlsRow::InvertMouseX: m_settings.invertMouseX = value != 0; break;
+    case ControlsRow::InvertMouseY: m_settings.invertMouseY = value != 0; break;
     case ControlsRow::Deadzone: m_settings.stickDeadzone = value; break;
     case ControlsRow::Rumble: m_settings.controllerRumble = value != 0; break;
     case ControlsRow::Layout: m_settings.controllerLayout = value; break;
@@ -251,6 +297,16 @@ void ControlsPage::Set(ControlsRow row, int value) {
     case ControlsRow::KeyFly: m_settings.keyFly = static_cast<KeyCode>(value); break;
     case ControlsRow::Defaults: break;
   }
+}
+
+bool ControlsPage::Restore() {
+  const ControlSettings before = m_settings;
+  ControlSettings usual;
+  const ControlsPage usualPage(usual, m_kind);
+  for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i) // also those that are not useful now
+    if (const auto row = static_cast<ControlsRow>(i); IsOn(m_kind, row))
+      Set(row, usualPage.Get(row));
+  return !(m_settings == before);
 }
 
 // An action that had the key gets the old one of this action.
@@ -315,8 +371,7 @@ PortPageHappened ControlsPage::Update(float seconds, const LevelLinks::Buttons& 
     happened.changed = Step((felt & kRight) != 0 ? 1 : -1, false);
   } else if ((felt & (MenuButton::kA | MenuButton::kStart)) != 0) {
     if (Focus() == ControlsRow::Defaults) {
-      happened.changed = !(m_settings == ControlSettings());
-      m_settings = {};
+      happened.changed = Restore();
     } else if (IsKeyRow(Focus())) {
       keyCapture = {.isWaiting = true};
       happened.moved = true;
@@ -331,8 +386,10 @@ std::string ControlsPage::ValueOf(ControlsRow row, int language) const {
   if (IsKeyRow(row))
     return std::string(KeyName(static_cast<KeyCode>(Get(row))));
   switch (row) {
-    case ControlsRow::Sensitivity: return std::to_string(m_settings.cameraSensitivity) + "%";
-    case ControlsRow::Deadzone: return std::to_string(m_settings.stickDeadzone) + "%";
+    case ControlsRow::Sensitivity:
+    case ControlsRow::StickSpeed:
+    case ControlsRow::MouseSpeed:
+    case ControlsRow::Deadzone: return std::to_string(Get(row)) + "%";
     case ControlsRow::Layout: return Pick(kLayouts[m_settings.controllerLayout ? 1 : 0], language);
     case ControlsRow::Touch: return Pick(kTouch[m_settings.touchButtons], language);
     case ControlsRow::TouchSize: return std::to_string(m_settings.touchSize) + "%";
@@ -409,7 +466,18 @@ std::string CheatsPage::ValueOf(CheatsRow row, int language) const {
 
 std::string NameOf(ControlsRow row, int language) { return Pick(kControlRows[static_cast<std::size_t>(row)].name, language); }
 std::string ExplanationOf(ControlsRow row, int language) { return Pick(kControlRows[static_cast<std::size_t>(row)].explanation, language); }
-std::string ControlsTitle(int language) { return Pick({"Controls", "Contr&ocirc;les", "Steuerung", "Controles", "Comandi"}, language); }
+std::string ControlsTitle(ControlsKind kind, int language) {
+  switch (kind) {
+    case ControlsKind::Keyboard: return Pick({"Keyboard", "Clavier", "Tastatur", "Teclado", "Tastiera"}, language);
+    case ControlsKind::Controller: return Pick({"Controller", "Manette", "Controller", "Mando", "Controller"}, language);
+    case ControlsKind::All: break;
+  }
+  return Pick({"Controls", "Contr&ocirc;les", "Steuerung", "Controles", "Comandi"}, language);
+}
+std::string NoControllerNote(int language) {
+  return Pick({"No controller is connected.", "Aucune manette n'est connect&eacute;e.", "Es ist kein Controller angeschlossen.",
+               "No hay ning&uacute;n mando conectado.", "Nessun controller collegato."}, language);
+}
 
 std::string NewKeyMessage(int language) { return Pick(kNewKey, language); }
 std::string CancelKeyNote(int language) { return Pick(kCancelKey, language); }

@@ -16,6 +16,7 @@
 #include "menu/worlds_page.hpp"
 
 #include <cstddef>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -48,21 +49,33 @@ public:
 private:
   GraphicsScreen(GraphicsPage page, int language, ControlSettings* controls, Cheats* cheats, std::vector<LevelChoice> levels)
       : m_page(std::move(page)), m_language(language) {
-    if (controls)
-      m_controls.emplace(*controls);
+    if (controls && isOnComputer) {
+      AddControls(Tab::Keyboard, *controls, ControlsKind::Keyboard);
+      AddControls(Tab::Controller, *controls, ControlsKind::Controller);
+    } else if (controls) {
+      AddControls(Tab::Controls, *controls, ControlsKind::All);
+    }
     if (cheats)
       m_cheats.emplace(*cheats, std::move(levels));
   }
 
-  enum class Tab { Graphics, Controls, Cheats, Mods, Worlds, Disc };
+  enum class Tab { Graphics, Keyboard, Controller, Controls, Cheats, Mods, Worlds, Disc };
   int TabCount() const { return static_cast<int>(m_tabs.size()); }
   Tab Now() const { return m_tabs[static_cast<std::size_t>(m_tab)]; }
   std::string TitleOf(Tab tab) const;
+  void AddControls(Tab tab, ControlSettings& settings, ControlsKind kind) {
+    m_controls.try_emplace(tab, settings, kind);
+    m_tabs.push_back(tab);
+  }
+  ControlsPage* Controls() { // null: another page is shown
+    const auto found = m_controls.find(Now());
+    return found == m_controls.end() ? nullptr : &found->second;
+  }
   void SetTab(int tab);
   void SetFocus(std::size_t row); // of the page that is shown
 
   GraphicsPage m_page;
-  std::optional<ControlsPage> m_controls;
+  std::map<Tab, ControlsPage> m_controls; // a computer has two of them
   std::optional<CheatsPage> m_cheats;
   std::optional<ModsPage> m_mods;
   std::optional<WorldsPage> m_worlds;

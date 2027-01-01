@@ -59,7 +59,12 @@ Enter and a tap press A and Start at once, as some screens only know Start. In t
 The GameCube tells the original its language, so its menus never ask. But the disc has a menu with five flags, which nothing opens. The port shows it at the first
 start, with the language of the computer chosen, and from the entry "Language" in the options.
 
-Choose **Settings** in Options or in the pause menu. The tabs cover [graphics](graphics-settings.md), controls, cheats and [mods](mods.md). The choices are in `settings.txt`, next to the folder `saves`.
+Choose **Settings** in Options or in the pause menu. The tabs cover [graphics](graphics-settings.md), the keyboard, the controller, cheats and [mods](mods.md). The choices are in `settings.txt`, next to the folder `saves`.
+
+The pages for the keyboard (with the mouse) and the controller are both `ControlsPage`, with another list of rows (`ControlsKind`). "Defaults" resets only the page it is on.
+The one for the controller is there without a controller too, and says so. Android has one page, "Controls", whose rows for the camera change the stick, the finger and a mouse at once.
+In `settings.txt`, `camera-sensitivity`, `invert-camera-x` and `invert-camera-y` are for the stick and the finger, and `mouse-sensitivity`, `invert-mouse-x` and `invert-mouse-y`
+for the mouse. A file from before the mouse had its own values gives it those of the stick.
 
 The menus are pictures of words. The disc has the English ones with 256 x 64 pixels, but most of the others only with 128 x 32. Both look blurry on a large screen. The port draws them anew
 when a menu opens (`src/menu/sharp_words.cpp`), with 1024 x 256 pixels, and smaller copies for smaller screens:

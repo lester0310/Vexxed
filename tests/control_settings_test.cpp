@@ -83,7 +83,7 @@ static void TestDeadzone() {
 
 static void TestControlsPageKeyRemapping() {
   ControlSettings settings;
-  ControlsPage page(settings);
+  ControlsPage page(settings, ControlsKind::All);
   const auto press = [&](std::uint32_t button) { return page.Update(0.016f, {button, 0, button}); };
   // One row for the camera is for the stick and the mouse.
   CHECK(press(MenuButton::kRight).changed && settings.cameraSensitivity == 110 && settings.mouseSensitivity == 110);
@@ -113,7 +113,7 @@ static void TestControlsPageKeyRemapping() {
   // The buttons for fingers have a row only where there is a touchscreen.
   CHECK(std::find(page.Rows().begin(), page.Rows().end(), ControlsRow::Touch) == page.Rows().end());
   hasTouchscreen = true;
-  ControlsPage onPhone(settings);
+  ControlsPage onPhone(settings, ControlsKind::All);
   hasTouchscreen = false;
   for (int i = 0; i < 6; ++i)
     onPhone.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
@@ -123,7 +123,7 @@ static void TestControlsPageKeyRemapping() {
   // Only the Android app has rows for the size, the opacity and the vibration of its own buttons.
   CHECK(std::find(onPhone.Rows().begin(), onPhone.Rows().end(), ControlsRow::TouchSize) == onPhone.Rows().end());
   hasTouchscreen = hasPhoneButtons = true;
-  ControlsPage inApp(settings);
+  ControlsPage inApp(settings, ControlsKind::All);
   hasTouchscreen = hasPhoneButtons = false;
   for (int i = 0; i < 7; ++i)
     inApp.Update(0.016f, {MenuButton::kDown, 0, MenuButton::kDown});
@@ -143,11 +143,11 @@ static void TestControlsPageKeyRemapping() {
   // A phone has no keys to choose, and rows for controllers only while there is one.
   isOnComputer = false;
   const auto has = [](const ControlsPage& shown, ControlsRow row) { return std::find(shown.Rows().begin(), shown.Rows().end(), row) != shown.Rows().end(); };
-  const ControlsPage alone(settings);
+  const ControlsPage alone(settings, ControlsKind::All);
   CHECK(has(alone, ControlsRow::Sensitivity) && has(alone, ControlsRow::InvertY) && has(alone, ControlsRow::Defaults));
   CHECK(!has(alone, ControlsRow::KeyJump) && !has(alone, ControlsRow::KeyFly) && !has(alone, ControlsRow::Rumble) && !has(alone, ControlsRow::Layout));
   isControllerConnected = true;
-  const ControlsPage withController(settings);
+  const ControlsPage withController(settings, ControlsKind::All);
   CHECK(has(withController, ControlsRow::Rumble) && has(withController, ControlsRow::Deadzone) && !has(withController, ControlsRow::KeyJump));
   isControllerConnected = false;
   isOnComputer = true;
@@ -158,11 +158,42 @@ static void TestControlsPageKeyRemapping() {
   CHECK(reset.changed && settings == ControlSettings());
 }
 
+// On a computer: a page for the keyboard with the mouse, and one for the controller, whether there is one or not
+static void TestTwoPages() {
+  using Row = ControlsRow;
+  ControlSettings settings;
+  ControlsPage keyboard(settings, ControlsKind::Keyboard), controller(settings, ControlsKind::Controller);
+  CHECK((keyboard.Rows() == std::vector<Row>{Row::MouseSpeed, Row::InvertMouseX, Row::InvertMouseY, Row::KeyJump, Row::KeyAttack, Row::KeyCrouch,
+                                             Row::KeyClaws, Row::KeyLook, Row::KeyBehind, Row::KeyReset, Row::KeyFly, Row::Defaults}));
+  CHECK((controller.Rows() == std::vector<Row>{Row::StickSpeed, Row::InvertStickX, Row::InvertStickY, Row::Deadzone, Row::Rumble, Row::Layout, Row::Defaults}));
+  CHECK(NameOf(Row::MouseSpeed, 2) == "Mouse speed" && NameOf(Row::InvertStickY, 2) == "Invert stick Y" && NameOf(Row::Deadzone, 2) == "Stick deadzone");
+  CHECK(ControlsTitle(ControlsKind::Keyboard, 4) == "Tastatur" && ControlsTitle(ControlsKind::Controller, 3) == "Manette" && ControlsTitle(ControlsKind::All, 2) == "Controls");
+  const auto press = [](ControlsPage& page, Row row, std::uint32_t button) {
+    page.SetFocus(static_cast<std::size_t>(std::find(page.Rows().begin(), page.Rows().end(), row) - page.Rows().begin()));
+    return page.Update(0.016f, {button, 0, button}).changed;
+  };
+  CHECK(press(keyboard, Row::MouseSpeed, MenuButton::kRight) && settings.mouseSensitivity == 110 && settings.cameraSensitivity == 100);
+  CHECK(press(controller, Row::StickSpeed, MenuButton::kLeft) && settings.cameraSensitivity == 90 && settings.mouseSensitivity == 110);
+  CHECK(keyboard.ValueOf(Row::MouseSpeed, 2) == "110%" && controller.ValueOf(Row::StickSpeed, 2) == "90%");
+  CHECK(press(keyboard, Row::InvertMouseX, MenuButton::kA) && settings.invertMouseX && !settings.invertCameraX);
+  CHECK(press(controller, Row::InvertStickY, MenuButton::kA) && settings.invertCameraY && !settings.invertMouseY);
+  CHECK(press(controller, Row::Layout, MenuButton::kRight) && controller.ValueOf(Row::Layout, 2) == "Modern");
+  settings.keyFly = KeyCode::T;
+  // "Defaults" is only for the page it is on.
+  const ControlSettings before = settings;
+  CHECK(press(keyboard, Row::Defaults, MenuButton::kA) && settings.mouseSensitivity == 100 && !settings.invertMouseX && settings.keyFly == KeyCode::N);
+  CHECK(settings.cameraSensitivity == 90 && settings.invertCameraY && settings.controllerLayout == 1 && !press(keyboard, Row::Defaults, MenuButton::kA));
+  settings = before;
+  CHECK(press(controller, Row::Defaults, MenuButton::kA) && settings.cameraSensitivity == 100 && !settings.invertCameraY && settings.controllerLayout == 0);
+  CHECK(settings.mouseSensitivity == 110 && settings.invertMouseX && settings.keyFly == KeyCode::T && !press(controller, Row::Defaults, MenuButton::kA));
+}
+
 int main() {
   TestParseAndSerialize();
   TestOldFile();
   TestDeadzone();
   TestControlsPageKeyRemapping();
+  TestTwoPages();
   if (failures == 0)
     std::printf("All tests passed\n");
   return failures == 0 ? 0 : 1;
