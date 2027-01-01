@@ -26,6 +26,8 @@ PAD_READ = 0x80036514       # PADRead; r3 is where it writes four PADStatus of 1
 RESTART_LEVEL = 0x80154A58  # RestartLevel__11CJinxedGameFPCcPCc (game, file, start): drops all levels, then loads one
 GET_CAMERA = 0x80197AB0     # GetJinxedCamera__13CPlayerObjectFv
 STICK_ANGLE = 0x80119EA8    # InputRotationAdjust__18CThirdPersonCameraCFv: where the camera looks, for the stick
+FIRST_ACTOR_BY_NAME = 0x8012709C  # FirstActorByName__10CActorTreeCFPCc; the tree is at +172 of the level, the level at +88 of an actor
+LEVEL_OF_ACTOR, ACTORS_OF_LEVEL, IS_ACTIVE = 88, 172, 46
 SET_POSITION = 0x800D2BA0   # SetPosition__6CActorFRC7vector3
 PUSH_LEVEL = 0x80042EFC     # PushLevelSoon__5CGameFRCQ25CGame18CLevelCreationInfo; the file name is the first word that r4 points to
 GAME_VTABLE = 0x802B1EF0    # __vt__11CJinxedGame; its entry 38 decides the time of a frame (DoUpdate__5CGameFv)
@@ -326,6 +328,32 @@ def before(scene):
 
 # ----- Recording -----
 
+def read_watched(scene):
+    """The names of the objects whose places the scene follows: those of watch.txt, as the level's list of objects has them."""
+    file = scene / "watch.txt"
+    return file.read_text(encoding="utf-8").split() if file.exists() else []
+
+
+def find_actor(game, player, name):
+    """The actor with this name in the level of Vexx, or 0: one that was taken or destroyed is no longer in the list of names."""
+    tree = game.word(game.word(player + LEVEL_OF_ACTOR) + ACTORS_OF_LEVEL)
+    text = game.spare(name.encode() + b"\0")
+    result = text + 256
+    game.write(result, b"\0\0\0\0")
+    game.call(FIRST_ACTOR_BY_NAME, result, tree, text)  # it gives a small object back, so the first argument is where to put it
+    actor = game.word(result)
+    return actor if actor and game.read(actor + IS_ACTIVE, 1) != b"\0" else 0
+
+
+def places(game, player, names):
+    """The columns of a line of the file of objects: the place of each, or "-" three times for one that is gone."""
+    text = ""
+    for name in names:
+        actor = find_actor(game, player, name)
+        text += "\t{:.4f}\t{:.4f}\t{:.4f}".format(*struct.unpack(">3f", game.read(actor + PLACE, 12))) if actor else "\t-\t-\t-"
+    return text
+
+
 def state(debugger, player):
     """What the trace needs of Vexx: his place, speed, yaw, lean, health, whether he stands, and the number of his mode."""
     body = debugger.read(player + PLACE, ON_GROUND + 4 - PLACE)  # in one piece, because each question costs time
@@ -363,6 +391,10 @@ def record(game, scene):
     if start:
         game.call(SET_POSITION, player, game.spare(struct.pack(">3f", start[0], start[1] + SOLE, start[2])))
         game.write(player + ROTATION, struct.pack(">i7f", 0, 0, 0, 0, 1, 0, math.radians(start[3]), 0))
+    watched = read_watched(scene)
+    for name in watched:
+        if not find_actor(game, player, name):
+            sys.exit("ERROR: {} has no object with the name {}".format(scene.name, name))
     health = game.word(player + HEALTH)
     game.write(health + 4, game.read(health + 8, 4))  # full, whatever the scene before has cost him
     settle, early = read_settle(scene), before(scene)
@@ -370,6 +402,7 @@ def record(game, scene):
         game.until(UPDATE_PLAYER, pad_status(early, (frame + 1) * STEP))
     seconds = max([line[1] for line in script], default=0) + AFTER
     lines = ["l original"]
+    objects = ["time" + "".join("\t{0}.x\t{0}.y\t{0}.z".format(name) for name in watched)]
     camera = game.call(GET_CAMERA, player)[0]
     for frame in range(int(seconds / STEP)):
         # The game stops before it updates him, so what a frame has done shows at the next stop.
@@ -380,7 +413,11 @@ def record(game, scene):
         (x, y, z), (vx, vy, vz), yaw, lean, health, ground, mode = state(game, player)
         lines.append("{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.2f}\t{}\t{}".format(
             now, x, y, z, vx, vy, vz, math.remainder(yaw, 2 * math.pi), lean, math.remainder(view, 2 * math.pi), health, 1 if ground else 0, MODES.get(mode, "mode_{}".format(mode))))
+        if watched:
+            objects.append("{:.4f}".format(now) + places(game, player, watched))
     (scene / "original.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if watched:
+        (scene / "original_objects.tsv").write_text("\n".join(objects) + "\n", encoding="utf-8")
     print("{}: {} frames ({:.0f} s)".format(scene.name, len(lines) - 1, time.time() - begin), flush=True)
 
 

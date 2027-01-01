@@ -97,6 +97,10 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.trail = value;
     else if (name == "--trace")
       options.trace = value;
+    else if (name == "--trace-objects")
+      options.traceObjects = value;
+    else if (name == "--watch")
+      options.watch = value;
     else if (name == "--steer")
       options.steer = value;
     else if (name == "--saves")

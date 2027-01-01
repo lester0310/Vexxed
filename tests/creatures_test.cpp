@@ -95,6 +95,40 @@ static void TestForgetsWhenStunned() {
   }
 }
 
+// A blow that pushes away from Vexx pushes along the line from his middle to the creature, in space: what stands lower than his
+// middle is also pushed down, and rises less (CPlayerAttack::BounceVictimBack; the third slash lifts a Puggle of the original
+// with 4.9 m/s and not 6). One that pushes where he looks keeps its whole lift.
+static void TestPushInSpace() {
+  constexpr float kHigher = 1; // he stands on something
+  float below = 0;             // the creature, below his middle
+  const auto speed = [&](Blow::Way way) {
+    auto settings = Podling();
+    settings.health = 10;
+    settings.back[static_cast<std::size_t>(AttackKind::Slash3)] = settings.up[static_cast<std::size_t>(AttackKind::Slash3)] = 1;
+    Play play(Floor(60));
+    const std::size_t one = play.all.Add(settings, {0, 0.5f, -2}, 0);
+    play.prey.position = {0, Vexx::kSole + kHigher, 0};
+    play.prey.yaw = 0; // he looks at it
+    play.Run(0.05f);
+    below = play.prey.position[1] - play.all.Get(one).position[1];
+    Blow blow;
+    blow.kind = AttackKind::Slash3;
+    blow.way = way;
+    blow.from = blow.to = {0, Vexx::kSole, -1.8f};
+    blow.back = 5;
+    blow.up = 6;
+    blow.number = 1;
+    play.all.Strike(blow);
+    play.Run(Creature::kStep); // one step, in which it also falls a little
+    return play.all.Get(one).velocity;
+  };
+  const Vector ahead = speed(Blow::Way::Forward), away = speed(Blow::Way::FromVexx);
+  const auto flat = [](const Vector& one) { return std::hypot(one[0], one[2]); };
+  const float length = std::hypot(2.0f, below);
+  CHECK(below > 1 && ahead[1] > 5.7f && ahead[1] < 6 && std::fabs(flat(ahead) - 5) < 0.01f);
+  CHECK(std::fabs(ahead[1] - away[1] - 5 * below / length) < 0.05f && std::fabs(flat(away) - 5 * 2 / length) < 0.05f);
+}
+
 // It stands on slopes of up to 60 degrees. On a steeper one it finds no ground and slips down.
 static void TestSteepGround() {
   const auto stands = [](float degrees) {
@@ -673,6 +707,7 @@ int main() {
   TestSettings();
   TestLife();
   TestForgetsWhenStunned();
+  TestPushInSpace();
   TestSteepGround();
   TestStabs();
   TestCarry();

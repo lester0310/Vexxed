@@ -176,8 +176,8 @@ The lanes go towards +x from x = 0, are 10 m wide, and Vexx starts at -10, 0, 0:
 | -40 | Two walls of 14 m, 4 m apart (x 2 and x 6) |
 | -60 | Ledges 1.6 m, 2.2 m and 3 m high |
 | -80 | Platforms 2 m high with gaps of 4 m and 7 m |
-| 100 | Objects: a health pickup, shards, a crate, a pole |
-| -100 | A Puggle |
+| 100 | Objects: a health pickup (x 5), shards (x 12), a crate (x 20), a pole (x -20) |
+| -100 | A Puggle (x 30) |
 
 What the first thirteen scenes found:
 
@@ -187,4 +187,37 @@ What the first thirteen scenes found:
   original stops 7 cm before it and does not bounce back; at the end of a skid on an edge the original slips off at once; a small drift
   after a jump that falls short.
 
-Not done yet: scenes that record the objects themselves (the traces only have Vexx), and moving platforms.
+### Objects in a scene
+
+A scene with a `watch.txt` also follows objects: the names in it are those of `tests/physics/objects.txt`. Both games then write a
+second file with the place of each of them in every frame, or `-` for one that is gone (taken, destroyed, hidden):
+`original_objects.tsv` from `record`, and the port with `--trace-objects FILE --watch NAME,NAME`. The original finds an object by
+its name in every frame (`CActorTree::FirstActorByName`), so one that was removed is not read from freed memory.
+
+`compare` says for each object how far it moves and how far apart the two games are, and when it is gone in each (0.5 s apart is
+allowed). `objects_limit.txt` of a scene sets what is allowed, 0.25 m without it:
+
+- `0.4`: this many meters.
+- `0.05 y`: only the height counts. For what the game throws in a random direction, such as a health.
+- `1 path`: the way that it has gone since the scene began counts, not where it is. For what walks in a random direction.
+
+`settle.txt` with 0 begins the scene with the level, so that a creature is still where the level put it.
+
+What the scenes with objects found:
+
+- **Fixed: a health that stands in the level.** Its own links throw it up 0.1 s after the start (10 m/s, and up to 3 m/s to a random
+  side, which fades), turn its collision on after 0.5 s, and set 6 m/s up at each bounce. The port gave a speed only to pickups
+  that appear, so this one fell through the ground. Now the height is the same within 1 cm for 5 s, and Vexx takes it at the same
+  time (2.27 s and 2.32 s).
+- **Fixed: a bounce uses the rest of the step.** The port's pickup rested on the ground for a frame at each bounce.
+- **Fixed: a blow that pushes away from Vexx pushes in space**, along the line from his middle to the creature, not along the
+  ground. So the third slash lifts a Puggle with 4.9 m/s and not with 6. A blow that pushes "where he looks, but never towards him"
+  turns round for a creature behind him; the port pushed it away from him instead.
+- **The same:** a Puggle walks with 0.48 m/s, stands 1 s when it has seen him, and comes in hops of the same speeds; three slashes
+  kill it at the same time (2.02 s and 2.00 s).
+- **Random in both games,** so not compared: where a Puggle walks, and how long it waits first.
+- **Known, not fixed:** a creature of the original begins to fall 0.2 s after the level starts, in the port at once; a blow moves
+  a creature one frame later in the port; the crate of the Podling garden has no ball as its shape and falls through the ground in
+  the original, while it rests in the port (`known.txt` of `crate_pushed`; this is the open point of section 6 of the audit).
+
+Not done yet: moving platforms, and a loose object that both games let rest (a donor with a barrel or a ball).

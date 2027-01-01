@@ -1850,7 +1850,7 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   } else if (channel == kOpacity && object == m_vexx.object) {
     state.opacity = std::clamp(value, 0.0f, 1.0f);
     return;
-  } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && (m_level.objects[object].isSpare || m_level.objects[object].type->flyRadius > 0 || m_objects[object].slidePath)) {
+  } else if (channel >= kSpeedX && channel < kLocalSpeedX + 3 && CanBeThrown(object)) {
     if (channel < kLocalSpeedX) {
       state.speed[at(kSpeedX)] = value;
     } else {

@@ -605,6 +605,7 @@ private:
   float GetChannel(std::size_t object, int channel) const;
   Vector FullSize(std::size_t object) const; // what the size 1 means for it
   const LevelLight* LightOf(std::size_t object) const; // null if it is none
+  bool CanBeThrown(std::size_t object) const;
   void SetChannel(std::size_t object, int channel, float value);
   void AddToChannel(std::size_t object, int channel, float value, float low, float high);
   std::optional<float> ReadChannel(std::size_t object, int channel) const; // for conditions, which count them differently

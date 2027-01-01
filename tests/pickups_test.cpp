@@ -633,6 +633,37 @@ static void TestFallingHealth() {
   CHECK(scene.log.healed == 1 && scene.links->Get(2).isRemoved);
 }
 
+// A health that stands in the level, and is not one that appears: its links throw it up at the start all the same, and it hops on
+// the ground. After a bounce it goes on with the rest of its step and does not rest on the ground for a frame. Both as the health of
+// the original does in the test level (tests/physics/health_rests).
+static void TestThrownHealthOfTheLevel() {
+  Scene scene;
+  auto& health = scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 19), Value("v", 10)}), Event("ChCh", {Value("tach", 18), Value("v", 2)})})},
+                           {0, 0.7f, 0}, LinkedLevel::kPickup, LinkedLevel::kHealth);
+  auto type = std::make_shared<LinkedLevel::Type>(*health.type);
+  type->gravity = 1.5f;
+  type->balls = {{{0, 0, 0}, 0.655f, LinkedLevel::ShapeFlags(0)}};
+  health.type = type;
+  scene.log.floor = 0;
+  scene.log.floorObject = 0;
+  scene.vexx.middle = {50, 0, 0};
+  scene.Start();
+  float highest = 0, lowest = 10, before = 0.7f;
+  int rests = 0;
+  for (int i = 0; i < 200; ++i) {
+    scene.Step();
+    const float height = scene.links->Get(2).position[1];
+    highest = std::max(highest, height);
+    lowest = std::min(lowest, height);
+    rests += i > 30 && height == before;
+    before = height;
+  }
+  CHECK(highest > 3.5f && highest < 4.5f); // 10 m/s up against 14.7 m/s2
+  CHECK(lowest > 0.6f);                    // it never goes into the ground
+  CHECK(rests == 0);
+  CHECK(scene.links->Get(2).position[0] > 1);
+}
+
 // 100th shard spawns a Wraith Heart (left behind via jlspawn), and an extra life (freeman) adds a life.
 static void TestShardHeartAndExtraLife() {
   static const char kHeart[] = "data\\actors\\pickups\\wraithheart\\wraithheart.atr";
@@ -705,6 +736,7 @@ int main() {
   RUN(TestBoulder);
   RUN(TestWideBallOfAPickup);
   RUN(TestFallingHealth);
+  RUN(TestThrownHealthOfTheLevel);
   RUN(TestShardHeartAndExtraLife);
   if (failures == 0)
     std::printf("All tests passed\n");

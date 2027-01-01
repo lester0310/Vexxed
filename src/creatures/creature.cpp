@@ -1009,14 +1009,6 @@ void Creature::Step(const SolidWorld& world, const Prey* prey, Random& random, s
 }
 
 // BounceVictimBack
-Vector Creature::PushWay(const Blow& blow, const Prey& prey) const {
-  const Vector ahead = {-std::sin(prey.yaw), 0, -std::cos(prey.yaw)};
-  const Vector fromVexx = Direction(Flat(position - prey.position), ahead);
-  if (blow.way == Blow::Way::FromVexx || (blow.way == Blow::Way::ForwardAway && Dot(ahead, fromVexx) < 0))
-    return fromVexx;
-  return blow.way == Blow::Way::FromPoint ? Direction(Flat(Middle() - blow.to), ahead) : ahead;
-}
-
 // CCreature::HandleDamage, by something that is not Vexx: what protects it from his blows does not count.
 void Creature::Burn(float damage, Random& random, std::vector<Event>& events) {
   if (IsHarmless() || m_isHidden || (IsGhost() && !IsDangerousGhost()) || m_settings->species == Species::Rex)
@@ -1107,7 +1099,7 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   const Vector way = PushWay(blow, prey);
   const Vector up = {0, blow.up * m_settings->up[kind], 0};
   const auto rise = [&] {
-    velocity = way * std::min(static_cast<float>(m_stunCount + 1) * 0.5f, 3.0f) + up;
+    velocity = Vector{-std::sin(prey.yaw), 0, -std::cos(prey.yaw)} * std::min(static_cast<float>(m_stunCount + 1) * 0.5f, 3.0f) + up; // where he looks
     onGround = false;
   };
   if (m_mode == CreatureMode::StunnedHigh && !isHeld && (next == CreatureMode::StunnedHigh || !m_settings->Can(next))) { // he keeps it in the air

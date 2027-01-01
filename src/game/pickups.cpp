@@ -386,6 +386,15 @@ bool LevelLinks::HitOnTheWay(std::size_t object, const Vector& before) {
   return !state.isRemoved;
 }
 
+// Whether its links can give it a speed: what appears, what flies or slides, and a pickup that stands in the level and falls. The
+// links of such a pickup throw it up at the start, as they do with one that appears: the health of the original hops on the spot
+// like that (measured in the test level, tests/physics/health_rests).
+bool LevelLinks::CanBeThrown(std::size_t object) const {
+  const LinkedLevel::Object& from = m_level.objects[object];
+  const bool isLoosePickup = (from.kinds.value_or(from.type->kinds) & LinkedLevel::kPickup) != 0 && !from.type->balls.empty() && m_objects[object].gravity != 0;
+  return from.isSpare || from.type->flyRadius > 0 || m_objects[object].slidePath || isLoosePickup;
+}
+
 // It keeps all its speed when it hits something, unless it is one of those that roll.
 void LevelLinks::Fly(std::size_t object, float seconds) {
   constexpr float kGravity = 9.8f;
@@ -406,8 +415,13 @@ void LevelLinks::Fly(std::size_t object, float seconds) {
   const auto ball = std::find_if(balls.begin(), balls.end(), [](const LinkedLevel::Ball& one) { return (one.flags & LinkedLevel::kStopsAtLevel) != 0; });
   const auto bump = state.isSolid && ball != balls.end() ? m_output->FindBump(object, state.position, way, ball->radius * state.scale[0]) : std::nullopt;
   state.position = state.position + way * (bump ? bump->part : 1);
-  if (bump && Dot(state.speed, bump->normal) < 0)
+  if (bump && Dot(state.speed, bump->normal) < 0) {
     state.speed = state.speed - bump->normal * (2 * Dot(state.speed, bump->normal));
+    // CActor::Move goes on with the rest of the step, away from what it hit; so a pickup that hops does not rest for a frame.
+    const Vector rest = way * (1 - bump->part), back = rest - bump->normal * (2 * Dot(rest, bump->normal));
+    const auto second = m_output->FindBump(object, state.position, back, ball->radius * state.scale[0]);
+    state.position = state.position + back * (second ? second->part : 1);
+  }
   constexpr float kMaxSpeed = 100; // CBasicPhysics::CorrectSpeed
   if (const float speed = Length(state.speed); speed > kMaxSpeed)
     state.speed = state.speed * (kMaxSpeed / speed);
