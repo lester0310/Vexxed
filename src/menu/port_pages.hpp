@@ -93,6 +93,7 @@ std::string KeptKeyNote(int language);
 
 std::string NameOf(CheatsRow row, int language);
 std::string ExplanationOf(CheatsRow row, int language);
+std::string CheatsWarning(int language); // said with every cheat: they were not in the game as sold
 std::string CheatsTitle(int language);
 
 } // namespace vexxed

@@ -119,6 +119,14 @@ static void TestLevelSelect() {
   const auto happened = page.Update(0.016f, {MenuButton::kA, 0, MenuButton::kA});
   CHECK(happened.changed && happened.closed);
   CHECK(cheats.warpLevel == "data\\levels\\world1\\split\\ac1\\ac1.atr");
+  // Every cheat warns, in every language; turning them all off does not.
+  for (int language = 0; language < 5; ++language) {
+    const std::string warning = CheatsWarning(language);
+    CHECK(!warning.empty() && warning.find('&') == std::string::npos);
+    for (const CheatsRow row : {CheatsRow::GodMode, CheatsRow::FlyMode, CheatsRow::BrainDead, CheatsRow::InfinitePower, CheatsRow::LevelSelect})
+      CHECK(ExplanationOf(row, language).ends_with(warning));
+    CHECK(ExplanationOf(CheatsRow::DisableAll, language).find(warning) == std::string::npos);
+  }
 }
 
 int main() {

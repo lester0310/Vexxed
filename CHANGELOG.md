@@ -2,6 +2,7 @@
 
 ## Not released yet
 
+- The Cheats page says with every cheat that cheats are not part of the original game and can cause bugs
 - Android: the status bar does not stay on the screen any more after a swipe in a menu or a message
 - While the Sumo of Timberdale pulls Vexx, and after a tackle, the stick still moves him, as in the original; only the buttons do nothing then
 - The points of blows and combos are shown with touch buttons too, beside the health meter

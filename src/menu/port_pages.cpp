@@ -416,8 +416,17 @@ std::string KeptKeyNote(int language) { return Pick(kKeptKey, language); }
 
 static const RowWords& WordsOf(CheatsRow row) { return row == CheatsRow::FlyMode && usesTouch ? kFlyByTouch : kCheatRows[static_cast<std::size_t>(row)]; }
 std::string NameOf(CheatsRow row, int language) { return Pick(WordsOf(row).name, language); }
+// Cheats were not in the game as sold. A level started from here skips what the game does on the way to it, so a door may be shut
+// behind Vexx or a tower not raised, and flying takes him where nothing expects him.
+std::string CheatsWarning(int language) {
+  return Pick({"Cheats are not part of the original game and can cause bugs.", "Les codes ne font pas partie du jeu d'origine et peuvent causer des bugs.",
+               "Cheats geh&ouml;ren nicht zum Originalspiel und k&ouml;nnen Fehler verursachen.", "Los trucos no son parte del juego original y pueden causar fallos.",
+               "I trucchi non fanno parte del gioco originale e possono causare errori."},
+              language);
+}
 std::string ExplanationOf(CheatsRow row, int language) {
-  return Pick(row == CheatsRow::LevelSelect && usesTouch ? kLevelByTouch : WordsOf(row).explanation, language);
+  const std::string text = Pick(row == CheatsRow::LevelSelect && usesTouch ? kLevelByTouch : WordsOf(row).explanation, language);
+  return row == CheatsRow::DisableAll ? text : text + " " + CheatsWarning(language);
 }
 std::string CheatsTitle(int language) { return Pick({"Cheats", "Codes", "Cheats", "Trucos", "Trucchi"}, language); }
 
