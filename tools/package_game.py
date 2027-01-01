@@ -17,7 +17,7 @@ import zipfile
 from pathlib import Path
 
 from package_explorer import (ICONS, ROOT, appimage_arch, arch_name, bundle_linux_libs, bundle_macos_dylibs,
-                              find_vc_redist_dlls)
+                              find_vc_redist_dlls, make_dmg)
 
 FFMPEG = ROOT / "build" / "ffmpeg"
 OWN_LICENSES = ROOT / "assets" / "licenses"  # of libraries that come to the build without their license file
@@ -135,9 +135,7 @@ def package_macos(build_dir: Path, out_dir: Path, stage: Path, version: str) -> 
     subprocess.check_call(["codesign", "--force", "--deep", "--sign", "-", str(app)])
     os.symlink("/Applications", dmg_stage / "Applications")
     dmg = out_dir / f"Vexxed-{version}-macOS-{arch_name()}.dmg"
-    dmg.unlink(missing_ok=True)
-    subprocess.check_call(["hdiutil", "create", "-volname", "Vexxed", "-srcfolder", str(dmg_stage), "-ov", "-format", "UDZO",
-                           str(dmg)])
+    make_dmg("Vexxed", dmg_stage, dmg)
     copy = out_dir / "Vexxed.app"  # to start it without opening the .dmg
     shutil.rmtree(copy, ignore_errors=True)
     shutil.copytree(app, copy, symlinks=True)

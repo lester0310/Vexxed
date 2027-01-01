@@ -1,5 +1,6 @@
 """Pack Vexxplorer and the level editor for Windows and Linux with programs that only have a name."""
 import dataclasses
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -60,6 +61,17 @@ class PackageProgramsTests(unittest.TestCase):
         (self.build / "vexxed").unlink()
         with self.assertRaisesRegex(FileNotFoundError, "vexxed"):
             package_explorer.package_linux(self.editor, self.build, self.out, None)
+
+    def test_a_busy_hdiutil_gets_another_try(self):
+        for codes, works in (([1, 1, 0], True), ([1, 1, 1], False)):
+            with patch.object(package_explorer.subprocess, "call", side_effect=codes) as call, \
+                 patch.object(package_explorer.time, "sleep"), patch("sys.stderr"):
+                if works:
+                    package_explorer.make_dmg("One", self.build, self.out / "one.dmg", tries=3)
+                else:
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        package_explorer.make_dmg("One", self.build, self.out / "one.dmg", tries=3)
+                self.assertEqual(call.call_count, 3)
 
 
 if __name__ == "__main__":

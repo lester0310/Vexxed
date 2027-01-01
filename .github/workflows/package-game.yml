@@ -126,8 +126,12 @@ jobs:
         run: |
           options=(--version "${VERSION%%-*}" --out-dir build/tools)
           [ "$RUNNER_OS" != Linux ] || options+=(--appimagetool /tmp/appimagetool)
-          python3 tools/package_editor.py "${options[@]}"
-          python3 tools/package_explorer.py "${options[@]}"
+          for tool in editor explorer; do
+            python3 tools/package_$tool.py "${options[@]}" 2>&1 | tee package.log || {
+              echo "::error::package_$tool.py: $(grep -v 'invalidate the code signature' package.log | grep -iE 'failed|error' | tail -2 | tr '\n' ' ')"
+              exit 1
+            }
+          done
         env:
           VERSION: ${{ inputs.version }}
       - uses: actions/upload-artifact@v4

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -169,7 +170,21 @@ def bundle_macos_dylibs(app_dir: Path, exe: Path) -> None:
         )
 
 
-def package_macos(program: Program, build_dir: Path, out_dir: Path, version: str, make_dmg: bool) -> list[Path]:
+def make_dmg(name: str, folder: Path, path: Path, tries: int = 6) -> None:
+    """Sometimes hdiutil says "Resource busy" for no fault of ours, as another program still looks at the files. Later it works."""
+    command = ["hdiutil", "create", "-volname", name, "-srcfolder", str(folder), "-ov", "-format", "UDZO", str(path)]
+    for number in range(1, tries + 1):
+        path.unlink(missing_ok=True)
+        code = subprocess.call(command)
+        if code == 0:
+            return
+        if number < tries:
+            print(f"WARNING: hdiutil failed, try {number} of {tries}", file=sys.stderr)
+            time.sleep(5 * number)
+    raise subprocess.CalledProcessError(code, command)
+
+
+def package_macos(program: Program, build_dir: Path, out_dir: Path, version: str, wants_dmg: bool) -> list[Path]:
     exes = program.binaries(build_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = f"{program.file_name}-macOS-{arch_name()}"
@@ -213,28 +228,13 @@ def package_macos(program: Program, build_dir: Path, out_dir: Path, version: str
             zip_path.unlink()
         subprocess.check_call(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(app), str(zip_path)])
         artifacts.append(zip_path)
-        if make_dmg and shutil.which("hdiutil"):
+        if wants_dmg and shutil.which("hdiutil"):
             dmg_stage = stage / "dmg"
             dmg_stage.mkdir()
             shutil.copytree(app, dmg_stage / app.name, symlinks=True)
             os.symlink("/Applications", dmg_stage / "Applications")
             dmg_path = out_dir / f"{stem}.dmg"
-            if dmg_path.exists():
-                dmg_path.unlink()
-            subprocess.check_call(
-                [
-                    "hdiutil",
-                    "create",
-                    "-volname",
-                    program.name,
-                    "-srcfolder",
-                    str(dmg_stage),
-                    "-ov",
-                    "-format",
-                    "UDZO",
-                    str(dmg_path),
-                ]
-            )
+            make_dmg(program.name, dmg_stage, dmg_path)
             artifacts.append(dmg_path)
     return artifacts
 
