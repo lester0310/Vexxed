@@ -108,6 +108,7 @@ int RunProgram(int argc, char* argv[]) {
                          "  --menu        open this menu (.atr) instead of the beginning of the game; - opens none, and with none the pause menu still works\n"
                          "  --trail       write where Vexx goes to this text file; the level editor shows it\n"
                          "  --trace       write the state of Vexx in each frame to this text file, see src/app/state_trace.hpp\n"
+                         "  --trace-objects  write the places of the objects of --watch (names, commas between them) in each frame to this file\n"
                          "  --steer       take the angles of this text file for the stick instead of the camera, see src/app/state_trace.hpp\n"
                          "  --value       NAME,ITEM,VALUE: start with this saved value, for example game,9,1 for one heart; may be given several times\n"
                          "  --saves       keep the saved games in this folder\n"
@@ -268,7 +269,7 @@ int RunProgram(int argc, char* argv[]) {
     std::printf("%s", options.play ? vexxed::CameraInput::PlayHelp() : vexxed::CameraInput::Help());
   std::fflush(stdout);
   WalkedWay trail(options.trail);
-  vexxed::StateTrace trace(options.trace, options.steer);
+  vexxed::StateTrace trace(options.trace, options.steer, options.traceObjects, options.watch);
   std::unique_ptr<Scene> levelBefore; // the graphics may still need it for a moment
   constexpr long kFramesInFlight = 4;
   long levelFrames = 0;               // since the start of the level, like `levelStart`

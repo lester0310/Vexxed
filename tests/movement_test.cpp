@@ -934,6 +934,66 @@ static void TestMovementRules() {
       air.Run(Vexx::kStep, kRun);
     CHECK(air.vexx.AirControl() == 1);
   }
+  // A landing with the stick pushed gives him the wanted speed along the direction of his last step on the ground, not along the one
+  // he looks in: something may have turned him in the air (a wall jump, a link).
+  {
+    Try land(Flat(), {0, 0, 0});
+    land.Run(1, kRun);
+    const Vector walked = Direction(land.vexx.velocity, {0, 0, 1});
+    land.Run(Vexx::kStep, {0, 1, true, true});
+    land.Run(0.1f, kRun);
+    land.vexx.yaw += 1.5708f;
+    land.vexx.velocity[0] = land.vexx.velocity[2] = 0;
+    int steps = 0;
+    do
+      land.Run(Vexx::kStep, kRun);
+    while (!land.vexx.onGround && ++steps < 600);
+    CHECK(steps > 5 && steps < 600 && std::fabs(Dot(land.vexx.Forward(), walked)) < 0.2f); // he looks another way
+    CHECK(Dot(land.vexx.velocity, walked) > 2 * std::fabs(Dot(land.vexx.velocity, land.vexx.Forward())));
+  }
+
+  // Whatever he touches in the air ends a lock, not only the ground: a wall that he flies against gives him his steering back.
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(3, 4, -20, 20, 0, 80);
+    Try wall(level.Build(), {0, 40, 0});
+    wall.vexx.LockAirControl(-1);
+    wall.vexx.velocity = {6, 0, 0};
+    wall.Run(0.2f, {});
+    CHECK(wall.vexx.AirControl() == 0 && !wall.vexx.onGround); // not there yet
+    wall.Run(0.6f, {});
+    CHECK(!wall.vexx.onGround && wall.vexx.position[0] > 2 && wall.vexx.AirControl() == 1);
+  }
+  // He runs over an edge: his feet are already on their way down, and he falls on with that speed. He does not stop in the air for a
+  // step first (measured in the original with the test level: -3.5 m/s in the first step of the fall).
+  {
+    Builder level;
+    level.Floor(-100, 100, -100, 100, 0, 0);
+    level.Box(-3, 3, -3, 3, 0, 6);
+    Try edge(level.Build(), {0, 6, 0});
+    float before = 0, first = 1, dropped = 0;
+    edge.Run(2, kRun, [&] {
+      if (edge.vexx.action == Vexx::Action::Fall && first > 0) {
+        first = edge.vexx.velocity[1];
+        dropped = before - edge.vexx.position[1];
+      }
+      before = edge.vexx.position[1];
+    });
+    CHECK(first < -2.5f && first > -5 && dropped > 0.04f);
+  }
+
+  // The same for what does not stop him, such as a pickup that he flies through; not in the step of the lock itself.
+  {
+    Try through(Flat(), {0, 40, 0});
+    through.vexx.LockAirControl(-1);
+    through.vexx.Touch();
+    CHECK(through.vexx.AirControl() == 0);
+    through.Run(0.2f, {});
+    CHECK(through.vexx.AirControl() == 0 && !through.vexx.onGround);
+    through.vexx.Touch();
+    CHECK(through.vexx.AirControl() == 1);
+  }
   Try unlocked(Flat(), {0, 30, 0});
   unlocked.vexx.LockAirControl(5);
   unlocked.vexx.LockAirControl(0); // ends it at once
@@ -985,12 +1045,16 @@ static void TestMovementRules() {
     // Where it ends, the slide goes on for a moment. Then he skids low if he is faster than 2 m/s, and has no control.
     ice.vexx.position[0] = 19;
     ice.vexx.velocity = {8, 0, 0};
-    bool skidded = false, ran = false;
+    bool skidded = false, ran = false, ownClip = false, otherClip = false;
     ice.Run(1.5f, kRun, [&] {
       skidded = skidded || ice.vexx.action == Action::CrouchedSkid;
       ran = ran || (ice.vexx.action == Action::Move && !skidded);
+      // SKID_LEFT_FACING: this skid has an animation of its own, not that of the skid from a crouch
+      ownClip = ownClip || (ice.vexx.action == Action::CrouchedSkid && ice.vexx.CurrentClip(ice.settings) == Clip::SlideSkid);
+      otherClip = otherClip || (ice.vexx.action == Action::CrouchedSkid && ice.vexx.CurrentClip(ice.settings) != Clip::SlideSkid);
     });
     CHECK(ice.vexx.position[0] > 20 && skidded && !ran);
+    CHECK(ownClip && !otherClip);
   }
   // Who falls off a slide lands in the slide again, without a hard landing.
   {
@@ -2572,6 +2636,17 @@ static void TestPushes() {
   Try drift(Flat(), {});
   drift.Run(1, kStand, [&] { drift.vexx.SetPush(wind); });
   CHECK(drift.vexx.onGround && Near(drift.vexx.position[0], 2, 0.1f) && Near(Length(drift.vexx.velocity), 0));
+
+  // The drag of a region that is no water slows him: he falls more slowly through it (the tube of the piano).
+  {
+    RegionPush thick;
+    thick.drag = 2;
+    Try free(Flat(), {0, 60, 0}), slowed(Flat(), {0, 60, 0});
+    free.Run(1, kStand);
+    slowed.Run(1, kStand, [&] { slowed.vexx.SetPush(thick); });
+    CHECK(!free.vexx.onGround && !slowed.vexx.onGround && slowed.vexx.velocity[1] < 0 && slowed.vexx.velocity[1] > 0.7f * free.vexx.velocity[1]);
+    CHECK(slowed.vexx.position[1] > free.vexx.position[1] + 0.5f);
+  }
 
   RegionPush weak;
   weak.force = {0, 300, 0}; // less than his weight

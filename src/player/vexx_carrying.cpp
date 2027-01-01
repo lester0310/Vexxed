@@ -89,6 +89,7 @@ bool Vexx::StartPushing(const VexxSettings& settings) {
     return false;
   yaw = YawOf(away * -1);
   m_pushWay = Forward(); // links may turn him while he pushes, but he goes on in this direction
+  m_walkDirection = Direction(Cross(m_ground, {std::cos(yaw), 0, -std::sin(yaw)}), Forward()); // BeginPushing
   velocity = {};
   Change(Action::Push);
   return true;

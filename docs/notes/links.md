@@ -676,8 +676,36 @@ they stand.
 - Seen in the running original: the keystones of the Podling garden, with 40 and 1 in their file, have the weight "nothing moves it" and
   the gravity 0, and stay where they are.
 
-Still different: a type whose file gives no weight has the weight 1 here, and "nothing moves it" in the original. A moving object whose
-only shape is its model or a box goes through the level in the original; only its balls stop it (`CActor::FindPartCollisionToActor`).
+A type whose file gives no weight is one that nothing moves, as in the original (`CBasicPhysics::ResetMass`). 1,247 types have none;
+six of them have a gravity, which so does nothing.
+
+Every thing with a weight, a gravity and a ball that stops at the level falls in each frame from the start of the level, not only once
+something has moved it (`CActor::UpdateBasicPhysics`). So it rides on a carrier that it stands on, and is pressed 0.1 down while it rides
+and does not rise. In the levels of the game this concerns eight objects; all others have their weight or gravity set to 0 by their level.
+
+Still different: a moving object whose only shape is its model or a box goes through the level in the original, and can rest on a ball
+or box of another object; only its balls stop it at the level (`CActor::FindPartCollisionToActor`). Here such a thing does not fall.
+
+## The flag of a collision shape (checked against the original on 31 December 2026)
+
+`CPartInfo::ParseProperty` turns the number FLAG of a shape into what it does: 8 it stops at the level, 16 it meets other objects, 64
+blows hit it. Without any of the bits 1, 2, 8, 16, 32 and 64 it does all of it; with 1 all but stopping at the level; with 2 it only stops
+at the level. `LinkedLevel::ShapeFlags` does the same. Of the 238 shapes in the object files, 105 do everything, 35 have the 1, 17 the 2,
+34 the 16, 8 the 24 and one the 64.
+
+- The shapes that blows hit (`targets`) are now those with the bit 64. Before, those with the 1 were left out and those with 2, 16 or 24
+  were taken.
+- The shapes that Vexx touches, of pickups, of Yabu's fire and of things without a surface, are those with the bit 16
+  (`CCollisionGeometry::FindClosestBlockingCollisionFromSphere` with the kinds 16). A pickup is taken when one of the three solid balls
+  of his body meets one of them (`CActor::HandleCollisionFromActor`; his wide ball for grabbing is not solid and does not count). So a
+  health pickup is taken from 2 m around it: its second ball has the flag 1. Before, only its first one of 0.66 m counted. A ring of the
+  small game is taken by its ball of 0.99 m, not by the one of 0.21 m that only stops at the level. The second ball of Yabu's big fire
+  (flag 64, 1.42 m) is only for blows and no longer hurts by touch.
+- What stops a pickup at the level is its first ball with the bit 8.
+- Such a touch is told to Vexx (`LevelLinks::IsTouchedByVexx`, `Vexx::Touch`): it ends a loss of air control like any other.
+- Not changed: the readers for creatures and for solid shapes (creatures/creature_settings.cpp, video/creature_things.cpp,
+  files/level.cpp) keep their own rules. For creatures the first shape is the one for Vexx and the second the one for the level, which
+  agrees with the flags 1 and 2 of their files.
 
 A run without a window that counts its frames (`--headless --frames`) steps the game by 1/60 s, like a run that writes a trace, so two such
 runs give the same result.

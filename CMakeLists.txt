@@ -229,6 +229,11 @@ add_library(vexxed_editing STATIC src/editor/arenas.cpp src/editor/challenges.cp
 vexxed_target(vexxed_editing)
 target_link_libraries(vexxed_editing PUBLIC vexxed_files vexxed_mods nlohmann_json::nlohmann_json)
 
+# The level for comparing the port with the original, see tools/physics_level.py
+add_executable(vexxed-physics-level src/tools/physics_level_main.cpp)
+vexxed_target(vexxed-physics-level)
+target_link_libraries(vexxed-physics-level PRIVATE vexxed_editing)
+
 # Offline model and level browser
 find_package(Threads REQUIRED)
 add_executable(vexxplorer

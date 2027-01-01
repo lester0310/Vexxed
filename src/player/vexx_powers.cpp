@@ -61,9 +61,10 @@ void Vexx::AdvanceSlideExit() {
     if (m_slideAirTime > kAirFallTime)
       Change(Action::Fall);
   } else {
-    // Mode 89, SKID_LEFT_FACING: he skids low until he has stopped, and has no control. It shares SkidAdvance with the crouched skid,
-    // which stands in for it here; only its animation is another one.
+    // Mode 89, SKID_LEFT_FACING: he skids low until he has stopped, and has no control. It shares SkidAdvance and the jump with the
+    // crouched skid, which stands in for it here, with the animation of its own.
     Change(Length(velocity) > kRunSpeed ? Action::CrouchedSkid : Action::Idle);
+    m_skidsOutOfSlide = action == Action::CrouchedSkid;
   }
 }
 
@@ -141,6 +142,36 @@ float Vexx::Weight(const VexxSettings& settings, const SolidWorld& world) const 
   if (!IsStone())
     return usual;
   return usual * settings.stoneGravity * (world.FindWater(position) ? 1 - 1 / settings.stoneDensity : 1);
+}
+
+// CRegion::ApplyTo, and UpdateBasicPhysics in Actor.cpp
+void Vexx::FollowPush(const VexxSettings& settings, const SolidWorld& world) {
+  // CRegion::ApplyTo: the drag of a region slows him, the more the faster he is, before the region pushes him. That of water is in
+  // UpdateSwimming.
+  if (const float speed = Length(velocity); m_regionPush.drag > 0 && speed >= 0.01f) {
+    const float slowing = settings.waterArea * m_regionPush.drag * 10 * speed * speed / settings.mass;
+    velocity = velocity * (1 - std::clamp(slowing * kStep / speed, 0.0f, 1.0f));
+  }
+  if (m_regionPush.IsNothing())
+    return;
+  m_sincePush = 0;
+  const float weight = IsSwimming() ? 0 : Weight(settings, world), before = velocity[1];
+  const Vector gained = (m_regionPush.force + m_regionPush.dragForce * settings.waterArea) * (kStep / settings.mass);
+  m_drift = m_regionPush.movement * kStep;
+  if (m_regionPush.speed)
+    velocity = *m_regionPush.speed - Vector{0, weight, 0};
+  velocity = velocity + gained;
+  if (!onGround)
+    return;
+  // It must be stronger than his weight, and than what keeps him on the ground.
+  constexpr float kStanding = 0.01f, kSticks = 0.1f;
+  const float up = (m_regionPush.speed ? (*m_regionPush.speed)[1] : 0) + gained[1] - weight;
+  if (!IsSuffering() && up * kStep + m_drift[1] > (up <= kStanding ? kSticks : 0)) {
+    StartInAir(Action::Fall, up);
+  } else {
+    velocity[1] = before;
+    m_drift[1] = 0;
+  }
 }
 
 } // namespace vexxed

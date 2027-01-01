@@ -491,6 +491,8 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
     for (auto& place : scene.levelCharacters[scene.vexx->number].places) // MoveVexx was before
       place = scene.vexx->play.Place();
   }
+  if (scene.vexx && scene.reactions->Links().IsTouchedByVexx())
+    scene.vexx->play.Touch();
   if (scene.vexx && scene.reactions->Shoves().empty())
     scene.vexx->play.EndShove();
   for (const auto& [object, way] : scene.reactions->Shoves())

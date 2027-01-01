@@ -85,6 +85,7 @@ public:
   void BounceBack(const std::optional<Vector>& from) { m_vexx.BounceBack(from); }
   void ChangeAir(int change, float seconds) { m_vexx.ChangeAir(change, seconds); }
   void LockAirControl(float seconds) { m_vexx.LockAirControl(seconds); }
+  void Touch() { m_vexx.Touch(); }
   // Something holds him, or lets him go. Then he is slow, until he has turned the stick often enough.
   void Hold(bool isHeld);
   void HoldInHands(bool isHeld); // the same by hands, which do not make him slow

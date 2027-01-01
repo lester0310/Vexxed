@@ -1,0 +1,1 @@
+The crate of the Podling garden has no ball as its shape. In the original it falls through the ground from the start, and Vexx runs through its place; in the port it rests where it stands and he pushes it.

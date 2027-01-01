@@ -51,6 +51,7 @@ struct RegionPush {
   Vector force{};              // newtons
   Vector dragForce{};          // times the area that he shows to the water
   Vector movement{};           // metres a second, without changing his speed
+  float drag = 0;              // of the regions that are no water: it slows him, see Vexx::FollowPush. IsNothing does not count it
 
   bool IsNothing() const { return !speed && force == Vector{} && dragForce == Vector{} && movement == Vector{}; }
 };

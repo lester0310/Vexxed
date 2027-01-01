@@ -268,7 +268,7 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
       {Clip::Panic, "fall_panicked"}, {Clip::LandLight, "land_light"},
       {Clip::LandHard, "land_hard"},  {Clip::LandSplat, "land_splat"},
       {Clip::Slide, "slope_slide"},   {Clip::Crouch, "crouch"},
-      {Clip::CrouchedSkid, "crouched_skid"},     {Clip::LongJump, "long_jump"},
+      {Clip::CrouchedSkid, "crouched_skid"}, {Clip::SlideSkid, "skid_left_facing"},     {Clip::LongJump, "long_jump"},
       {Clip::HighJump, "pulse_jump"}, {Clip::WallGrab, "wall_grab"},
       {Clip::WallJump, "wall_jump"},  {Clip::LedgeCatch, "catch_to_shimmy"},
       {Clip::LedgeHang, "ledge_hang"}, {Clip::ShimmyLeft, "ledge_shimmy_left"},
@@ -346,6 +346,10 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
         const TextPart* number = properties ? properties->Find("mf") : nullptr;
         flags = number ? static_cast<std::uint32_t>(std::clamp(number->Number(), 0.0, 255.0)) : 0;
       }
+    }
+    if ((!file || file->text.empty()) && clip == Clip::SlideSkid) { // a disc without it: he skids as from a crouch, as before
+      settings.Get(clip) = settings.Get(Clip::CrouchedSkid);
+      continue;
     }
     if (!file || file->text.empty()) {
       error = std::string("Vexx has no animation for ") + name;

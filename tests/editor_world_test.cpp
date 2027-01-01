@@ -16,6 +16,7 @@
 #include <set>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <random>
 
@@ -171,6 +172,26 @@ static void TestSolidFile() {
   }
   CHECK(hits > 300);
   CHECK(!CollisionMesh::HasCollision(WriteSolidFile({}, "")));
+
+  // The original game goes from a part to its first child and on to the next one beside it (Iff::seekForm), and it wants the box
+  // "Boun" in the collision (CCollisionOctree::Load). So it finds: FILE > COLL > STAT > Boun.
+  const Bytes written = WriteSolidFile(mesh, kSolidMaterials);
+  const auto word = [&](std::size_t at) { return static_cast<std::int32_t>(written[at] << 24 | written[at + 1] << 16 | written[at + 2] << 8 | written[at + 3]); };
+  const auto find = [&](std::int32_t parent, const char* name) {
+    for (std::int32_t part = word(8 + 24 * static_cast<std::size_t>(parent) + 12); part >= 0; part = word(8 + 24 * static_cast<std::size_t>(part) + 8))
+      if (std::equal(name, name + 4, written.begin() + 8 + 24 * part))
+        return part;
+    return -1;
+  };
+  const std::int32_t collision = find(0, "COLL"), group = collision < 0 ? -1 : find(collision, "STAT"), box = group < 0 ? -1 : find(group, "Boun");
+  CHECK(collision > 0 && group > collision && box > group && find(group, "Face") > 0 && find(group, "OcNo") > 0 && find(collision, "MTRL") > 0);
+  if (box > 0) {
+    const std::size_t at = static_cast<std::size_t>(word(8 + 24 * static_cast<std::size_t>(box) + 16));
+    float lowest = 0;
+    const std::uint32_t bits = static_cast<std::uint32_t>(word(at + 8));
+    std::memcpy(&lowest, &bits, 4);
+    CHECK(word(8 + 24 * static_cast<std::size_t>(box) + 20) == 24 && Near(lowest, 0)); // the floor is the lowest of all
+  }
 }
 
 static void TestEdges() {

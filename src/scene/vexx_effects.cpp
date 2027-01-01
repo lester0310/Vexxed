@@ -246,6 +246,7 @@ private:
     blow.from = last && !hasPlace ? last->to : blow.to;
     blow.number = m_scene.vexxEffects->attack;
     StrikeAll(m_scene, blow);
+    m_scene.vexxEffects->lasting.Remember(blow, number("t"), m_scene.vexx->play.Get().position, m_scene.vexx->play.Get().yaw);
     if (!hasPlace) {
       last = blow;
       return;

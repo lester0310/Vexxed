@@ -71,12 +71,23 @@ Bytes PartWriter::Finish() const {
   std::size_t at = align(kHead + m_parts.size() * kPartSize);
   Put(out, View(reinterpret_cast<const std::uint8_t*>("SWAP"), 4));
   Put32(out, static_cast<std::uint32_t>(m_parts.size()));
-  for (const Written& part : m_parts) {
+  // Iff::seekForm and seekChunk of the original go from a part to its first child and on to the next one beside it.
+  std::vector<std::uint32_t> next(m_parts.size(), kNone), child(m_parts.size(), kNone);
+  std::map<int, std::uint32_t> first; // of each parent: its first part among those seen, going backwards
+  for (std::size_t i = m_parts.size(); i-- > 0;) {
+    if (const auto beside = first.find(m_parts[i].parent); beside != first.end())
+      next[i] = beside->second;
+    first[m_parts[i].parent] = static_cast<std::uint32_t>(i);
+    if (const auto own = first.find(static_cast<int>(i)); own != first.end())
+      child[i] = own->second;
+  }
+  for (std::size_t index = 0; index < m_parts.size(); ++index) {
+    const Written& part = m_parts[index];
     for (std::size_t i = 0; i < 4; ++i)
       out.push_back(i < part.name.size() ? static_cast<std::uint8_t>(part.name[i]) : std::uint8_t{0});
     Put32(out, static_cast<std::uint32_t>(part.parent));
-    Put32(out, kNone);
-    Put32(out, kNone);
+    Put32(out, next[index]);
+    Put32(out, child[index]);
     Put32(out, part.isGroup ? 0 : static_cast<std::uint32_t>(at));
     Put32(out, part.isGroup ? kNone : static_cast<std::uint32_t>(part.data.size()));
     at = align(at + part.data.size());

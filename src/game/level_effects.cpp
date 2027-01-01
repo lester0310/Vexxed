@@ -149,13 +149,15 @@ void Apply(const TextPart& settings, LinkedLevel::OwnValue& own) {
 }
 
 // Those that only show where something is, or that others use, have the bit 1 in FLAG.
-void ReadBalls(const TextPart& shapes, std::vector<LinkedLevel::Ball>& balls) {
+// `needed`: only those that do one of these things, in the order of the file.
+void ReadBalls(const TextPart& shapes, std::vector<LinkedLevel::Ball>& balls, std::uint8_t needed) {
   for (const TextPart& shape : shapes.parts) {
     const TextPart *kind = shape.Find("type"), *settings = shape.Find("prps");
-    if (shape.name != "coll" || !kind || !SameName(kind->text, "S") ||
-        (static_cast<int>(Real(ReadNumber(settings && settings->Find("flag") ? *settings : shape, "flag", 0))) & 1) != 0)
+    if (shape.name != "coll" || !kind || !SameName(kind->text, "S"))
       continue;
-    balls.push_back({ReadVector(shape, "pos", {}), ReadVector(shape, "size", {})[0] / 2});
+    const int given = static_cast<int>(Real(ReadNumber(settings && settings->Find("flag") ? *settings : shape, "flag", 0)));
+    if (const std::uint8_t flags = LinkedLevel::ShapeFlags(given); (flags & needed) != 0)
+      balls.push_back({ReadVector(shape, "pos", {}), ReadVector(shape, "size", {})[0] / 2, flags});
   }
 }
 
@@ -347,7 +349,8 @@ private:
         out.gravity = out.code.ends_with("Region") ? 0 : Real(ReadNumber(part, "gravity", 0));
         out.elasticity = std::clamp(Real(ReadNumber(part, "elasticity", 1)), 0.0f, 1.0f);
         out.friction = std::max(Real(ReadNumber(part, "friction", 0)), 0.0f);
-        out.mass = part.Find("mass") ? LinkedLevel::MassFrom(ReadNumber(part, "mass", 0)) : 1;
+        // CBasicPhysics::ResetMass: a file that gives no weight means that nothing moves the thing, as with the weight 0.
+        out.mass = LinkedLevel::MassFrom(ReadNumber(part, "mass", 0));
         if (SameName(out.code, GeneratorSettings::kCode))
           type.generator.emplace().Apply(part);
         type.path.Apply(part);
@@ -375,18 +378,20 @@ private:
         out.interest = Real(ReadNumber(part, "inte", 0));
       }
     }
+    // Those that stop at the level, for its own way, and those that meet others, which Vexx touches (IsTouched asks which)
+    constexpr std::uint8_t kTouches = LinkedLevel::kStopsAtLevel | LinkedLevel::kMeetsObjects;
     if (const TextPart* shapes = actor->Find("cols"); shapes && ((out.kinds & LinkedLevel::kPickup) != 0 || LinkedLevel::IsFire(out)))
-      ReadBalls(*shapes, out.balls);
+      ReadBalls(*shapes, out.balls, kTouches);
     else if (shapes && out.model.empty() && out.health > 0 && SameName(out.code, "Creature"))
-      ReadBalls(*shapes, out.targets);
+      ReadBalls(*shapes, out.targets, LinkedLevel::kFeelsBlows);
     else if (shapes && out.model.empty() && SameName(out.code, "Actor"))
-      ReadBalls(*shapes, out.touchBalls);
+      ReadBalls(*shapes, out.touchBalls, kTouches);
     else if (std::vector<LinkedLevel::Ball> balls; shapes && !out.model.empty() && !out.isCharacter && out.gravity > 0 && out.elasticity < 1) {
-      ReadBalls(*shapes, balls);
+      ReadBalls(*shapes, balls, LinkedLevel::kStopsAtLevel);
       out.fallRadius = balls.empty() ? 0 : balls[0].radius;
       out.isBall = out.fallRadius > 0 && SameName(out.code, "Creature");
     } else if (shapes && !out.isCharacter && SameName(out.code, "Actor"))
-      ReadBalls(*shapes, out.touchBalls);
+      ReadBalls(*shapes, out.touchBalls, kTouches);
     constexpr std::uint32_t kObjects = 1;
     if (!out.touchBalls.empty() && !out.model.empty() && (collides & kObjects) != 0)
       out.flyRadius = out.touchBalls[0].radius;

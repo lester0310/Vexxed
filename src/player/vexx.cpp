@@ -35,6 +35,7 @@ bool Vexx::IsJumping() const {
 }
 
 void Vexx::Change(Action next) {
+  m_skidsOutOfSlide = false;
   if (IsGettingPower()) // GetStonePowerupExit and the others: also if something disturbs him
     power = action == Action::GetGlide ? Power::Glide : action == Action::GetStone ? Power::Stone : Power::Swim;
   // AttemptAirJump: for a moment after a fall begins he can still jump, unless it began with a jump, a hold on a wall or an attack in
@@ -322,6 +323,9 @@ void Vexx::MoveInAir(const SolidWorld& world, Vector movement) {
       position = position + movement;
       return;
     }
+    // HandleCollisionToActor: whatever he touches gives him his steering back, but for what he touches in the step of the lock.
+    if (m_stepsSinceLock > 1)
+      LockAirControl(0);
     if (IsWall(*hit)) {
       m_wall = hit;
       m_wallTypes = hit->types;
@@ -687,10 +691,10 @@ void Vexx::Land(const VexxSettings& settings) {
     return;
   if (StandsOnSlide())
     return StartSlide(settings);
-  // With the stick pushed he has the wanted speed at once, also if he was slower in the air. The original takes the direction in
-  // which he last walked; the port takes the one he looks in.
+  // With the stick pushed he has the wanted speed at once, also if he was slower in the air: along the direction in which he last
+  // walked (m_moveDirection of the original), which the air has not changed, not along the one he looks in now.
   if (m_isPushed) {
-    const Vector ahead = Forward();
+    const Vector ahead = m_walkDirection.value_or(Forward());
     velocity = velocity + ahead * (m_wantedSpeed - Dot(velocity, ahead));
   }
   if (dives) {
@@ -787,30 +791,6 @@ void Vexx::Slide(const VexxSettings& settings) {
 
 Vector Vexx::Way() const { return velocity * kStep + m_drift; }
 
-// CRegion::ApplyTo, and UpdateBasicPhysics in Actor.cpp
-void Vexx::FollowPush(const VexxSettings& settings, const SolidWorld& world) {
-  if (m_regionPush.IsNothing())
-    return;
-  m_sincePush = 0;
-  const float weight = IsSwimming() ? 0 : Weight(settings, world), before = velocity[1];
-  const Vector gained = (m_regionPush.force + m_regionPush.dragForce * settings.waterArea) * (kStep / settings.mass);
-  m_drift = m_regionPush.movement * kStep;
-  if (m_regionPush.speed)
-    velocity = *m_regionPush.speed - Vector{0, weight, 0};
-  velocity = velocity + gained;
-  if (!onGround)
-    return;
-  // It must be stronger than his weight, and than what keeps him on the ground.
-  constexpr float kStanding = 0.01f, kSticks = 0.1f;
-  const float up = (m_regionPush.speed ? (*m_regionPush.speed)[1] : 0) + gained[1] - weight;
-  if (!IsSuffering() && up * kStep + m_drift[1] > (up <= kStanding ? kSticks : 0)) {
-    StartInAir(Action::Fall, up);
-  } else {
-    velocity[1] = before;
-    m_drift[1] = 0;
-  }
-}
-
 void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const VexxControls& controls, float cameraYaw) {
   constexpr float kFastSpeed = 3;                 // above it he needs a moment to stop
   constexpr float kTurnAround = 135 * kRadians;
@@ -823,6 +803,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   m_sincePush += kStep;
   m_actionTime += kStep;
   m_sinceLanding += kStep;
+  m_stepsSinceLock = std::min(m_stepsSinceLock + 1, 2);
   m_grabDelay = std::max(m_grabDelay - kStep, 0.0f);
   m_climbDelay = std::max(m_climbDelay - kStep, 0.0f);
   m_barDelay = std::max(m_barDelay - kStep, 0.0f);
@@ -970,6 +951,8 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     m_gaitSpeed = m_wantedSpeed; // DetermineCurrentWalkMode
     if (m_wantedSpeed == 0)
       Change(HorizontalSpeed() > kFastSpeed ? Action::Skid : Action::Idle);
+    // CalculateUnitForwardAlongGround: where he walks. In a jog it is where the stick points (JogAdvance), else where he looks.
+    m_walkDirection = m_gaitSpeed >= settings.walkSpeed && m_gaitSpeed < settings.jogSpeed && m_isPushed ? ForwardOf(m_wantedYaw) : groundDirection();
     Accelerate(settings, groundDirection(), m_wantedSpeed); // also in the step in which he begins to skid
     break;
   case Action::LookAround:
@@ -981,6 +964,7 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
   case Action::CarryIdle:
   case Action::CarryWalk:
     TurnTo(turnStep);
+    m_walkDirection = groundDirection();
     [[fallthrough]];
   case Action::Lift:
   case Action::Throw:
@@ -1222,9 +1206,17 @@ void Vexx::Step(const VexxSettings& settings, const SolidWorld& world, const Vex
     // He can run up a slide for a moment.
     constexpr float kRunsUp = 2;
     const bool runsUp = action == Action::Move && Length(velocity) > kRunsUp && Dot(Forward(), m_ground) < 0;
-    if (!onGround && action != Action::Slide)
+    if (!onGround && action != Action::Slide) {
+      // His feet have already gone down over the edge; he falls on with that speed and does not stop in the air for a frame.
+      const float down = m_downSpeed;
       Change(m_carries ? Action::CarryFall : Action::Fall);
-    else if (action == Action::Slide)
+      if (down < 0) {
+        velocity[1] = down - Weight(settings, world);
+        MoveInAir(world, {0, velocity[1] * kStep, 0});
+        if (onGround)
+          Land(settings);
+      }
+    } else if (action == Action::Slide)
       AdvanceSlideExit();
     else if (StandsOnSlide() && !runsUp)
       StartSlide(settings);
@@ -1256,6 +1248,7 @@ void Vexx::EndStep(const Vector& before) {
   ClampSpeed(), DropWhenBusy();
   m_stepsWithoutWall = m_wall ? 0 : m_stepsWithoutWall + 1;
   m_realVelocity = (position - before) * (1 / kStep);
+  m_downSpeed = velocity[1];
   m_speeds[m_nextSpeed] = m_wantedSpeed; // UpdateWalkAnimPair: what the stick asks for. On ice his legs run before he gets on.
   m_nextSpeed = (m_nextSpeed + 1) % m_speeds.size();
   averageSpeed = 0;
@@ -1278,6 +1271,8 @@ Clip Vexx::CurrentClip(const VexxSettings& settings) const {
   case Action::Crouch:
     return Clip::Crouch;
   case Action::CrouchedSkid:
+    if (m_skidsOutOfSlide)
+      return Clip::SlideSkid;
     return m_crouchHeld && Length(velocity) < 2 ? Clip::Crouch : Clip::CrouchedSkid;
   case Action::HighJump:
     return Clip::HighJump;

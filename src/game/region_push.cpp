@@ -69,6 +69,8 @@ Vector AlongPath(const RegionSettings::Along& settings, const LevelPath& path, c
 } // namespace
 
 void AddPush(RegionPush& push, const RegionSettings& region, const Matrix& place, const LevelPath* path, const Vector& position) {
+  if (region.density <= 0) // the drag of water belongs to swimming
+    push.drag += std::max(region.drag, 0.0f);
   const Axes axes = AxesOf(place);
   const Vector way = position - Vector{place[0][3], place[1][3], place[2][3]};
   const Vector local = {Dot(way, axes[0]), Dot(way, axes[1]), Dot(way, axes[2])};

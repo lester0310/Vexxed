@@ -124,17 +124,19 @@ static void TestOwnWeightOfAnObject() {
       Group("ACTOR", "Y:\\Data\\crate.atr", {Group("ACTOR_VARIABLES", "", {real("MASS", 5), real("GRAVITY", 2), real("ELASTICITY", 0.25f)})}),
       Group("ACTOR", "Y:\\Data\\crate.atr", {Group("ACTOR_VARIABLES", "", {real("MASS", -1)})}),
       Group("ACTOR", "Y:\\Data\\rock.atr", {}),
+      Group("ACTOR", "Y:\\Data\\plant.atr", {}),
   });
   files["data\\crate.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Actor"),
       Group("ACTOR_VARIABLES", "", {real("MASS", 40), real("GRAVITY", 1), real("FRICTION", 0.1f), real("ELASTICITY", 0.5f)})})});
+  files["data\\plant.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Actor"), Group("ACTOR_VARIABLES", "", {real("GRAVITY", 1)})})});
   files["data\\rock.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Actor"), Group("ACTOR_VARIABLES", "", {real("MASS", 0), real("GRAVITY", 1)})})});
   std::string error;
   const auto level = LinkedLevel::Load("Data/l.atr", [&](const std::string& file, std::string&) -> std::optional<Bytes> {
     const auto found = files.find(file);
     return found == files.end() ? std::nullopt : std::optional(found->second);
   }, error);
-  CHECK(level && level->objects.size() == 6);
-  if (!level || level->objects.size() != 6)
+  CHECK(level && level->objects.size() == 7);
+  if (!level || level->objects.size() != 7)
     return;
   const auto& objects = level->objects;
   // As its type
@@ -145,8 +147,50 @@ static void TestOwnWeightOfAnObject() {
   CHECK(objects[3].Mass() == 5 && objects[3].Gravity() == 2 && objects[3].Elasticity() == 0.25f && objects[3].Friction() == 0.1f);
   // Below 0: it has no weight, so it does not fall
   CHECK(objects[4].Mass() == 0 && objects[4].Gravity() == 0);
-  // The same holds for the file of a type
+  // The same holds for the file of a type, and for one that gives no weight at all
   CHECK(objects[5].Mass() == LinkedLevel::kImmovable && objects[5].Gravity() == 0);
+  CHECK(objects[6].Mass() == LinkedLevel::kImmovable && objects[6].Gravity() == 0 && objects[6].type->gravity == 1);
+}
+
+// CPartInfo::ParseProperty: the number FLAG of a shape, and which shapes his blows can hit.
+static void TestFlagsOfShapes() {
+  using L = LinkedLevel;
+  CHECK(L::ShapeFlags(0) == 0x78 && L::ShapeFlags(4) == 0x7C);                       // everything
+  CHECK((L::ShapeFlags(1) & (L::kStopsAtLevel | L::kMeetsObjects | L::kFeelsBlows)) == (L::kMeetsObjects | L::kFeelsBlows)); // not the level
+  CHECK((L::ShapeFlags(2) & (L::kStopsAtLevel | L::kMeetsObjects | L::kFeelsBlows)) == L::kStopsAtLevel);                 // the level alone
+  CHECK((L::ShapeFlags(16) & L::kFeelsBlows) == 0 && (L::ShapeFlags(24) & L::kFeelsBlows) == 0 && (L::ShapeFlags(64) & L::kFeelsBlows) != 0);
+
+  const auto reals = [](const char* name, std::initializer_list<float> values) {
+    Bytes contents;
+    for (const float value : values) {
+      std::uint32_t bits;
+      std::memcpy(&bits, &value, sizeof bits);
+      for (int shift = 24; shift >= 0; shift -= 8)
+        contents.push_back(static_cast<std::uint8_t>(bits >> shift));
+    }
+    Bytes number = PartOf(7, name, contents);
+    number[0] = static_cast<std::uint8_t>((number[0] & 0xE0) | 10); // numbers with a point
+    return number;
+  };
+  const auto ball = [&](int flag, float size) {
+    return Group("COLL", "", {Str("TYPE", "S"), reals("SIZE", {size, size, size}), reals("POS", {0, 0, 0}), Group("PRPS", "", {Num("FLAG", {flag})})});
+  };
+  std::map<std::string, Bytes> files;
+  files["data\\l.atr"] = File('r', {Group("ACTOR", "", {Str("ACTORINSTANCES", "Y:\\Data\\l.ati")})});
+  files["data\\l.ati"] = File('i', {Group("ACTOR", "Y:\\Data\\thing.atr", {})});
+  files["data\\thing.atr"] = File('r', {Group("ACTOR", "", {Str("ACTOR_CODE", "Creature"), Group("ACTOR_VARIABLES", "", {reals("HEALTH", {3})}),
+      Group("COLS", "", {ball(0, 2), ball(1, 4), ball(2, 6), ball(16, 8), ball(24, 10)})})});
+  std::string error;
+  const auto level = LinkedLevel::Load("Data/l.atr", [&](const std::string& file, std::string&) -> std::optional<Bytes> {
+    const auto found = files.find(file);
+    return found == files.end() ? std::nullopt : std::optional(found->second);
+  }, error);
+  CHECK(level && level->objects.size() == 2);
+  if (!level || level->objects.size() != 2)
+    return;
+  // The one that does everything and the one that does not stop at the level; not the three that blows go through.
+  const auto& targets = level->objects[1].type->targets;
+  CHECK(targets.size() == 2 && targets[0].radius == 1 && targets[1].radius == 2);
 }
 
 static void TestLevel() {
@@ -333,6 +377,7 @@ int main() {
   TestLevel();
   TestWarpFireball();
   TestRegionStays();
+  TestFlagsOfShapes();
   TestOwnWeightOfAnObject();
   TestPlaces();
   TestBone();

@@ -1,0 +1,8 @@
+# The objects of the test level: type, name, x y z, and degrees if it is turned. tools/physics_level.py puts them into the level.
+# The original can only load the types that the donor level has (DONOR in tools/physics_level.py); the tool says which are missing.
+# They stand far from the lanes of Vexx (docs/notes/compare.md), so that the scenes there are not disturbed.
+data\actors\pickups\health\health.atr Health 5 0.7 100
+data\actors\pickups\shards\shards.atr Shards 12 1 100
+data\actors\platforms\world4\level3\garden_puzzle\crate_1\crate_1.atr Crate 20 0 100
+data\actors\platforms\templates\climbing_pole\climbing_pole.atr Pole -20 0 100
+data\actors\creatures\puggle\puggle.atr Puggle 30 0.5 -100

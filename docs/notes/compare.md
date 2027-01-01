@@ -128,3 +128,96 @@ the intro still holds the memory that large levels need. Then it calls the game'
 - The speed of the original is 0 while an animation moves him, so speed is reported but does not count (`--speed` makes it count).
 - The first level (`ac1`) locks the controls with its opening scene, so no scene can use it yet.
 - It cannot run on GitHub, where there is no disc.
+
+## Own levels in the original (tried on 31 December 2026)
+
+The original can load a level that is not on the disc, so a test level can run in both games.
+
+- `CJinxedGame::InitializeFileSystem` mounts `patch0.tre`, `patch1.tre` and so on beside `supertree0.tre`, if they are there. A later
+  archive is searched first (`CTreeFileManager::MountTreeInternal`), so a patch can also replace a file of the game.
+- Dolphin starts from a folder: `dolphin-tool extract` writes `sys` and `files`, and `files/patch0.tre` is seen by the game. The form
+  of an archive is in `files/tree_archive.hpp`.
+- A level `x.atr` needs, by its own name, `data\precachelists\autolists\x.pcl` (the list of what to load) and
+  `data\precachelists\autolists\x0.tre`, an archive inside the archive with the files of the level: its geometry and its types. Without
+  the second one the game halts in `Iff::open`. That inner archive is searched before all others.
+- `RestartLevel` with the new name then loads it (`tools/record_original.py` calls it).
+
+First use: the shards of a copy of the Podling garden got another flag on their ball. With the flag 1 Vexx still takes them from the
+same distance; with the flag 2 he does not touch them at all. That is the rule of `LinkedLevel::ShapeFlags`. A ball of 3 m at the scale
+0.6 was touched when the nearest ball of his body was 2.12 m away: radius times scale plus 0.3.
+
+## The test level (`tools/physics_level.py`)
+
+One level of our own that has every kind of ground and object that a comparison needs, so that nobody has to look for a place in the
+game. Both games load the same files.
+
+    python3 tools/physics_level.py orig/rom.rvz build      the mod for the port and the disc folder for Dolphin, in build/physics
+    python3 tools/physics_level.py orig/rom.rvz record     records the scenes of tests/physics in the original
+    python3 tools/physics_level.py orig/rom.rvz compare    plays them in the port and compares
+
+- `vexxed-physics-level` (`src/tools/physics_level_main.cpp`) writes the level as a world of the editor: `data\levels\custom\physics\physics.atr`.
+  The ground is made in the code; the objects are the lines of `tests/physics/objects.txt`.
+- For the original, the tool extracts the disc once with `dolphin-tool`, and writes `patch0.tre` with the level, its list and its inner
+  archive. List and inner archive are those of a level of the game, the donor (`DONOR`, the Podling garden), plus the files of our level.
+  So the objects can only have types that the donor has: its creatures, platforms, pickups and crates. The tool names those that are missing.
+- The ground of the original needs a picture: without a `MESH` part the game never gives the level its collision
+  (`CGeometry::LoadFinished` calls `HandleMeshLoaded` only then). The tool borrows the picture of the smallest model of the donor.
+- Two faults of the editor's ground file came out on the way, and are fixed: its parts were not linked to their first child and to
+  the next one beside them, which `Iff::seekForm` of the original follows, and the box `Boun` was missing in the collision.
+- A scene is a folder as in `tests/scenes`, with `level.txt`, `start.txt` and `input.txt`. Turned by -90 degrees he runs towards +x.
+
+The lanes go towards +x from x = 0, are 10 m wide, and Vexx starts at -10, 0, 0:
+
+| z | What is there |
+|---|---|
+| 0 | Flat ground. Behind the start, platforms 6 m (x -50 to -40) and 15 m high (x -80 to -70) to fall from |
+| 20, 40, 60, 80 | Slopes of 15, 30, 40 and 50 degrees, 10 m long, each with a platform of 8 m at its top |
+| -20 | Steps of 0.2 m, 0.36 m, 0.5 m and 1 m, then a wall of 12 m |
+| -40 | Two walls of 14 m, 4 m apart (x 2 and x 6) |
+| -60 | Ledges 1.6 m, 2.2 m and 3 m high |
+| -80 | Platforms 2 m high with gaps of 4 m and 7 m |
+| 100 | Objects: a health pickup (x 5), shards (x 12), a crate (x 20), a pole (x -20) |
+| -100 | A Puggle (x 30) |
+
+What the first thirteen scenes found:
+
+- **Fixed:** over an edge the port stopped in the air for one step and began its fall with no speed. The original falls on with the speed
+  that his feet already have (-3.5 m/s at a run). He was 0.3 m too high after 0.1 s and landed 0.1 s late.
+- **Known, not fixed** (`known.txt` of the scene): a step of 0.2 m slows the original for a moment; against a slope of 50 degrees the
+  original stops 7 cm before it and does not bounce back; at the end of a skid on an edge the original slips off at once; a small drift
+  after a jump that falls short.
+
+### Objects in a scene
+
+A scene with a `watch.txt` also follows objects: the names in it are those of `tests/physics/objects.txt`. Both games then write a
+second file with the place of each of them in every frame, or `-` for one that is gone (taken, destroyed, hidden):
+`original_objects.tsv` from `record`, and the port with `--trace-objects FILE --watch NAME,NAME`. The original finds an object by
+its name in every frame (`CActorTree::FirstActorByName`), so one that was removed is not read from freed memory.
+
+`compare` says for each object how far it moves and how far apart the two games are, and when it is gone in each (0.5 s apart is
+allowed). `objects_limit.txt` of a scene sets what is allowed, 0.25 m without it:
+
+- `0.4`: this many meters.
+- `0.05 y`: only the height counts. For what the game throws in a random direction, such as a health.
+- `1 path`: the way that it has gone since the scene began counts, not where it is. For what walks in a random direction.
+
+`settle.txt` with 0 begins the scene with the level, so that a creature is still where the level put it.
+
+What the scenes with objects found:
+
+- **Fixed: a health that stands in the level.** Its own links throw it up 0.1 s after the start (10 m/s, and up to 3 m/s to a random
+  side, which fades), turn its collision on after 0.5 s, and set 6 m/s up at each bounce. The port gave a speed only to pickups
+  that appear, so this one fell through the ground. Now the height is the same within 1 cm for 5 s, and Vexx takes it at the same
+  time (2.27 s and 2.32 s).
+- **Fixed: a bounce uses the rest of the step.** The port's pickup rested on the ground for a frame at each bounce.
+- **Fixed: a blow that pushes away from Vexx pushes in space**, along the line from his middle to the creature, not along the
+  ground. So the third slash lifts a Puggle with 4.9 m/s and not with 6. A blow that pushes "where he looks, but never towards him"
+  turns round for a creature behind him; the port pushed it away from him instead.
+- **The same:** a Puggle walks with 0.48 m/s, stands 1 s when it has seen him, and comes in hops of the same speeds; three slashes
+  kill it at the same time (2.02 s and 2.00 s).
+- **Random in both games,** so not compared: where a Puggle walks, and how long it waits first.
+- **Known, not fixed:** a creature of the original begins to fall 0.2 s after the level starts, in the port at once; a blow moves
+  a creature one frame later in the port; the crate of the Podling garden has no ball as its shape and falls through the ground in
+  the original, while it rests in the port (`known.txt` of `crate_pushed`; this is the open point of section 6 of the audit).
+
+Not done yet: moving platforms, and a loose object that both games let rest (a donor with a barrel or a ball).

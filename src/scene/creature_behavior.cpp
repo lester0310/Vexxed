@@ -296,6 +296,8 @@ void UpdateCreatures(Scene& scene, float passed, bool isJumpHeld) {
   prey.isStabbing = play.Get().action == vexxed::Vexx::Action::Stab || play.Get().action == vexxed::Vexx::Action::LastStab;
   prey.attack = IsAttack(play.Get().action) ? scene.vexxEffects->attack : 0;
   prey.attackKind = KindOfAttack(play.Get().action);
+  if (scene.vexxEffects)
+    prey.blows = scene.vexxEffects->lasting.Covers(play.Get().position, play.Get().yaw);
   using Kind = vexxed::Creature::Event::Kind;
   bool hasBounced = false;
   vexxed::Vector shoved{};

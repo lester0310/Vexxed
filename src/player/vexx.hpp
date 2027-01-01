@@ -204,6 +204,12 @@ public:
   void LockAirControl(float seconds) {
     m_lockedFor = seconds;
     m_airControl = seconds == 0 ? 1.0f : 0.0f;
+    m_stepsSinceLock = 0;
+  }
+  // CPlayerObject::HandleCollisionToActor, RestartTouches: whatever he touches gives him his steering back, also what does not stop him.
+  void Touch() {
+    if (m_stepsSinceLock > 1 && m_airControl < 1)
+      LockAirControl(0);
   }
   float AirControl() const { return m_airControl; } // from 0, none, to 1
   bool IsFallingDown() const { return !onGround && velocity[1] < 0 && (IsJumping() || IsFalling() || action == Action::FlareKick || action == Action::Dive || action == Action::CancelJump); }
@@ -445,6 +451,8 @@ private:
 
   float m_slideTurn = 0;
   Vector m_ground{0, 1, 0}; // direction away from the ground
+  bool m_skidsOutOfSlide = false; // his crouched skid is the one that ends a slide (mode 89 of the original)
+  std::optional<Vector> m_walkDirection; // along the ground, of his last step of walking, carrying or pushing; none before the first one
   bool m_isSlippery = false;
   float m_friction = 1;     // of the ground: with less than 1, he needs longer to run, stop and turn
   bool m_isStuck = false;   // between surfaces that are too steep to stand on
@@ -496,6 +504,7 @@ private:
   std::minstd_rand m_random;
   bool m_crouchHeld = false;
   bool m_afterLongJump = false; // he falls, or skids after landing, at the end of a long jump
+  float m_downSpeed = 0;        // his speed downwards after the last step, with which he goes on over an edge
   bool m_ranOffEdge = false;    // he falls without having jumped or attacked in the air. As in AttemptAirJump, fire that he throws does not count
   Vector m_realVelocity{};      // how he really moved in the last step
   std::optional<Hit> m_wall;    // that he touched in this step
@@ -558,6 +567,7 @@ private:
   Vector m_drift{}; // how far a region moves him in this step, without changing his speed
   Vector m_shove{}; // the way that he has not gone yet, see Shove
   float m_lockedFor = 0; // seconds in which he cannot steer in the air; -1: until he lands
+  int m_stepsSinceLock = 2; // what he touches in the step of the lock does not end it (m_touchFrame of the original)
   float m_airControl = 1; // how much of his steering in the air he has
   // The speed that the stick asked for when he last walked: below 1.5 the original calls it SNEAK, below 3 WALK, below 4.5 JOG, else RUN.
   float m_gaitSpeed = 0;

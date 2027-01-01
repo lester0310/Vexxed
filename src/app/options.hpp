@@ -61,6 +61,7 @@ struct Options {
   std::string entrance;   // the name of the object where he starts; empty: the start of the level
   std::string trail;      // where to write the way of Vexx, see walked_way.hpp; empty: nowhere
   std::string trace;      // where to write the state of Vexx in each frame, see state_trace.hpp; empty: nowhere
+  std::string traceObjects, watch; // a file for the places of the objects with these names (commas between them), see state_trace.hpp
   std::string steer;      // the angles that steer Vexx instead of the camera, see state_trace.hpp; empty: none
   std::string saves;      // the folder of the saved games; empty: the usual one
   std::vector<std::string> mods; // extra mod overlay folders passed via --mod

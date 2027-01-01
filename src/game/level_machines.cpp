@@ -244,7 +244,7 @@ void LevelLinks::Connect(std::size_t source, std::size_t target, const LinkParam
   const State& state = m_objects[source].state;
   Drive drive{target, MachineFormula(parameters), state.position, state.degrees, m_objects[target].state.position};
   const int channel = drive.formula.TargetChannel();
-  const bool canSpeed = target == m_vexx.object || m_level.objects[target].isSpare || m_level.objects[target].type->flyRadius > 0 || m_objects[target].slidePath.has_value();
+  const bool canSpeed = target == m_vexx.object || CanBeThrown(target);
   const bool isKnown = ((IsIn(channel, kSpeedX) || IsIn(channel, kLocalSpeedX)) && canSpeed) || (channel >= kX && channel <= kAnimationSpeed) || channel == kOpacity ||
                        (channel >= kVolume && channel <= kSpeed) || channel == kFractionOfDay || IsIn(channel, kMoveX) || (target == m_vexx.object && channel == kHealth) ||
                        LevelFog::IsChannel(channel) || (LevelLight::IsChannel(channel) && LightOf(target)) || LevelTuning::IsChannel(channel);
