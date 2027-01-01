@@ -6,6 +6,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from subprocess import CompletedProcess
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
@@ -60,6 +61,28 @@ class PackageProgramsTests(unittest.TestCase):
         (self.build / "vexxed").unlink()
         with self.assertRaisesRegex(FileNotFoundError, "vexxed"):
             package_explorer.package_linux(self.editor, self.build, self.out, None)
+
+    def test_macos_dmg_retries_resource_busy(self):
+        command = ["hdiutil", "create"]
+        busy = CompletedProcess(command, 1, stderr="create failed - Resource busy")
+        done = CompletedProcess(command, 0, stderr="")
+        with patch.object(package_explorer.subprocess, "run", side_effect=[busy, done]) as run, \
+                patch.object(package_explorer.time, "sleep") as sleep:
+            package_explorer.create_dmg(command)
+
+        self.assertEqual(run.call_count, 2)
+        sleep.assert_called_once_with(2)
+
+    def test_macos_dmg_does_not_retry_other_errors(self):
+        command = ["hdiutil", "create"]
+        failed = CompletedProcess(command, 1, stderr="create failed - Permission denied")
+        with patch.object(package_explorer.subprocess, "run", return_value=failed) as run, \
+                patch.object(package_explorer.time, "sleep") as sleep:
+            with self.assertRaises(package_explorer.subprocess.CalledProcessError):
+                package_explorer.create_dmg(command)
+
+        run.assert_called_once()
+        sleep.assert_not_called()
 
 
 if __name__ == "__main__":

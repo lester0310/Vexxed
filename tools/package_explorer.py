@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -221,7 +222,7 @@ def package_macos(program: Program, build_dir: Path, out_dir: Path, version: str
             dmg_path = out_dir / f"{stem}.dmg"
             if dmg_path.exists():
                 dmg_path.unlink()
-            subprocess.check_call(
+            create_dmg(
                 [
                     "hdiutil",
                     "create",
@@ -237,6 +238,18 @@ def package_macos(program: Program, build_dir: Path, out_dir: Path, version: str
             )
             artifacts.append(dmg_path)
     return artifacts
+
+
+def create_dmg(command: list[str]) -> None:
+    for attempt in range(3):
+        result = subprocess.run(command, text=True, stderr=subprocess.PIPE)
+        if result.stderr:
+            sys.stderr.write(result.stderr)
+        if result.returncode == 0:
+            return
+        if "Resource busy" not in (result.stderr or "") or attempt == 2:
+            raise subprocess.CalledProcessError(result.returncode, command, stderr=result.stderr)
+        time.sleep(2)
 
 
 def find_vc_redist_dlls() -> list[Path]:
