@@ -53,6 +53,9 @@ public:
   bool IsAnyStopping() const {
     return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.StopsPrey() && !one.body.IsGone(); });
   }
+  bool IsAnyStoppingButtons() const {
+    return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.StopsButtons() && !one.body.IsGone(); });
+  }
   bool HasAnyPunched() const {
     return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.HasPunched() && !one.body.IsGone(); });
   }

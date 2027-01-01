@@ -1051,7 +1051,9 @@ static void TestFirstSumo() {
     fight.Hear("RoundStarted");
     CHECK(fight.Until(Mode::SummonPrey, 10) && fight.Says("RestoreUserControl") == 1 && sumo.GuardsPrey());
     fight.play.Run(1);
-    CHECK(!sumo.StopsPrey() && fight.play.Count(Kind::Pulled) == 0); // first he may still run away
+    CHECK(!sumo.StopsButtons() && fight.play.Count(Kind::Pulled) == 0); // he warns first
+    fight.play.Run(0.7f);
+    CHECK(sumo.Mode() == Mode::SummonPrey && fight.play.Count(Kind::Pulled) > 0 && sumo.StopsButtons() && !sumo.StopsPrey()); // Vexx may still run away
     CHECK(fight.Until(Mode::PickUp, 4) && sumo.HasInHands() && sumo.StopsPrey());
     CHECK(fight.Until(Mode::Punch, 2) && !sumo.HasPunched());
     fight.Hear("PunchedPlayer");

@@ -5,6 +5,7 @@
 #include "collision/solid_world.hpp"
 #include "files/performance.hpp"
 #include "player/look_around.hpp"
+#include "player/stopped_buttons.hpp"
 #include "player/vexx.hpp"
 #include "video/follow_camera.hpp"
 
@@ -38,6 +39,8 @@ public:
   void SetFlying(bool on) { m_vexx.SetFlying(on); }
   bool IsFlying() const { return m_vexx.IsFlying(); }
   void Stop(bool isStopped) { m_isStopped = isStopped; }  // the stick and the buttons do nothing, but he falls and flies on
+  void StopButtons(bool areStopped) { m_buttons.Stop(areStopped); } // but the stick moves him, and the screen shows them as usual
+  bool AreButtonsStopped() const { return m_buttons.AreStopped(); }
   void DropFromLedge() { m_vexx.DropFromLedge(); }
   void Kill(const VexxSettings& settings);
   void SetHealth(float health) { m_vexx.health = health; }
@@ -161,6 +164,7 @@ private:
   float m_seconds = 0; // that the last Update took
   Vector m_carried{};  // the way that he was carried since then
   bool m_hasDied = false;
+  StoppedButtons m_buttons;
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   void Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds);
   bool m_isFrozen = false, m_isHeld = false, m_isInHands = false, m_isStopped = false, m_breaksFree = false, m_stays = false, m_sits = false, m_isSeated = false, m_passes = false, m_isLastLife = false, m_isOver = false;

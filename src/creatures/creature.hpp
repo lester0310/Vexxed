@@ -237,7 +237,9 @@ public:
   float NextPullIn() const { return m_sumo.summonIn; } // seconds; below 0 he pulls Vexx, or calls rocks, as soon as he can
   bool HasPunched() const { return m_sumo.hasPrey && m_sumo.hasPunched; } // since then, he can free himself
   bool ShowsPunch() const { return HasPunched() && m_sumo.sincePunch > 0.04f; } // false for a moment, so that the animation begins again
-  bool StopsPrey() const { return m_sumo.stopsFor > 0; } // Vexx can do nothing
+  // AllowActions(player, kNoActions): the buttons do nothing during the pull and after a tackle, but the stick still moves Vexx.
+  bool StopsButtons() const { return m_sumo.stopsFor > 0; }
+  bool StopsPrey() const { return m_sumo.hasPrey && StopsButtons(); } // in his hands Vexx can do nothing
   bool GuardsPrey() const; // nothing but this creature hurts Vexx
   bool IsHolding() const { return m_heldFor >= 0; } // Vexx, with lightning
   bool IsHidden() const { return m_isHidden; } // nobody sees or hits it
@@ -453,7 +455,7 @@ private:
     // Only the first Sumo:
     int won = 0;
     bool hasPrey = false, hasPunched = false, mustPunch = false, mustToss = false, hasScored = false, mayBounce = true;
-    float stopsFor = 0;          // seconds in which Vexx can do nothing
+    float stopsFor = 0;          // seconds in which the buttons of Vexx do nothing
     float pulledFor = 0, sincePunch = 0;
     int rocks = 0, thrown = 0;   // in this attack
     float dashIn = 0, summonIn = 0, callIn = 0, waited = 0; // seconds

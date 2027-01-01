@@ -315,13 +315,14 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     play.Hold(all.IsAnyHolding());
     play.HoldInHands(all.HasAnyPunched());
     play.Stop(all.IsAnyStopping());
+    play.StopButtons(all.IsAnyStoppingButtons());
     std::vector<vexxed::Vector> targets;
     for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
       if (all.Get(i).IsStunned() && !all.Get(i).IsGone())
         targets.push_back(all.Get(i).position);
     play.SetTargets(std::move(targets));
   }
-  if (controls.claws && play.May(vexxed::Play::Deed::Claws))
+  if (controls.claws && play.May(vexxed::Play::Deed::Claws) && !play.AreButtonsStopped())
     PressClaws(scene);
   play.SetBurning(scene.reactions && scene.reactions->Links().Saved(kGameValues, kClawsBurn) != 0);
   if (controls.look && scene.PlayerMovesVexx() && !scene.smallGame.Active())

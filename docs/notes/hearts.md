@@ -19,7 +19,7 @@ The hub doors open at 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts. The [60-heart r
 | Heart | Name in the files | Level | | What is missing, or known |
 |---:|---|---|---|---|
 | 1 | On top of the Tree | `ac1` | ⬜ |  |
-| 2 | Encounter with a Sumo | `ac1` | ⬜ | The maintainer won all three rounds without assistance. Collection of the heart after the fight still needs confirmation. |
+| 2 | Encounter with a Sumo | `ac1` | ⬜ | The maintainer won all three rounds without assistance. The heart comes down to 4.3 above the ring, as the level says, and a crouch jump takes it (seen with a test program that won the fight). |
 | 3 | Whirling Rocks | `ac1` | ⬜ |  |
 | 4 | Into the Minaret | `minaret` | ⬜ |  |
 | 5 | Three Towers | `ac2_exterior_dry` | ⬜ | All three towers open now. The way inside was not tried |

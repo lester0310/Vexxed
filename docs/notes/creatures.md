@@ -109,7 +109,8 @@ for which its settings give a time and an animation (`Setup`).
   appears in the middle. *Changed:* he is so heavy that Vexx is moved out of his body at once (`Kind::Shoved`), and what he carries is not solid for himself. "knocked_forward" is shown as a flinch. While Vexx is not on the ring he walks around; the places are always on the ring that is left (*inferred*:
   the original takes them around his start, and with the smallest ring he stood at the edge for ever here).
 - **The first Sumo** (`creature_first_sumo.cpp`, `Bosses: Sumo1`): the same rules, but instead of throwing rocks he pulls Vexx to himself
-  (after 1.5 s, stronger and stronger, at most 3 s), picks him up, strikes him for 2.5 s and throws him over his back out of the ring.
+  (after 1.5 s, stronger and stronger, at most 3 s; Vexx can run against it), picks him up, strikes him for 2.5 s and throws him over his back out of the ring.
+  During the pull and for half a second after a tackle of any Sumo, the buttons do nothing, but the stick still works (`StoppedButtons`).
   Since the first blow Vexx can free himself by turning the stick, as from a HobbleTrod. During a round nothing hurts Vexx: only who leaves
   the ring counts. Three lost rounds kill him, three won ones bring the heart down. The level's links show the rounds, the board and the
   fades; the values 53 to 55 of `Game.hst` count. If Vexx dies, the fight begins at the first round.

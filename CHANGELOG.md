@@ -2,6 +2,8 @@
 
 ## Not released yet
 
+- While the Sumo of Timberdale pulls Vexx, and after a tackle, the stick still moves him, as in the original; only the buttons do nothing then
+- The points of blows and combos are shown with touch buttons too, beside the health meter
 - Logs, and a report after a crash, in the folder `logs` beside the saved games ([more](docs/notes/logs.md))
 - The port is compared with the original game in a test level of its own, with its objects and enemies ([more](docs/notes/compare.md))
 - Vexx falls on at once when he runs over an edge; he stopped in the air for a moment

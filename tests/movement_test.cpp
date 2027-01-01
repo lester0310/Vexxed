@@ -2548,6 +2548,48 @@ static void TestHanging() {
   CHECK(vexx.action != Vexx::Action::Dangle && vexx.position[1] < place[1] + 0.5f);
 }
 
+// While the first Sumo pulls him, and after a tackle, only the buttons do nothing.
+static void TestStoppedButtons() {
+  const Try t = AtWall();
+  Play play(t.vexx.position, 0, -100);
+  const auto run = [&](int steps, const VexxControls& controls) {
+    for (int i = 0; i < steps; ++i)
+      play.Update(t.settings, t.world, controls, {}, Vexx::kStep);
+  };
+  const VexxControls nothing, jump{.jump = true}, attack{.attack = true}, crouch{.crouchHeld = true};
+  run(30, nothing);
+  play.StopButtons(true);
+  run(30, {.right = -1, .jump = true, .crouchHeld = true, .attack = true});
+  CHECK(play.Get().action == Vexx::Action::Move && Length(play.Get().position - t.vexx.position) > 0.5f);
+  CHECK(play.May(Play::Deed::Jump)); // the screen shows the buttons as usual
+  run(60, nothing);
+
+  // A button waits for a moment, and not longer.
+  run(1, attack), run(1, jump), run(30, nothing);
+  play.StopButtons(false);
+  run(5, nothing);
+  CHECK(play.Get().action == Vexx::Action::Idle);
+  play.StopButtons(true);
+  run(1, jump), run(5, nothing);
+  CHECK(play.Get().action == Vexx::Action::Idle);
+  play.StopButtons(false);
+  run(2, nothing);
+  CHECK(play.Get().action == Vexx::Action::Jump);
+  run(120, nothing);
+
+  // Crouch has to be pressed again, but he stays crouched if he was before.
+  play.StopButtons(true);
+  run(40, crouch);
+  play.StopButtons(false);
+  run(10, crouch);
+  CHECK(play.Get().action == Vexx::Action::Idle);
+  run(5, nothing), run(10, crouch);
+  CHECK(play.Get().action == Vexx::Action::Crouch);
+  play.StopButtons(true);
+  run(10, crouch);
+  CHECK(play.Get().action == Vexx::Action::Crouch);
+}
+
 static void TestHeld() {
   const Try t = AtWall();
   auto settings = t.settings;
@@ -2762,6 +2804,7 @@ int main() {
   TestButtonHints();
   TestSitting();
   TestPushes();
+  TestStoppedButtons();
   TestHeld();
   TestHanging();
   TestCarry();

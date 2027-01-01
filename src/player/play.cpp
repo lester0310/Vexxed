@@ -25,6 +25,7 @@ void Play::Restart() {
   m_degreesRight = m_degreesUp = 0;
   Hold(false);
   m_isInHands = m_isStopped = false;
+  m_buttons = {};
   Freeze(false);
 }
 
@@ -383,6 +384,7 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
     now.attack = m_attack;
     now.crouchHeld = now.crouchHeld && May(Deed::Crouch);
     now.attackHeld = now.attackHeld && May(Deed::Attack);
+    m_buttons.Apply(now);
     const Vexx::Action before = m_vexx.action;
     const Vector place = m_vexx.position;
     if (m_stays && m_vexx.IsUnderWater()) // links ask for the mode "underwater_idle" then
