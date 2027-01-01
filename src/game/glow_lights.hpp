@@ -1,5 +1,5 @@
 // Light from things that shine, such as torches and the burning claws. The original has nothing like it: it belongs to the graphics
-// setting "Lava glow". What is here only chooses and mixes the lights, without graphics. See docs/notes/lights.md.
+// setting "Glowing lights". What is here only chooses and mixes the lights, without graphics. See docs/notes/lights.md.
 #pragma once
 
 #include "files/vector.hpp"

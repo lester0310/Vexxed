@@ -38,7 +38,7 @@ Objects with these kinds (`ACTOR_CODE`). They have no model.
 - No level has more than four lights that count, so the port leaves out the code that joins similar ones.
 - **Accent lights**: the code knows them (`Vexx Camera Accent Light`), but no file on the disc has one. They are left out.
 
-**Lava glow** is a graphics setting of the port, off by default. The original has no light from lava. Where a surface that burns (lava or fire) is close to
+**Glowing lights** is a graphics setting (`lava-glow` in `settings.txt`, from its first name, so that saved settings stay) of the port, off by default. The original has no light from lava. Where a surface that burns (lava or fire) is close to
 Vexx, one more light falls on him from there, and he takes on a warm tint (`src/video/lava_glow.cpp`). It looks for such surfaces with lines downwards around
 him, so lava that falls down a wall counts only where it lands.
 

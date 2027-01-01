@@ -22,6 +22,7 @@ game, so each change can be seen at once.
 | Brightness | 50 to 150 % | |
 | Bloom | Off, Low, High | Soft glow around bright areas (claws, hearts, fire, sky). Off by default |
 | Motion blur | Off, On | Not a constant blur: only the blur while a shattersphere speaks, and the traces after the last blow against a few enemies |
+| Glowing lights | Off, On | Lava, fire, lamps, claws and fireballs light up what is near, see [lights.md](lights.md). Off by default |
 | Screen shake | 0 to 100 % | How far the picture shakes, for example after a ground blast or when a boss lands |
 | Show frame rate | Off, On, Details | Details is the table of [frame-times.md](frame-times.md) |
 | Graphics system | Those of the computer | Only shown if there are several. Needs a new start |

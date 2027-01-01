@@ -1,4 +1,4 @@
-// The graphics setting "Lava glow", which is not in the original: where lava or fire is close to Vexx, a warm light falls on
+// The graphics setting "Glowing lights", which is not in the original: where lava or fire is close to Vexx, a warm light falls on
 // him from there. The level gives off no light by itself.
 #pragma once
 

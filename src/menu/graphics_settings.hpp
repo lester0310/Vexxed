@@ -29,7 +29,7 @@ struct GraphicsSettings {
   int bloom = 0;           // 0 off, 1 low, 2 high
   bool hasBlur = true;     // the traces and the blur of a few moments
   bool turnsReflections = false; // reflections turn with objects and characters. Those of the original stand still.
-  bool hasLavaGlow = false; // a warm light on Vexx where lava or fire is close, which the original does not have
+  bool hasLavaGlow = false; // "Glowing lights" in the menu: lava, fire, lamps and more light up what is near, which the original does not have
   int shake = 100;         // percent
   int shownNumbers = 0;    // 0 none, 1 the pictures a second, 2 also what each part of them costs
   std::string system;      // of the computer that draws, such as "vulkan"; empty: the best. It needs a new start.

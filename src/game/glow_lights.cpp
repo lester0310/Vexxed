@@ -13,7 +13,7 @@ constexpr float kRoom = 0.5f;
 constexpr GlowLook Lamp(std::array<float, 3> color, std::array<float, 3> tint, float reach, float flicker = 0.05f, float room = kRoom, float shine = 0) {
   return {color, tint, 1, reach, 0, flicker, room, shine};
 }
-constexpr GlowLook Fire(float reach, float shine = 0) { return Lamp({255, 125, 35}, {0, 28, 60}, reach, 0.12f, 0.6f, shine); }
+constexpr GlowLook Fire(float reach, float shine = 0) { return Lamp({255, 125, 35}, {0, 20, 42}, reach, 0.12f, 0.6f, shine); }
 // Blue light on something orange is green. So these keep more red than what they look like.
 constexpr GlowLook Blue(float reach) { return Lamp({120, 145, 255}, {18, 14, 0}, reach, 0.03f, 0.25f); }
 
@@ -24,14 +24,14 @@ constexpr Entry kEffects[] = {
     {"jinx\\powerups\\energy_hit\\eh_v2.eff", Lamp({75, 130, 255}, {25, 22, 0}, 8, 0.1f, kRoom, 1.6f)},
     {"jinx\\powerups\\energy_hit\\eh_explosion.eff", {{130, 170, 255}, {20, 15, 0}, 1, 10, 0, 0, kRoom, 1.4f, 0.6f}},
     // Torches, candles and fires
-    {"glows\\latern_glow.eff", Lamp({255, 190, 100}, {0, 18, 55}, 11, 0.05f, 0.6f)},
-    {"erikk\\candle_ek.eff", Lamp({255, 180, 95}, {0, 14, 40}, 10, 0.12f)},
+    {"glows\\latern_glow.eff", Lamp({255, 190, 100}, {0, 13, 38}, 11, 0.05f, 0.6f)},
+    {"erikk\\candle_ek.eff", Lamp({255, 180, 95}, {0, 10, 28}, 10, 0.12f)},
     {"world_one\\hall_of_heroes\\medium_motha_flame.eff", Fire(10)},
     {"world_one\\hall_of_heroes\\big_motha_flame.eff", Fire(14)},
     {"world_one\\level_one\\barrel_fire.eff", Fire(10, 0.8f)},
     {"world_five\\inside_volcano\\bigburnv.eff", Fire(14)},
     {"world_six\\endgamefinal\\burn_ek_flame.eff", Fire(8)},
-    {"world_three\\smoke\\hurt_fire_vent.eff", Lamp({255, 80, 50}, {0, 35, 45}, 8, 0.12f)},
+    {"world_three\\smoke\\hurt_fire_vent.eff", Lamp({255, 80, 50}, {0, 25, 32}, 8, 0.12f)},
     // Other lamps
     {"world_six\\electricfx\\elec_lamp.eff", Lamp({150, 60, 255}, {25, 45, 0}, 12, 0.15f)},
     // Balls of fire that others throw
