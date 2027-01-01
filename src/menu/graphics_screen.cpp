@@ -24,6 +24,8 @@ constexpr Color kBright{255, 255, 255, 255}, kBrightLower{150, 215, 255, 255};
 constexpr Color kUsual{150, 185, 215, 255}, kUsualLower{80, 120, 165, 255};
 constexpr Color kUnused{90, 95, 105, 255}, kNote{255, 190, 90, 255};
 
+constexpr float kBottom = 404; // of the rows. GCC and Visual Studio take no local name as a default argument
+
 } // namespace
 
 std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlayer* sounds, SharpWords& words, GraphicsPage page, int language,
@@ -167,7 +169,7 @@ bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& fromButton
 
 void GraphicsScreen::Draw(float) {
   constexpr float kLeft = 78, kRight = 562, kValue = 452, kArrow = 92; // of the values: their middle, and how far from it the arrows are
-  constexpr float kTop = 76, kBottom = 404, kHints = 455;
+  constexpr float kTop = 76, kHints = 455;
   // While fingers play, the rows are as high as a fingertip and scroll. 50 is about 7 mm on a phone.
   const bool isLarge = showsActions;
   constexpr float kLargeStep = 50, kLargeText = 25;
