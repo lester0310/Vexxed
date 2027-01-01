@@ -119,17 +119,17 @@ steep shore to leap onto it, or just walk out. After about a minute without air 
 ## On a phone
 
 <p align="center">
-  <img src="docs/images/android-touch.jpg" alt="The training level on a phone: a stick under the left thumb, and round buttons with pictures of a jump, a slash and a crouch at the right." width="100%">
+  <img src="docs/images/android-touch.jpg" alt="The training level on a phone: a stick under the left thumb, and round buttons with pictures of a jump, a slash and a crouch at the right. A light slides from Crouch to Jump, and a box at the top shows the same two pictures." width="100%">
 </p>
 
 On Android, the buttons are on the screen. A stick appears where your left thumb comes down, and a finger on the right half turns the camera.
 The buttons show pictures of what Vexx can do right now, and change as he moves: the same button jumps on the ground and swims in the water.
 A controller or a keyboard hides them.
 
-The training level teaches each move for fingers, one step at a time:
+The training level teaches each move for fingers, one step at a time. For a move with two buttons, such as the high jump, slide your thumb from one to the other in one stroke; a light on the buttons shows the way:
 
 <p align="center">
-  <img src="docs/images/android-lesson.jpg" alt="A lesson of the training level on a phone. It says: To cross a gap, keep your left thumb pushed towards the other side and tap the jump button." width="100%">
+  <img src="docs/images/android-lesson.jpg" alt="A lesson of the training level on a phone. It says: In one stroke, Crouch then Jump. Try it to get on top of this structure." width="100%">
 </p>
 
 In the menus, tap an entry to choose it. On a computer with a touchscreen, the buttons appear after the first touch.
