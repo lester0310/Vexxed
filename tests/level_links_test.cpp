@@ -470,6 +470,32 @@ static void TestShowingVexx() {
 
 // Links make Vexx smaller and tip him over, as any object (the channels 16, 7 and 9), and the setting 4 lets him fall or not.
 // The player only says where he is and where he looks, so the rest stays as the link left it.
+// CActor::Turn: a door that nothing can move takes who is in its way along 2 - fraction of its turn, around its own middle.
+static void TestTurnAlong() {
+  using namespace vector_math;
+  const float quarter = 3.14159265f / 2, step = quarter / 6;
+  Matrix before = kNoChange;
+  before[0][3] = 5, before[2][3] = 3; // the hinge
+  const auto turnOf = [&](float angle) { // about the hinge, seen from above
+    Matrix turn = {{{std::cos(angle), 0, std::sin(angle), 0}, {0, 1, 0, 0}, {-std::sin(angle), 0, std::cos(angle), 0}}};
+    const Vector turned = Rotate(turn, {5, 0, 3});
+    turn[0][3] = 5 - turned[0], turn[2][3] = 3 - turned[2];
+    return turn;
+  };
+  const auto along = TurnAlong(LinkedLevel::kImmovable, before, turnOf(step), 0.5f);
+  CHECK(along.has_value());
+  if (along) {
+    const Vector he = {6, 1, 3}, expected = Transform(turnOf(step * 1.5f), he), got = Transform(*along, he);
+    CHECK(Length(got - expected) < 0.001f && Length(got - he) > 0.3f);
+    CHECK(Length(Transform(*along, {5, 0, 3}) - Vector{5, 0, 3}) < 0.0001f);
+  }
+  CHECK(!TurnAlong(10, before, turnOf(step), 0.5f)); // what he can push stops at him instead
+  Matrix slid = kNoChange;
+  slid[0][3] = 0.2f;
+  CHECK(!TurnAlong(LinkedLevel::kImmovable, before, slid, 0.5f)); // MoveWithoutStepping has no such rule
+  CHECK(!TurnAlong(LinkedLevel::kImmovable, before, kNoChange, 0.5f));
+}
+
 static void TestSizeAndLeanOfVexx() {
   Scene scene;
   scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("es", 2), Value("tach", 15), Value("v", 0.01)}),
@@ -1240,6 +1266,7 @@ int main() {
   TestSmallEvents();
   TestMissingForVexx();
   TestSizeAndLeanOfVexx();
+  TestTurnAlong();
   TestDaySetByLink();
   TestAnswerDuringEvent();
   TestCreatureCodeDuringEvent();

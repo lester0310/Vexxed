@@ -503,9 +503,12 @@ void UpdateReactions(Scene& scene, float passed, const Mtx& view) {
     scene.vexx->play.Touch();
   if (scene.vexx && scene.reactions->Shoves().empty())
     scene.vexx->play.EndShove();
-  for (const auto& [object, way] : scene.reactions->Shoves())
+  for (const auto& [object, way, along] : scene.reactions->Shoves()) {
     if (scene.vexx->play.Shove(scene.solids, way) && scene.links->objects[object].crushes) // HandleBeingCrushed
       scene.vexx->play.Harm(scene.vexx->settings, scene.vexx->play.Get().position, 1, vexxed::HarmKind::Crushed, [] { return AnyNumber(0, 1); });
+    if (along)
+      scene.vexx->play.TakeAlong(*along);
+  }
   // Where the camera is, or Vexx: GetListenerPosition in sounds_tail.cpp
   if (scene.sounds) {
     scene.sounds->mixer.SetUnderwater(scene.solids.FindWater(CameraPosition(view)) != nullptr);

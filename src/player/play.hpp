@@ -110,6 +110,7 @@ public:
   void Carry(const Matrix& change, const SolidWorld* world = nullptr, std::size_t carrier = SolidWorld::kNone);
   bool Shove(const SolidWorld& world, const Vector& way); // Vexx::Shove
   void EndShove() { m_vexx.EndShove(); }
+  void TakeAlong(const Matrix& turn); // CActor::Turn of something heavy: MoveTo, so no wall stops it
   void SetPushes(std::function<RegionPush(const Vector&)> at) { m_pushAt = std::move(at); } // wind and currents, for all steps from now on
 
   // The camera of a scene looks in this direction, measured like Vexx::yaw. While it is there, the stick follows what the player sees.

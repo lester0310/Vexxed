@@ -122,6 +122,8 @@ public:
   struct Shove {
     std::size_t object;
     Vector way;
+    // Of something heavy that turns: after the shove it takes him along its turn, whatever is in the way (CActor::Turn)
+    std::optional<Matrix> along = {};
   };
   const std::vector<Shove>& Shoves() const { return m_shoves; }
 

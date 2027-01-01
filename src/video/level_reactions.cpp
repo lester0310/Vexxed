@@ -547,7 +547,8 @@ void LevelReactions::ShoveVexx(const Solid& solid, const Matrix& place) {
       first = hit;
   }
   if (first)
-    m_shoves.push_back({solid.object, (Transform(ahead, first->point) - first->point) * (1 - first->fraction) + first->normal * kGap});
+    m_shoves.push_back({solid.object, (Transform(ahead, first->point) - first->point) * (1 - first->fraction) + first->normal * kGap,
+                        TurnAlong(m_scene.level.objects[solid.object].Mass(), m_scene.solids.Objects()[solid.solid].place, ahead, first->fraction)});
 }
 
 std::optional<std::size_t> LevelReactions::CarrierSolid() const {

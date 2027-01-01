@@ -795,5 +795,6 @@ std::optional<Vector> PlacePin(const Vector& start, const Vector& pin, float rod
 
 // Tips Vexx's bones and makes them smaller, as links have set his object (the channels 7, 9 and 16). Mostly nothing
 void LeanAndSize(const LevelLinks::State& vexx, std::vector<Matrix>& bones);
+std::optional<Matrix> TurnAlong(float mass, const Matrix& before, const Matrix& change, float fraction); // see level_vexx_links.cpp
 
 } // namespace vexxed
