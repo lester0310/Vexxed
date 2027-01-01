@@ -86,7 +86,7 @@ Saved games, settings, mods and the installed game are in one folder:
 | macOS | `~/Library/Application Support/Vexxed/Vexxed` |
 | Android | `/sdcard/Android/data/app.vexxed/files` |
 
-`saves` has the saved games, `mods` the mods and `game` the files of the game. Copy `saves` to keep a backup. To remove everything, delete the folder.
+`saves` has the saved games, `mods` the mods, `game` the files of the game and `logs` what Vexxed wrote down at its last starts ([notes](docs/notes/logs.md)). Copy `saves` to keep a backup. To remove everything, delete the folder.
 
 ## Controls
 
@@ -227,7 +227,7 @@ Vexxed is a **beta**. All 74 levels in which Vexx plays load, and the functions 
 - Sounds, music and movies cannot be replaced by mods.
 
 [What is ported](docs/PORTING-PROGRESS.md) names each known difference. Did you find another one? Please
-[report it](https://github.com/lester0310/Vexxed/issues/new/choose), with your system, your disc and the version of Vexxed.
+[report it](https://github.com/lester0310/Vexxed/issues/new/choose), with your system, your disc and the version of Vexxed. After a crash, please attach the newest file from [`logs`](#your-files).
 
 ---
 

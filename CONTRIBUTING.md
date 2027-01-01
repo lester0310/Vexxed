@@ -8,7 +8,7 @@ Thank you for helping. Vexxed needs three things most: bug reports, tests on oth
 ## Reporting a problem
 
 [Open an issue](https://github.com/lester0310/Vexxed/issues/new/choose) with the version of Vexxed, your system, your disc, the level and what you did. A short
-video or a screenshot helps a lot. If you use mods, please try it without them first. The [known differences](docs/PORTING-PROGRESS.md) are on a list.
+video or a screenshot helps a lot. After a crash, attach the newest file from the folder [`logs`](docs/notes/logs.md). If you use mods, please try it without them first. The [known differences](docs/PORTING-PROGRESS.md) are on a list.
 
 ## Where a change belongs
 
@@ -30,6 +30,8 @@ video or a screenshot helps a lot. If you use mods, please try it without them f
    ```
 
 5. Open a pull request that says what changes for the player, and how you tried it.
+
+Looking for something to do? See the [possible features](docs/notes/future-features.md).
 
 Milestones and tasks are in [`docs/progress/tasks.toml`](docs/progress/tasks.toml). After a change there, run `python3 tools/generate_dashboard.py`: it writes
 the dashboard, the pictures and the figures in the README and on the website. After a change in the [list of functions](docs/FUNCTIONS.md), run
