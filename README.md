@@ -225,4 +225,7 @@ libraries keep their own licenses. A build with the [movies of the PlayStation 2
 Two pictures are not covered by the MIT License either: the one at the top is AI-generated fan art of a character from *Vexx*, and the background of
 the setup screen (`src/installer/gate.png`) was provided by a member of the Vexx Discord server, who allowed its use in Vexxed.
 
+The pictures on the touch buttons (`android/app/src/main/assets/touch-icons`) are not covered by it either: they were made for Vexxed from renders of
+the models of *Vexx*, and heavily edited. The rights to the original designs belong to their owners.
+
 Vexxed is an unofficial fan project. It is not affiliated with or endorsed by the owners of *Vexx*.

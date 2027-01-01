@@ -3,6 +3,11 @@
 #include "mods/picture_file.hpp"
 #include "video/picture.hpp"
 
+#ifdef __ANDROID__
+#include <SDL3/SDL_iostream.h>
+#include <SDL3/SDL_stdinc.h>
+#endif
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -398,7 +403,16 @@ void LoadTouchPictures(const std::filesystem::path& folder) {
   Pictures& pictures = AllPictures();
   const auto read = [&](const char* name, Texture& into) {
     std::string problem;
-    const auto file = ReadWholeFile(folder / (std::string(name) + ".png"), problem);
+    const std::string fileName = std::string(name) + ".png";
+    auto file = ReadWholeFile(folder / fileName, problem);
+#ifdef __ANDROID__
+    std::size_t size = 0;
+    if (void* const own = file ? nullptr : SDL_LoadFile(("touch-icons/" + fileName).c_str(), &size)) { // in the app itself
+      const auto* const bytes = static_cast<const std::uint8_t*>(own);
+      file.emplace(bytes, bytes + size);
+      SDL_free(own);
+    }
+#endif
     if (const auto picture = file ? PictureFile::Read(*file, problem) : std::nullopt)
       into = picture->ToTexture();
   };

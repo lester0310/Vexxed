@@ -16,7 +16,8 @@ enum class TouchIcon : std::uint8_t {
   Fly,
   Count
 };
-// A file of each in the folder touch-icons of the player, with .png at its end. Without it the button shows a simple sign.
+// A file of each in touch-icons of the Android app, with .png at its end. One in the folder touch-icons of the player counts more.
+// Without both, the button shows a simple sign.
 constexpr const char* kTouchIconNames[] = {"jump", "high", "long", "wall", "pull", "leap", "stonejump", "hop", "slash", "upper", "dash", "kick",
                                            "fire", "throw", "drop", "swim", "open", "carry", "crouch", "blast", "dive", "claws", "ignite", "fly"};
 

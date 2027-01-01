@@ -79,7 +79,7 @@ android {
 
     sourceSets {
         main.java.srcDirs = ['src/main/java', nativeJava]
-        main.assets.srcDirs = [nativeAssets]
+        main.assets.srcDirs = [nativeAssets, 'src/main/assets'] // the licenses, and the pictures of the buttons
     }
 
     compileOptions {
