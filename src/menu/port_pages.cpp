@@ -230,9 +230,10 @@ int ControlsPage::Get(ControlsRow row) const {
 
 void ControlsPage::Set(ControlsRow row, int value) {
   switch (row) {
-    case ControlsRow::Sensitivity: m_settings.cameraSensitivity = value; break;
-    case ControlsRow::InvertX: m_settings.invertCameraX = value != 0; break;
-    case ControlsRow::InvertY: m_settings.invertCameraY = value != 0; break;
+    // One row for the stick and the mouse
+    case ControlsRow::Sensitivity: m_settings.cameraSensitivity = m_settings.mouseSensitivity = value; break;
+    case ControlsRow::InvertX: m_settings.invertCameraX = m_settings.invertMouseX = value != 0; break;
+    case ControlsRow::InvertY: m_settings.invertCameraY = m_settings.invertMouseY = value != 0; break;
     case ControlsRow::Deadzone: m_settings.stickDeadzone = value; break;
     case ControlsRow::Rumble: m_settings.controllerRumble = value != 0; break;
     case ControlsRow::Layout: m_settings.controllerLayout = value; break;

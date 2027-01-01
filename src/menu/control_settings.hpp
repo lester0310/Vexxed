@@ -45,9 +45,14 @@ inline bool hasPhoneButtons = false;
 #endif
 
 struct ControlSettings {
+  // The camera with the stick of a controller, or with a finger
   int cameraSensitivity = 100; // percent (50 to 200)
   bool invertCameraX = false;
   bool invertCameraY = false;
+  // And with the mouse. A file from before they were there has one value for both, which Parse gives the mouse, too.
+  int mouseSensitivity = 100;
+  bool invertMouseX = false;
+  bool invertMouseY = false;
   int stickDeadzone = 15;      // percent of full stick travel (5 to 40)
   bool controllerRumble = true;
   int controllerLayout = 0;    // 0: GameCube, 1: Modern (A jump, X attack, B/L crouch, R claws/behind)

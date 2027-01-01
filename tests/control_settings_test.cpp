@@ -24,6 +24,7 @@ static void TestParseAndSerialize() {
   custom.cameraSensitivity = 160;
   custom.invertCameraX = true;
   custom.invertCameraY = true;
+  custom.mouseSensitivity = 70;
   custom.stickDeadzone = 25;
   custom.controllerRumble = false;
   custom.controllerLayout = 1;
@@ -56,6 +57,18 @@ static void TestParseAndSerialize() {
   CHECK(Settings::Parse(full.Write()) == full);
 }
 
+// A file from before the mouse had its own values: nobody's camera changes.
+static void TestOldFile() {
+  const ControlSettings old = ControlSettings::Parse("camera-sensitivity 150\ninvert-camera-x 0\ninvert-camera-y 1\n");
+  CHECK(old.cameraSensitivity == 150 && old.mouseSensitivity == 150 && !old.invertMouseX && old.invertCameraY && old.invertMouseY);
+  // Each new name counts for itself, wherever it stands, and a wrong value is none.
+  const ControlSettings mixed = ControlSettings::Parse("mouse-sensitivity 80\ncamera-sensitivity 150\ninvert-camera-x 1\ninvert-mouse-x 0\ninvert-camera-y 1\n");
+  CHECK(mixed.mouseSensitivity == 80 && mixed.cameraSensitivity == 150 && mixed.invertCameraX && !mixed.invertMouseX && mixed.invertMouseY);
+  CHECK(ControlSettings::Parse("camera-sensitivity 150\nmouse-sensitivity 999\n").mouseSensitivity == 150);
+  // It is written with the new names, and stays the same from then on.
+  CHECK(old.ToText().find("mouse-sensitivity 150\n") != std::string::npos && ControlSettings::Parse(old.ToText()) == old);
+}
+
 static void TestDeadzone() {
   CHECK(Near(RescaleStickAxis(0.0f, 56.0f, 15), 0.0f));
   CHECK(Near(RescaleStickAxis(8.0f, 56.0f, 15), 0.0f));    // 8/56 = 0.142 < 0.15
@@ -72,6 +85,8 @@ static void TestControlsPageKeyRemapping() {
   ControlSettings settings;
   ControlsPage page(settings);
   const auto press = [&](std::uint32_t button) { return page.Update(0.016f, {button, 0, button}); };
+  // One row for the camera is for the stick and the mouse.
+  CHECK(press(MenuButton::kRight).changed && settings.cameraSensitivity == 110 && settings.mouseSensitivity == 110);
   for (int i = 0; i < 6; ++i)
     press(MenuButton::kDown);
   CHECK(page.Focus() == ControlsRow::KeyJump && page.ValueOf(ControlsRow::KeyJump, 2) == "Space");
@@ -145,6 +160,7 @@ static void TestControlsPageKeyRemapping() {
 
 int main() {
   TestParseAndSerialize();
+  TestOldFile();
   TestDeadzone();
   TestControlsPageKeyRemapping();
   if (failures == 0)

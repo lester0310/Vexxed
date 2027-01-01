@@ -35,6 +35,9 @@ template <typename Settings, typename Visit> void ForAll(Settings& settings, con
   visit("camera-sensitivity", settings.cameraSensitivity, between(50, 200));
   visit("invert-camera-x", settings.invertCameraX, isYesOrNo);
   visit("invert-camera-y", settings.invertCameraY, isYesOrNo);
+  visit("mouse-sensitivity", settings.mouseSensitivity, between(50, 200));
+  visit("invert-mouse-x", settings.invertMouseX, isYesOrNo);
+  visit("invert-mouse-y", settings.invertMouseY, isYesOrNo);
   visit("stick-deadzone", settings.stickDeadzone, between(5, 40));
   visit("controller-rumble", settings.controllerRumble, isYesOrNo);
   visit("controller-layout", settings.controllerLayout, between(0, 1));
@@ -91,6 +94,7 @@ bool IsKeptByTheGame(int number) {
 
 ControlSettings ControlSettings::Parse(std::string_view text) {
   ControlSettings settings;
+  bool hasSpeed = false, hasX = false, hasY = false; // of the mouse
   while (!text.empty()) {
     const std::size_t end = std::min(text.find('\n'), text.size());
     std::string_view line = text.substr(0, end);
@@ -114,10 +118,20 @@ ControlSettings ControlSettings::Parse(std::string_view text) {
     if (problem != std::errc() || last != value.data() + value.size())
       continue;
     ForAll(settings, [&]<typename Value>(std::string_view wanted, Value& setting, const auto& isAllowed) {
-      if (name == wanted && isAllowed(number))
+      if (name == wanted && isAllowed(number)) {
         setting = static_cast<Value>(number);
+        hasSpeed |= name == "mouse-sensitivity";
+        hasX |= name == "invert-mouse-x";
+        hasY |= name == "invert-mouse-y";
+      }
     });
   }
+  if (!hasSpeed)
+    settings.mouseSensitivity = settings.cameraSensitivity;
+  if (!hasX)
+    settings.invertMouseX = settings.invertCameraX;
+  if (!hasY)
+    settings.invertMouseY = settings.invertCameraY;
   return settings;
 }
 
