@@ -178,7 +178,7 @@ def package_macos(program: Program, build_dir: Path, out_dir: Path, version: str
             "CFBundleDisplayName": program.name,
             "CFBundleExecutable": program.binary,
             "CFBundleIconFile": "vexxed.icns",
-            "CFBundleIdentifier": "org.vexxed." + program.binary.removeprefix("vexxed-"),
+            "CFBundleIdentifier": "app.vexxed." + program.binary.removeprefix("vexxed-"),
             "CFBundleInfoDictionaryVersion": "6.0",
             "CFBundleName": program.name,
             "CFBundlePackageType": "APPL",

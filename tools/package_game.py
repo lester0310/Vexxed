@@ -117,7 +117,7 @@ def package_macos(build_dir: Path, out_dir: Path, stage: Path, version: str) -> 
             "CFBundleDisplayName": "Vexxed",
             "CFBundleExecutable": "vexxed",
             "CFBundleIconFile": "vexxed.icns",
-            "CFBundleIdentifier": "org.vexxed.game",
+            "CFBundleIdentifier": "app.vexxed.game",
             "CFBundleInfoDictionaryVersion": "6.0",
             "CFBundleName": "Vexxed",
             "CFBundlePackageType": "APPL",
