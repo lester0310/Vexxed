@@ -57,7 +57,7 @@ struct ControlSettings {
   bool invertMouseY = false;
   int stickDeadzone = 15;      // percent of full stick travel (5 to 40)
   bool controllerRumble = true;
-  int controllerLayout = 0;    // 0: GameCube, 1: Modern (A jump, X attack, B/L crouch, R claws/behind)
+  int controllerLayout = 0;    // 0: Consoles, 1: Modern (A jump, X attack, B/L crouch, R claws/behind)
   int touchButtons = 0;        // 0: until a controller is used, 1: always, 2: never while a controller is connected
   // Of the buttons for playing Vexx in the Android app: per cent of their usual size, and of how strongly they cover the game
   int touchSize = 100, touchOpacity = 100;

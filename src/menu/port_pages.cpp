@@ -10,7 +10,7 @@ namespace vexxed {
 namespace {
 
 constexpr Words kOff{"Off", "Non", "Aus", "No", "No"}, kOn{"On", "Oui", "An", "S&iacute;", "S&igrave;"};
-constexpr Words kLayouts[] = {{"GameCube", "GameCube", "GameCube", "GameCube", "GameCube"},
+constexpr Words kLayouts[] = {{"Consoles", "Consoles", "Konsolen", "Consolas", "Console"},
                               {"Modern", "Moderne", "Modern", "Moderno", "Moderno"}};
 
 constexpr Words kTouch[] = {{"Automatic", "Automatique", "Automatisch", "Autom&aacute;tico", "Automatico"},
@@ -56,9 +56,9 @@ constexpr RowWords kControlRows[] = {
      {"Allows controller vibration.", "Autorise les vibrations de la manette.", "Erlaubt Controller-Vibration.",
       "Permite la vibraci&oacute;n del mando.", "Consente la vibrazione del controller."}},
     {{"Button layout", "Disposition", "Tastenbelegung", "Botones", "Pulsanti"},
-     {"GameCube: A jump, B attack. Modern: A jump, X attack, B/L crouch.", "GameCube: A saut, B attaque. Moderne: A saut, X attaque, B/L baisser.",
-      "GameCube: A Sprung, B Angriff. Modern: A Sprung, X Angriff, B/L ducken.", "GameCube: A salto, B ataque. Moderno: A salto, X ataque, B/L agacharse.",
-      "GameCube: A salto, B attacco. Moderno: A salto, X attacco, B/L abbassarsi."}},
+     {"Consoles: A jump, B attack. Modern: A jump, X attack, B/L crouch.", "Consoles: A saut, B attaque. Moderne: A saut, X attaque, B/L baisser.",
+      "Konsolen: A Sprung, B Angriff. Modern: A Sprung, X Angriff, B/L ducken.", "Consolas: A salto, B ataque. Moderno: A salto, X ataque, B/L agacharse.",
+      "Console: A salto, B attacco. Moderno: A salto, X attacco, B/L abbassarsi."}},
     {{"Touch buttons", "Boutons tactiles", "Touch-Tasten", "Botones t&aacute;ctiles", "Pulsanti touch"},
      {"Automatic hides them when you use a controller. Off needs a controller.", "Automatique les cache avec une manette. Non exige une manette.",
       "Automatisch: mit Controller unsichtbar. Aus geht nur mit Controller.", "Autom&aacute;tico los oculta al usar un mando. No exige un mando.",

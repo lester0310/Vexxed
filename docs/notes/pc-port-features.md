@@ -25,8 +25,8 @@ What could come next is in the [list of possible features](future-features.md).
 | **Input** | Controller rumble | Yes | Needs hardware test | Level events and the saved vibration option are implemented |
 | **Input** | **Multi-slot controller fallback & hotplug** | Yes | Done | Scan ports 0–3 if port 0 is empty |
 | **Input** | **Camera sensitivity, invert X/Y, deadzone** | Yes | Done | Persisted in `settings.txt` and editable in-game, for the mouse (Keyboard tab) and the stick (Controller tab, while one is connected) |
-| **Input** | **Controller layout presets** | Yes | Done | GameCube vs Modern (modernized Jump/Attack/Crouch/Camera layout) |
-| **Input** | Action bindings | Yes | Partial | The Keyboard tab saves keyboard and mouse bindings. Controllers use GameCube or Modern presets. |
+| **Input** | **Controller layout presets** | Yes | Done | Consoles vs Modern (modernized Jump/Attack/Crouch/Camera layout) |
+| **Input** | Action bindings | Yes | Partial | The Keyboard tab saves keyboard and mouse bindings. Controllers use Consoles or Modern presets. |
 | **Input** | Touch controls | Mobile ports | Done | Buttons and a stick on the screen, and [menus that can be tapped](android.md#what-is-different) |
 | **Input** | Gyro / motion aiming | Select ports | Future | Useful for look-around / aiming modes |
 | **Mods** | **Loose-file mod overlay (`--mod`, `mods/`)** | Yes | Done | Overrides `.tgax`, `.mtf`, `.eff`, `.atr`, `.txm`, menus without modifying disc |

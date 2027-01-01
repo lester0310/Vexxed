@@ -92,7 +92,7 @@ To use another disc later, choose **Change Disc** in the options. Your saved gam
 
 In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Settings" in the options or in the pause menu opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the keyboard (or the controller, while one is connected), the cheats and the [mods](#mods).
 
-The table shows the GameCube layout and the keys as they are at first; the page "Keyboard" changes the keys of the actions. With the "Modern" layout on the page "Controller", `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the dead zone of the sticks and the vibration. Only one of the two pages is there: "Controller" while a controller is connected, and else "Keyboard". Each has its own speed and direction of the camera. On a phone, all of this is on one page, "Controls".
+The table shows the "Consoles" layout and the keys as they are at first; the page "Keyboard" changes the keys of the actions. With the "Modern" layout on the page "Controller", `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the dead zone of the sticks and the vibration. Only one of the two pages is there: "Controller" while a controller is connected, and else "Keyboard". Each has its own speed and direction of the camera. On a phone, all of this is on one page, "Controls".
 Cheats are off at every start and are never saved.
 
 `Esc` sets the mouse pointer free, and a click into the window catches it again.
