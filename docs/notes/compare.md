@@ -221,3 +221,23 @@ What the scenes with objects found:
   the original, while it rests in the port (`known.txt` of `crate_pushed`; this is the open point of section 6 of the audit).
 
 Not done yet: moving platforms, and a loose object that both games let rest (a donor with a barrel or a ball).
+
+## Tricks of the original (tried on 31 December 2026)
+
+A video of ways out of the levels of the original was tried in both games, each spot as a scene that places Vexx with `start.txt`.
+
+- **The same now: the doors of the Summit of the Sages.** A high jump in the doorway lets the doors close on Vexx. In the original a
+  thing that nothing can move, and that turns, first shoves who is in its way (the level can stop that), and then puts him where
+  the rest of its turn leads, without a look at the level (`CActor::Turn`). So the leaf takes him through the wall of the corridor,
+  and he falls out of the level. The port had only the shove. It has both now (`TurnAlong`), and falls out in the same try, a jump
+  from z 106.01. At 105.91 and 106.22 the port still opens the doors once more where the original does not.
+- **The same: the palms of the Podling garden.** Vexx slides off three palms to the same places in both games.
+- **The same: the pillar of the Waterhead.** It holds from outside, lets him out from inside, and its top is solid. The way in of
+  the video needs the raised water and the moving tube, most likely by the same rule as the doors. Not tried.
+- **The same within 0.3 m: the wall of leaves in the Podling garden.** Both stand on it, and both find the water behind it.
+- **Different on purpose: a fall out of a level.** The original lets Vexx fall for ever (30 s recorded). The port starts him again
+  when he is 20 m below the level.
+
+The recorder goes on when the player is gone for a moment (a change of level frees him): it writes the line before once more.
+All 28 stored scenes were recorded again that day: 26 the same byte for byte, 2 within the limits (both in water).
+

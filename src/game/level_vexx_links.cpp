@@ -61,4 +61,30 @@ void LeanAndSize(const LevelLinks::State& vexx, std::vector<Matrix>& bones) {
     bone = Multiply(change, bone);
 }
 
+// CActor::Turn, for somebody in the way of an actor that nothing can move: after the shove, which the level can stop, it puts him where
+// the rest of its turn leads, with MoveTo and so without any look at the level. The rest is Blend(none, turn, 1 - fraction), and that
+// Blend goes on past its end: 2 - fraction of the turn of this frame. So doors that close on him can take him through a wall.
+// Something that moves along does not do this (MoveWithoutStepping), and a turn that also moves the thing is not one of these.
+// `mass`: of the thing; `before`: its place; `change`: how it moves in this frame; `fraction`: how much of that was free.
+std::optional<Matrix> TurnAlong(float mass, const Matrix& before, const Matrix& change, float fraction) {
+  using namespace vector_math;
+  if (mass < LinkedLevel::kImmovable)
+    return std::nullopt;
+  const Vector middle = {before[0][3], before[1][3], before[2][3]}, moved = Transform(change, middle) - middle;
+  const float cosine = std::clamp((change[0][0] + change[1][1] + change[2][2] - 1) / 2, -1.0f, 1.0f);
+  const Vector around = {change[2][1] - change[1][2], change[0][2] - change[2][0], change[1][0] - change[0][1]};
+  constexpr float kStill = 0.001f, kLeast = 0.00001f;
+  if (Dot(moved, moved) > kStill * kStill || Length(around) < kLeast)
+    return std::nullopt;
+  const Vector axis = Direction(around, {});
+  const float angle = std::acos(cosine) * (2 - fraction), c = std::cos(angle), s = std::sin(angle), t = 1 - c;
+  Matrix turn = {{{t * axis[0] * axis[0] + c, t * axis[0] * axis[1] - s * axis[2], t * axis[0] * axis[2] + s * axis[1], 0},
+                  {t * axis[0] * axis[1] + s * axis[2], t * axis[1] * axis[1] + c, t * axis[1] * axis[2] - s * axis[0], 0},
+                  {t * axis[0] * axis[2] - s * axis[1], t * axis[1] * axis[2] + s * axis[0], t * axis[2] * axis[2] + c, 0}}};
+  const Vector turned = Rotate(turn, middle);
+  for (std::size_t i = 0; i < 3; ++i)
+    turn[i][3] = middle[i] - turned[i];
+  return turn;
+}
+
 } // namespace vexxed

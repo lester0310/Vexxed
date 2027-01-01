@@ -364,8 +364,12 @@ def state(debugger, player):
         yaw = math.atan2(2 * (w * y + x * z), 1 - 2 * (x * x + y * y))
         pitch = math.asin(max(-1.0, min(1.0, 2 * (w * x - y * z))))
     physics, mode, health = take(PHYSICS, "I")[0], take(MODE, "I")[0], take(HEALTH, "I")[0]
+    is_memory = lambda pointer: 0x80000000 <= pointer < 0x81800000
+    if not (is_memory(physics) or physics == 0) or not (is_memory(health) or health == 0):
+        return None  # this stop was not in the update of the player
     speed = struct.unpack(">3f", debugger.read(physics + 28, 12)) if physics else (0.0, 0.0, 0.0)
-    mode = struct.unpack(">i", debugger.read(mode, 4))[0] if mode else 0
+    # While a link holds him in a mode of its own (open_doors), this is no pointer into the memory: there is no number then.
+    mode = struct.unpack(">i", debugger.read(mode, 4))[0] if 0x80000000 <= mode < 0x81800000 else -1 if mode else 0
     health = struct.unpack(">f", debugger.read(health + 4, 4))[0] if health else 0.0
     ground = take(ON_GROUND, "i")[0]
     return (place[0], place[1] - SOLE, place[2]), speed, yaw, pitch, health, ground, mode
@@ -410,7 +414,12 @@ def record(game, scene):
         now = frame * STEP
         view = game.call(STICK_ANGLE, camera)[1]  # what the next update takes for the stick
         game.until(UPDATE_PLAYER, pad_status(script, now + STEP))
-        (x, y, z), (vx, vy, vz), yaw, lean, health, ground, mode = state(game, player)
+        now_state = state(game, player)
+        if now_state is None:  # seen in a scene of the level (the doors of world3_ext): the line before is kept
+            print("{}: no state of the player at {:.2f} s, register 3 is {:08X}".format(scene.name, now, game.register(3)), flush=True)
+            lines.append("{:.4f}".format(now) + lines[-1][lines[-1].index("\t"):] if len(lines) > 1 else lines[-1])
+            continue
+        (x, y, z), (vx, vy, vz), yaw, lean, health, ground, mode = now_state
         lines.append("{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.4f}\t{:.2f}\t{}\t{}".format(
             now, x, y, z, vx, vy, vz, math.remainder(yaw, 2 * math.pi), lean, math.remainder(view, 2 * math.pi), health, 1 if ground else 0, MODES.get(mode, "mode_{}".format(mode))))
         if watched:

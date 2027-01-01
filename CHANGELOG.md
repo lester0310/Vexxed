@@ -28,6 +28,8 @@
 - A platform that waits for Vexx waits again after it was put back
 - A dead Vexx is not taken by a rift; after a small game he drops in without control, as in the original
 - A Puggle goes on with its attack after it has touched Vexx, and a BlastBug comes again at once
+- A heavy door or other thing that turns takes Vexx along its turn, as in the original. So the known trick of the original works: a
+  high jump in the doorway of the Summit of the Sages, and the doors push him out of the level
 - Cameras of levels: two at once mix as in the original, a circling camera of a scene follows without delay, and the view finds
   Vexx faster for a moment after he left the picture
 
@@ -43,4 +45,4 @@ The first public version, for Windows, Linux, macOS and Android.
 - Vexxed Level Editor, to change levels and make new worlds ([guide](docs/notes/editor.md))
 - Cheats and level select
 
-Known limits are in the [README](README.md#known-limits).
+Known limits are in the [README](README.md#help).

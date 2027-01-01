@@ -275,6 +275,14 @@ void Play::Carry(const Matrix& change, const SolidWorld* world, std::size_t carr
   m_last.yaw += turned;
 }
 
+void Play::TakeAlong(const Matrix& turn) {
+  if (m_vexx.IsDying() || m_vexx.health <= 0)
+    return;
+  const Vector moved = Transform(turn, m_vexx.position) - m_vexx.position;
+  m_vexx.position = m_vexx.position + moved;
+  m_last.position = m_last.position + moved;
+}
+
 bool Play::Shove(const SolidWorld& world, const Vector& way) {
   const Vector before = m_vexx.position;
   const bool isStuck = m_vexx.Shove(world, way);

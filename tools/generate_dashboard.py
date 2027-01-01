@@ -6,7 +6,7 @@ and the list of functions in docs/progress/functions.
   python3 tools/generate_dashboard.py --decomp <folder>    also take the latest figures of Vexx Decompiled
   python3 tools/generate_dashboard.py --check              change nothing; fail if something is out of date
 
-Writes docs/dashboard.html, docs/images/progress/*.svg, docs/progress/history.jsonl, two parts of README.md and one of docs/index.html.
+Writes docs/dashboard.html, docs/images/progress/*.svg, docs/progress/history.jsonl, two parts of DEVELOPMENT.md and one of docs/index.html.
 Needs Python 3.11 or later and nothing else. The layout follows the dashboard of Vexx Decompiled.
 """
 import argparse
@@ -27,7 +27,7 @@ DECOMP = "docs/progress/decomp.json"
 SPEED = "docs/progress/speed.jsonl"  # written by tools/compare_speed.py
 DASHBOARD = "docs/dashboard.html"
 IMAGES = "docs/images/progress"
-README = "README.md"
+README = "DEVELOPMENT.md"  # the file for developers has the figures; README.md is for players
 SITE = "docs/index.html"  # the page that GitHub Pages shows
 
 STATES = {"done": "Done", "doing": "In progress", "waiting": "Waiting", "todo": "To do"}
@@ -307,7 +307,7 @@ def readme_content(content, s, parts, decomp, updated):
                          decomp["date"], *(shown(percent(*decomp[k])) for k, _, _ in READINESS)))
     content, found = re.subn(r"^!\[Progress\]\(https://img\.shields\.io/[^)]*\)$", lambda m: badge, content, flags=re.M)
     if found != 1:
-        raise ValueError("README.md needs one line with the ![Progress] badge")
+        raise ValueError(README + " needs one line with the ![Progress] badge")
     return replace_block(content, "progress", "".join(lines))
 
 
