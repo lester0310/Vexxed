@@ -288,6 +288,12 @@ static void TestPortalExtras() {
   CHECK(portals.UpdateAutomatic(*level.links, {16.3f, 3, 0}).empty());
   const auto closed = portals.UpdateAutomatic(*level.links, {17.0f, 3, 0});
   CHECK(closed.size() == 1 && closed[0].kind == Portals::Event::Kind::Closed && closed[0].portal == 1);
+  // A dead player opens none, and one that is open closes (UpdateAutomaticPortal asks IsDead).
+  CHECK(portals.UpdateAutomatic(*level.links, {15, 3, 0}, false).empty());
+  CHECK(portals.UpdateAutomatic(*level.links, {15, 3, 0}).size() == 1);
+  const auto died = portals.UpdateAutomatic(*level.links, {15, 3, 0}, false);
+  CHECK(died.size() == 1 && died[0].kind == Portals::Event::Kind::Closed);
+  CHECK(portals.UpdateAutomatic(*level.links, {17.0f, 3, 0}).empty());
 
   // Same-level Opening & Through transform
   const auto opening = portals.FindOpening(*level.links, {13, 3, 0});

@@ -83,9 +83,11 @@ bool Creature::AdvanceFirstSumo(Context& context) {
   }
 
   // Vexx is out of the ring.
-  if (std::exchange(sumo.hasScored, false) && sumo.isFighting && !IsKnockedOut() && m_mode != CreatureMode::Laugh) {
-    constexpr std::string_view kBoard[] = {"player_knockout1", "player_knockout2", "player_knockout3"};
+  const bool hasScored = std::exchange(sumo.hasScored, false) && sumo.isFighting;
+  if (hasScored) // CSumo1::HandleHey: with every "SumoScore" in a fight, also when the round is over already
     say("RemoveUserControl");
+  if (hasScored && !IsKnockedOut() && m_mode != CreatureMode::Laugh) {
+    constexpr std::string_view kBoard[] = {"player_knockout1", "player_knockout2", "player_knockout3"};
     context.events.push_back(Named(Kind::Scores, kBoard[std::clamp(sumo.won, 0, kRounds - 1)]));
     ++sumo.won;
     sumo.hasPrey = false;

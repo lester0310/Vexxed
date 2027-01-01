@@ -120,7 +120,7 @@ void CameraShots::Handle(const LinkEvent& event) {
   };
   const std::uint32_t actions = event.parameters.Bits("do");
   if ((actions & kWidth) != 0) {
-    const float width = read("tfv", 0);
+    const float width = read("tfv", -1); // the default of the original: the usual angle
     m_width.Go(width == -1 ? kUsualWidth : std::clamp(width, 1.0f, 179.0f), read("fvct", 1));
   }
   if ((actions & kUpright) != 0) {
@@ -150,7 +150,10 @@ Vector CameraShots::Blend(bool ofTarget, const Vector& usual) const {
   std::array<float, 3> left{1, 1, 1}; // of the weaker kinds
   for (const Pull& pull : pulls)
     for (int weaker = 0; weaker < pull.priority; ++weaker)
-      left[static_cast<std::size_t>(weaker)] = 1 - pull.weight; // the last one counts, as in the original
+      if (float& rest = left[static_cast<std::size_t>(weaker)]; ofTarget) // CBlendedCamera: the product for the look,
+        rest *= 1 - pull.weight;
+      else // and for the place the smallest. Not the last one: a camera that just fades in must not give the others back.
+        rest = std::min(rest, 1 - pull.weight);
   for (Pull& pull : pulls)
     if (static_cast<std::size_t>(pull.priority) < left.size())
       pull.weight *= left[static_cast<std::size_t>(pull.priority)];
@@ -320,6 +323,9 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
   m_hasTarget = m_hasTarget || pullsTarget;
 
   const Vector eye = Blend(false, usual.eye), target = Blend(true, usual.lookAt);
+  // CCameraCircleBehavior::Update: a circle of a scene sets the flag 8 in every frame, and CBlendedCamera then puts the camera
+  // where it belongs, without the spring. Other cameras of scenes keep the spring.
+  cutsEye = cutsEye || std::any_of(m_attractors.begin(), m_attractors.end(), [](const Attractor& one) { return one.isCircle && one.isCinematic && one.strength.Get() > 0; });
   if (cutsEye) {
     m_eye = eye;
     m_speed = {};

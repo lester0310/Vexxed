@@ -159,7 +159,34 @@ static void TestTrailFrameRates() {
   }
 }
 
+// A small game drops him back in: until he lands, the stick and the buttons do nothing, he does not drift, and nothing hurts him.
+static void TestDropIn() {
+  const SolidWorld world = MakeFlatFloor();
+  const VexxSettings settings;
+  Play play({0, 1, 0}, 0, -50);
+  VexxControls stick;
+  stick.forward = 1;
+  for (int i = 0; i < 30; ++i)
+    play.Update(settings, world, {}, {}, 1 / 60.0f);
+  play.SetSpeed({3, 0, 3});
+  play.Put({0, 6, 0}, 0);
+  play.DropIn();
+  bool drifted = false, wasSafe = true;
+  int frames = 0;
+  for (; frames < 300 && play.DropsIn(); ++frames) {
+    play.Update(settings, world, stick, {}, 1 / 60.0f);
+    drifted = drifted || (play.DropsIn() && std::hypot(play.Get().position[0], play.Get().position[2]) > 0.01f);
+    wasSafe = wasSafe && (!play.DropsIn() || !play.Get().CanBeHurt());
+  }
+  CHECK(frames > 10 && frames < 300 && !drifted && wasSafe);
+  CHECK(play.Get().onGround && play.Get().CanBeHurt());
+  for (int i = 0; i < 30; ++i)
+    play.Update(settings, world, stick, {}, 1 / 60.0f);
+  CHECK(std::hypot(play.Get().position[0], play.Get().position[2]) > 0.5f); // he walks again
+}
+
 int main() {
+  TestDropIn();
   TestVexxFrameRates();
   TestCreaturesFrameRates();
   TestLinksFrameRates();

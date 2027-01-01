@@ -80,6 +80,13 @@ public:
   void Sit(std::string_view mode) { m_vexx.Sit(mode); }
   void StaySeated() { m_sits = true; } // until the next Update is over
   void PassThrough() { m_passes = true; } // the same: nothing is solid for him
+  // A small game drops him back into its arena: until he lands he cannot steer, does not drift, and nothing hurts him
+  // (CTakeAwayUserControlAI of CNoControlWhileFallingBehavior, which CMiniGameReferee::TakeAwayControlWhileFalling starts).
+  void DropIn();
+  bool DropsIn() const { return m_dropsIn; }
+  void Float() { m_floats = true; }       // the same: nothing pulls him down (a link took the setting 4 from him)
+  void TurnHead(bool looks) { m_looksAround = looks; } // the setting 0x2000000: he turns his head to what is interesting
+  bool LooksAround() const { return m_looksAround; }
   // With his last life he does not come back to his start.
   void SetLastLife(bool isLast) { m_isLastLife = isLast; }
   // Whether he has died since the last call. Then he is already back at his start.
@@ -167,7 +174,7 @@ private:
   StoppedButtons m_buttons;
   bool m_attack = false, m_jump = false; // pressed, but there was no step yet
   void Struggle(const VexxSettings& settings, const VexxControls& controls, float seconds);
-  bool m_isFrozen = false, m_isHeld = false, m_isInHands = false, m_isStopped = false, m_breaksFree = false, m_stays = false, m_sits = false, m_isSeated = false, m_passes = false, m_isLastLife = false, m_isOver = false;
+  bool m_isFrozen = false, m_isHeld = false, m_isInHands = false, m_isStopped = false, m_breaksFree = false, m_stays = false, m_sits = false, m_isSeated = false, m_passes = false, m_floats = false, m_dropsIn = false, m_looksAround = true, m_isLastLife = false, m_isOver = false;
   static constexpr std::uint32_t kEverything = 0x7FFFFFFF;
   std::uint32_t m_allowed = kEverything;
   float m_struggle = 0, m_sinceTurn = 0, m_timeScale = 1;

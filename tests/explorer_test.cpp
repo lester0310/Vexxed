@@ -4,6 +4,7 @@
 #include "explorer/settings.hpp"
 #include "explorer/worker.hpp"
 #include "mods/glb_files.hpp"
+#include "scene/creature_things_part.hpp"
 #include "tools/save_gltf.hpp"
 #include "tool_samples.hpp"
 
@@ -20,6 +21,34 @@ using explorer::Browser;
 static int failures = 0;
 #define CHECK(condition) \
   do { if (!(condition)) { std::printf("%s:%d: %s\n", __FILE__, __LINE__, #condition); ++failures; } } while (false)
+
+// What the scene tells the creatures about Vexx. Once the values went into the wrong fields: he was "in the water" whenever he
+// fell, and never hung at a ledge.
+static void TestVexxAsPrey() {
+  Vexx vexx;
+  vexx.position = {1, 2, 3};
+  vexx.yaw = 0.5f;
+  vexx.onGround = true;
+  vexx.action = Vexx::Action::Idle;
+  Prey prey = VexxAsPrey(vexx);
+  CHECK(prey.position == vexx.position && prey.yaw == 0.5f && prey.isThere && prey.isOnGround);
+  CHECK(!prey.isInWater && !prey.isHanging && !prey.canBounce && !prey.passes && !prey.isInvincible && !prey.breaksFree);
+  vexx.onGround = false;
+  vexx.action = Vexx::Action::Fall;
+  vexx.velocity = {0, -3, 0};
+  prey = VexxAsPrey(vexx);
+  CHECK(prey.canBounce && !prey.isInWater && !prey.isOnGround && !prey.isHanging);
+  vexx.action = Vexx::Action::LedgeHang;
+  prey = VexxAsPrey(vexx);
+  CHECK(prey.isHanging && !prey.canBounce && !prey.isInWater);
+  vexx.action = Vexx::Action::SurfaceSwim;
+  prey = VexxAsPrey(vexx);
+  CHECK(prey.isInWater && !prey.isHanging);
+  vexx.action = Vexx::Action::Fly;
+  vexx.isInvincible = true;
+  prey = VexxAsPrey(vexx);
+  CHECK(prey.passes && prey.isInvincible && !prey.isInWater);
+}
 
 static void TestCamera() {
   using namespace vexxed::explorer;
@@ -47,6 +76,7 @@ static void TestCamera() {
 
 int main() {
   TestCamera();
+  TestVexxAsPrey();
   auto files = samples::Files();
   const auto catalog = Catalog::Read(files);
   auto preview = explorer::Preview::Read(files, "data\\actors\\creatures\\test\\one.atf");

@@ -332,7 +332,7 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   m_lookOffset = Blend(m_lookOffset, m_higher.value_or(LookOffset(velocity[1])), m_higher ? 0.25f : 0.035f);
   // 1 is the top of the picture, -1 the bottom (CBlendedCamera::NormalizedScreenCoordinates)
   const float onScreen = NormalizedScreenCoordinates(target)[1];
-  float lookBlend = wallYaw ? 0.15f : underWater ? 0.1f : m_lookTime > 0 ? m_lookBlend : 0.01f;
+  float lookBlend = wallYaw ? 0.15f : underWater ? 0.1f : m_lookTime > 0 ? m_wantedLookBlend : 0.01f;
   if (onScreen >= 1 || onScreen <= -0.9f) {
     lookBlend = std::max(std::min(onScreen * onScreen * onScreen * onScreen * 0.5f, 1.0f), lookBlend);
     m_lookTime = 1;
@@ -343,6 +343,7 @@ void FollowCamera::Step(const SolidWorld& world, const Vector& target, const Vec
   if (goesAlong)
     lookBlend = 0.5f;
   m_verticalSpeed = velocity[1];
+  m_wantedLookBlend = lookBlend; // it is remembered: back in the picture, the look still gets faster until the time is over
   m_lookBlend = Blend(m_lookBlend, lookBlend, 0.03f);
   Vector ahead = m_ahead * (m_room / Wanted()); // close to him, it would look past him
   if (!underWater) // CPlayerObject::CameraTrackingPosition

@@ -200,6 +200,7 @@ bool Creature::TurnsNow() const {
   case Species::ShadowCreep: return m_mode != CreatureMode::Attack && !m_looksAway;
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
   case Species::Krunk: return m_mode != CreatureMode::Recover;
+  case Species::Moddax: return m_mode != CreatureMode::Attack; // MovesTowardsTargetDuringAttack: it bites where it looked
   case Species::Sliph: return m_mode == CreatureMode::Idle || m_mode == CreatureMode::ComeOut;
   case Species::Sumo: return false; // see AdvanceSumo
   case Species::Mummy: return !IsRolling(); // see RollOn
@@ -227,6 +228,22 @@ bool Creature::MovesNow() const {
   case Species::Snuffle: return !IsBlowing();
   case Species::Sumo: return m_mode == CreatureMode::Approach || m_mode == CreatureMode::Patrol || m_mode == CreatureMode::Return || m_mode == CreatureMode::Attack;
   default: return true;
+  }
+}
+
+// PlayerBounceOffOfHeadEffect is in CCreature::HandleCollisionWithPlayer. Those that replace that function have no such head: the
+// Shadow Wraiths and Creeps, the Flopper, the TikTok and the ghosts; the Krunk in its attack and the Yabu Guard behind its axe.
+bool Creature::HasHeadToJumpOn() const {
+  switch (m_settings->species) {
+  case Species::ShadowWraith:
+  case Species::ShadowCreep:
+  case Species::YabuWraith:
+  case Species::YabuWraith2:
+  case Species::Flopper:
+  case Species::TikTok: return false;
+  case Species::Krunk: return m_mode != CreatureMode::Attack;
+  case Species::YabuGuard: return m_mode != CreatureMode::Evade;
+  default: return !IsGhost() && !m_settings->swims;
   }
 }
 
@@ -641,6 +658,28 @@ void Creature::UpdateOutside(Context& context) {
   if (!m_settings->noFallDeath && m_fallTime > kDeepFall && m_mode != CreatureMode::Die && !isBoss) {
     health = 0;
     Enter(CreatureMode::Die, context);
+  }
+}
+
+// EnterModeAfterCollisionWithPlayer: out of its attack it goes on with EnterTauntOrNextBestMode, which without a taunt is
+// EnterApproachOrNextBestMode, and that leads to the attack when he is in reach. So these do not rest and walk away:
+bool Creature::GoesOnAfterTouch(Context& context) {
+  switch (m_settings->species) {
+  case Species::GooBeast: // it comes again
+    if (!IsInReach(context, 1))
+      EnterFirst({CreatureMode::Approach}, context);
+    return true;
+  case Species::BlastBug: // the same, and it has no time in which it ignores him
+    if (m_mode != CreatureMode::Approach)
+      EnterFirst({CreatureMode::Approach}, context);
+    return true;
+  case Species::Puggle: // it has neither taunt nor approach. Out of its run, the attack ends with him in hit stun: 2 s of rest
+    if (m_mode == CreatureMode::Charge) { // (CCreature::EnterAttackOrNextBestMode). In its attack it simply stays.
+      Calm(2);
+      Enter(CreatureMode::Idle, context);
+    }
+    return true;
+  default: return false;
   }
 }
 

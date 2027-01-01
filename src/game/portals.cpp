@@ -176,14 +176,14 @@ bool Portals::IsInFront(const Portal& portal, const Vector& point, float distanc
   return local[2] > distance;
 }
 
-std::vector<Portals::Event> Portals::UpdateAutomatic(const LevelLinks& links, const Vector& position) {
+std::vector<Portals::Event> Portals::UpdateAutomatic(const LevelLinks& links, const Vector& position, bool isAlive) {
   std::vector<Event> events;
   for (Portal& portal : m_portals) {
     if (portal.distance == 0)
       continue;
     const LevelLinks::State& state = links.Get(portal.object);
     const float factor = portal.isOpen ? 1.1f : 1.0f;
-    const bool near = m_automaticEnabled && IsNear(portal, state, position, factor);
+    const bool near = m_automaticEnabled && isAlive && IsNear(portal, state, position, factor);
     if (!portal.isOpen && near) {
       portal.isOpen = true;
       events.push_back({Event::Kind::Opened, portal.object, portal.way.targetObject});

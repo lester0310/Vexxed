@@ -362,4 +362,29 @@ Matrix PlaceHotPoint(const LinkedLevel::Type& type, std::size_t hotPoint, const 
   return Multiply(object, local);
 }
 
+// CLevel::TriggerClockEvents: whenever the minute changes. As time goes by that is once for all the minutes of a frame
+// (CLevel::UpdateClock). When a link has set the time, as a sundial does, the clock goes there minute by minute, the shorter way
+// round, and the links hear of every minute (CLevel::SetTimeOfDay): so a range that the jump passes over still begins and ends.
+void LevelLinks::UpdateDay() {
+  constexpr int kDayMinutes = 24 * 60;
+  const int minute = std::clamp(static_cast<int>(m_day * kDayMinutes), 0, kDayMinutes - 1);
+  const bool steps = std::exchange(m_stepsDay, false) && m_minute >= 0;
+  if (minute == m_minute)
+    return;
+  const int forwards = ((minute - m_minute) % kDayMinutes + kDayMinutes) % kDayMinutes;
+  const int step = !steps ? forwards : forwards > kDayMinutes / 2 ? -1 : 1;
+  while (m_minute != minute) {
+    const int before = std::exchange(m_minute, m_minute < 0 ? minute : ((m_minute + step) % kDayMinutes + kDayMinutes) % kDayMinutes);
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::TimeOfDayRange;
+    trigger.previous = before;
+    trigger.value = m_minute;
+    for (const std::size_t object : m_dayObjects)
+      Handle(object, trigger);
+    trigger.kind = CauseKind::TimeOfDay;
+    for (const std::size_t object : m_dayObjects)
+      Handle(object, trigger);
+  }
+}
+
 } // namespace vexxed

@@ -364,6 +364,22 @@ static void TestLeftBehind() {
   CHECK(left.size() == 1 && left[0].own.item == 10);
   CHECK(visit(false, 0) == std::pair(true, Vector{5, 3, 0}));
   CHECK(!visit(false, 1).first);
+
+  // After a death the histories begin again, and with them this list (CJinxedGame::ResetHistories): else the heart would lie there
+  // though he has not yet found the shards for it again.
+  Scene scene;
+  int others = 1; // the lists of the other levels
+  scene.Add({LinkOf(Cause("Name", {Words("name", "died")}), {Event("Hist", {Words("hstf", ""), Value("fnc", 14)})})}, {5, 1, 0}, 0);
+  scene.Start();
+  scene.links->SetLeftBehind(&left, [&] { others = 0; });
+  scene.Step();
+  CHECK(left.size() == 1);
+  LinkTrigger died;
+  died.kind = CauseKind::Name;
+  died.name = "died";
+  scene.links->Tell(2, died, scene.log);
+  scene.Step();
+  CHECK(left.empty() && others == 0);
 }
 
 // A boulder that an event makes hurts Vexx, and a region below waits for the name that the event gave it.

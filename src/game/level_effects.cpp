@@ -44,7 +44,7 @@ double ReadNumber(const TextPart& part, const char* name, double other) {
 // the effects.
 struct Showing {
   float hiddenFor = 0;
-  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true, crushes = false, spinsOnOwnAxes = false;
+  bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true, crushes = false, spinsOnOwnAxes = false, bounces = true, harms = true;
   float opacity = 1;
   Vector turnSeconds{}; // for one turn around each axis; 0: none
 
@@ -67,6 +67,8 @@ struct Showing {
         isSolid = (bits & 128) != 0 ? part.name == "a_son" : isSolid;
         isUpdated = (bits & 16384) != 0 ? part.name != "a_son" : isUpdated; // this one forbids something
         crushes = (bits & 2048) != 0 ? part.name == "a_son" : crushes;
+        bounces = (bits & 1) != 0 ? part.name == "a_son" : bounces;
+        harms = (bits & 2) != 0 ? part.name == "a_son" : harms;
       } else if (part.name == "a_alp")
         opacity = Real(part.Number());
     }
@@ -262,6 +264,7 @@ public:
       object.isSolid = type->showing.isSolid;
       object.isUpdated = type->showing.isUpdated;
       object.crushes = type->showing.crushes;
+      object.bounces = type->showing.bounces, object.harms = type->showing.harms;
       object.spinsOnOwnAxes = type->showing.spinsOnOwnAxes;
       object.spin = type->showing.Spin();
       object.showsEffects = type->showing.ShowsEffects();
@@ -546,6 +549,7 @@ private:
     object.isSolid = showing.isSolid;
     object.isUpdated = showing.isUpdated;
     object.crushes = showing.crushes;
+    object.bounces = showing.bounces, object.harms = showing.harms;
     object.spinsOnOwnAxes = showing.spinsOnOwnAxes;
     object.spin = showing.Spin();
     object.isOn = showing.isOn;

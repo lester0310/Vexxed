@@ -105,6 +105,7 @@ public:
     bool isUpdated = true; // else it stands still, also its animation
     bool isOn = true;
     bool mayBeCarried = true; // the setting 0x100000, for things that Vexx can lift
+    std::int8_t bounces = -1, harms = -1; // the settings 1 and 2, once a link has set them: 0 or 1. Below 0: as the level says
     std::uint32_t renderFlags = 0; // CActorDrawInfo::a_rnf
     float health = 0, maxHealth = 0, minDamage = 0; // CActorHealth
     std::string_view mode; // what it does; empty: nothing special
@@ -201,13 +202,14 @@ public:
       bool isHeld = false;                       // he stays where he is, even in the air
       bool isSeated = false;                     // he is fixed to an object, and only does what links tell him
       bool passes = false;                       // nothing is solid for him
+      bool floats = false;                       // nothing pulls him down
       Vector push{};                             // a speed that comes to his own, such as from a steam vent
       Vector carry{};                            // it moves him along, but is not his own speed: a conveyor belt
       std::optional<Vector> knock;               // throws him on his back with this speed
       std::optional<float> health;               // 0 kills him
       std::optional<Flight> flight;              // he flies in an arc to a place
       float lockTime = 0;                        // seconds in which he cannot steer in the air
-      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !worldSpeed[0] && !worldSpeed[1] && !worldSpeed[2] && !isHeld && !isSeated && !passes && !health && push == Vector{} && carry == Vector{} && !knock && !flight && lockTime == 0; }
+      bool IsEmpty() const { return !position && !degrees && !speed[0] && !speed[1] && !speed[2] && !worldSpeed[0] && !worldSpeed[1] && !worldSpeed[2] && !isHeld && !isSeated && !passes && !floats && !health && push == Vector{} && carry == Vector{} && !knock && !flight && lockTime == 0; }
     };
     virtual void OrderVexx(const VexxOrder&) {}
     // For scenes: the events "Camera", "jmsg" (a text) and "jhud" (bars above and below the picture)
@@ -250,12 +252,19 @@ public:
   // The settings that a `Set` event can change on Vexx. The first two are done here, the others by the scene (SetVexx).
   struct VexxBits {
     static constexpr std::uint32_t kRendered = 64, kCollision = 128, kProtected = 8192, kNeverUpdates = 16384, kIsTarget = 0x40000;
-    static constexpr std::uint32_t kAll = kRendered | kCollision | kProtected | kNeverUpdates | kIsTarget;
+    // CActor::UpdateBasicPhysics: without it nothing pulls him down. CPlayerObject::HeadTrackCallBack: he turns his head to things.
+    static constexpr std::uint32_t kFalls = 4, kLooksAround = 0x2000000;
+    // They change nothing for him: 2 lets a creature hurt (CPlayerAttack::ApplyCreatureAttack asks the creature), and with 0x80000
+    // an object is updated however far it is, as he always is.
+    static constexpr std::uint32_t kWithoutEffect = 2 | 0x80000;
+    static constexpr std::uint32_t kAll = kRendered | kCollision | kProtected | kNeverUpdates | kIsTarget | kFalls | kLooksAround | kWithoutEffect;
   };
   // The original treats Vexx like any object: every event does to him what it does to a crate. The port gives him a list of what it
   // lets links do. This says what of an event that list leaves out, or nothing if all of it is done. ApplyToVexx warns with it once,
   // so a level that needs something missing says so: that was the fault behind the platforms that flip their bars.
   static std::string MissingForVexx(const LinkEvent& event);
+  // The setting 2: its damager works, and as a creature it can hurt Vexx (CPlayerAttack::ApplyCreatureAttack).
+  bool Harms(std::size_t object) const;
   static bool ChannelReachesVexx(int channel);
   // Vexx, who looks along `forward`, uses the thing before him. False: there is none
   bool Use(const Vector& position, const Vector& forward, Output& output);
@@ -305,7 +314,11 @@ public:
     Vector position{}, degrees{};
     LinkedLevel::OwnValue own;
   };
-  void SetLeftBehind(std::vector<LeftBehind>* left) { m_leftBehind = left; }
+  // `forgetAll`: empties the lists of all levels. CJinxedGame::ResetHistories does that: after a death nothing is left anywhere.
+  void SetLeftBehind(std::vector<LeftBehind>* left, std::function<void()> forgetAll = {}) {
+    m_leftBehind = left;
+    m_forgetLeftBehind = std::move(forgetAll);
+  }
   // What the event "Hist" sets back when Vexx dies; see SavedGames::PassingValues
   void SetPassingValues(const SavedValues* values) { m_passingValues = values; }
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
@@ -518,6 +531,7 @@ private:
   Platform* PlatformOf(std::size_t object); // null if it does nothing
   void EnterPlatform(std::size_t object);
   void LeavePlatform(std::size_t object);
+  void SwitchPlatform(std::size_t object, bool isOn);
   void AnswerEntering(Platform& platform);
   void AnswerLeaving(Platform& platform);
   void DropPlatform(const Platform& platform);
@@ -540,6 +554,9 @@ private:
     float untilNext = 0;        // seconds until it can hurt again
     bool isTouched = false;
   };
+  // The settings 1 and 2 of CActor::HandleCollisionToActor: they, not "turned on", say whether a bouncer and a damager work.
+  bool Bounces(std::size_t object) const;
+  static void SwitchWorks(State& state, std::uint32_t on, std::uint32_t off);
   void HurtVexx(Harm& harm, float amount);
   void HurtCreatures(Harm& harm, float amount);
   void HurtObjects(Harm& harm, float amount);
@@ -657,6 +674,7 @@ private:
   int InstanceValue(std::size_t object) const;
   void SetInstanceValue(std::size_t object, int value);
   void ForgetInstanceValues();
+  void ForgetLeftBehind();
   std::pair<std::string, int> ValueOf(std::size_t object, const std::string& file, int item) const; // without them, its own
   void Spawn(std::size_t self, const LinkEvent& event, std::size_t target);
   void SpawnAtCamera(std::size_t self, const LinkEvent& event);
@@ -733,6 +751,7 @@ private:
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;
   std::vector<LeftBehind>* m_leftBehind = nullptr;
+  std::function<void()> m_forgetLeftBehind;
   const SavedValues* m_passingValues = nullptr;
   SavedValues m_history;
   LevelFog m_fog = m_level.fog;
@@ -746,12 +765,14 @@ private:
   std::optional<float> m_newDay;
   float m_day = 0.5f;
   int m_minute = -1; // of the day, at the last update
+  bool m_stepsDay = false; // a link has set the time: the clock goes there minute by minute
   std::size_t m_ground = kNone;
   std::vector<Rider> m_riders;
   std::vector<std::pair<std::size_t, std::size_t>> m_passengers; // (carrier, passenger) for loose objects & creatures
   Visitor m_vexx; // kNone if he is not there
   bool m_isTouchedByVexx = false;
   bool m_isVexxHidden = false; // by the event "Hide", until something shows him
+  bool m_vexxFalls = true;     // the setting 4
   // What a link orders can lead to another call from outside before the first one is over: a creature strikes with its
   // animation, and is told that it hit Vexx. So each call leaves the output as it found it.
   class OutputInUse {
@@ -771,5 +792,8 @@ private:
 // Where the pin of a driven wheel has to go, seen from the wheel, which turns around its Y axis. `start`: the other end of the rod. `pin`: where
 // it is now. `wheels`: from the driving wheel to this one. Nothing: there is no such place.
 std::optional<Vector> PlacePin(const Vector& start, const Vector& pin, float rodLength, bool isParallel, const Vector& wheels);
+
+// Tips Vexx's bones and makes them smaller, as links have set his object (the channels 7, 9 and 16). Mostly nothing
+void LeanAndSize(const LevelLinks::State& vexx, std::vector<Matrix>& bones);
 
 } // namespace vexxed

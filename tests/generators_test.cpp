@@ -85,6 +85,10 @@ static void TestSettings() {
   settings.Apply(Group("actor_variables", {Value("g_m1", 2)}));
   CHECK(settings.CountSpares() == 2 && settings.mostAlive == 6);
   CHECK(GeneratorSettings().CountSpares() == 0);
+  // Only a limit for all that it ever makes: all of them may live at once, so it needs that many.
+  GeneratorSettings total;
+  total.Apply(Group("actor_variables", {Words("g_a1", "$/Data/Actors/creatures\\puggle\\Puggle.atr"), Value("g_m1", 20)}));
+  CHECK(total.mostAlive == 0 && total.CountSpares() == 20);
 }
 
 static void TestMostAlive() {

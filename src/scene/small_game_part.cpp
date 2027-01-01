@@ -114,8 +114,10 @@ void SmallGamePart::Update(Scene& scene, float passed) {
     vexx.play.Knock(vexx.settings, knock->source, knock->thrown);
   if (const auto push = game.TakePush())
     vexx.play.Shove(scene.solids, *push);
-  if (const auto place = game.TakeReturn())
+  if (const auto place = game.TakeReturn()) {
     vexx.play.Put(*place, vexx.play.Get().yaw);
+    vexx.play.DropIn();
+  }
   else if (vexx.play.Get().position[1] < kDeep) // here he waits; he does not lose a life
     vexx.play.Stay();
   // CRingsGameReferee::PlayerLosesRings / Update: keep player scores in multiplayer.hst items 30..33.

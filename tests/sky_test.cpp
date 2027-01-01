@@ -78,6 +78,13 @@ static void TestPlaces() {
   backdrop.orbit.period = 40; // a quarter of its own time, not of the day
   const auto later = PlaceBackdrop(backdrop, camera, 0.9f, 10);
   CHECK(Near(later[0][3], 10, 0.01f) && Near(later[2][3], 530, 0.01f));
+  // Where it begins is an angle in degrees (CSun::Setup), for both kinds of time: 90 is a quarter of the way.
+  backdrop.orbit.phase = 90;
+  const auto begun = PlaceBackdrop(backdrop, camera, 0.9f, 0);
+  CHECK(Near(begun[0][3], 10, 0.01f) && Near(begun[2][3], 530, 0.01f));
+  backdrop.orbit.period = 0;
+  const auto atNoon = PlaceBackdrop(backdrop, camera, 0, 0);
+  CHECK(Near(atNoon[0][3], 10, 0.01f) && Near(atNoon[2][3], 530, 0.01f));
   backdrop.orbit = {};
   CHECK(std::isfinite(PlaceBackdrop(backdrop, camera, 0, 0)[0][0])); // no way at all
 }

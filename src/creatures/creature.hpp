@@ -34,6 +34,7 @@ struct Prey {
   bool isSneaking = false;
   bool isHanging = false; // at a ledge
   bool canBounce = true; // on their heads: he falls
+  bool isOnGround = false;
   bool breaksFree = false; // from a HobbleTrod
   Vector view{0, 0, -1}; // where the camera looks, level
   bool isStone = false;    // what he touches dies
@@ -131,7 +132,7 @@ public:
   // Where its parts are, see CreatureSettings::parts: from its position, before it is turned
   void SetParts(std::vector<Vector> places) { m_parts = std::move(places); }
   void SetOpacity(float opacity) { m_opacity = opacity; } // links change how much is seen of it
-  void Hear(std::string_view message, const Prey* prey); // the event "Hey" of a link; only bosses listen
+  void Hear(std::string_view message, const Prey* prey, bool isAboutVexx = true); // the event "Hey" of a link; only bosses listen
   // A place to fight, such as the ring of the Sumo: a circle
   struct Ring {
     Vector middle{};
@@ -150,6 +151,7 @@ public:
     float angle = 0; // radians
   };
   bool IsMummy() const { return m_settings->species == Species::Mummy; }
+  bool IsSumo() const { return m_settings->species == Species::Sumo; }
   std::optional<Rolled> Ball() const;
   std::optional<Vector> Cursor() const;
   static constexpr std::string_view kBallFile = "data\\actors\\creatures_boss_characters\\mummyboss\\mummyball\\mummyball.atr";
@@ -355,7 +357,7 @@ private:
   void TouchSumo(Context& context);
   void TakeAsSumo(const Blow& blow, const Prey& prey, Context& context);
   bool AdvanceMummy(Context& context); // creature_mummy.cpp
-  void HearMummy(std::string_view message);
+  void HearMummy(std::string_view message, bool isAboutVexx);
   void SayAsMummy(std::string_view mummy, std::string_view ball, Context& context);
   void EnterMummy(CreatureMode before, Context& context);
   bool IsRolling() const;
@@ -422,6 +424,8 @@ private:
   void LandLeap(Context& context);
   bool LeapAtPrey(Context& context);
   bool TurnsNow() const;
+  bool HasHeadToJumpOn() const;
+  bool GoesOnAfterTouch(Context& context); // true: it has done what its kind does after it has hurt him by a touch
   bool MovesNow() const;  // towards its aim, besides what its animation does
   bool StaysCalm() const; // it does not become excited: no faster, and it does not see behind itself
   bool IsGuarding() const; // blows do nothing to it
@@ -509,14 +513,14 @@ private:
     CreatureMode ordered = CreatureMode::None;
     bool missesAmulet = true;  // until the fight begins
     bool makesWraiths = true, waitsForWraiths = false;
-    bool mustRaise = false, isRaised = false, falls = false; // the pillar
+    bool mustRaise = false, isRaised = false; // the pillar
   };
 
   // What the monster knows
   struct Beast {
     CreatureMode previous = CreatureMode::None;
     float approachesFor = 0, stabIn = 0, slapIn = 0, fireIn = 0; // seconds
-    float flanksFor = 0, fallsIn = -1;
+    float flanksFor = -1, fallsIn = -1; // flanksFor: below 0 when it is not in the middle of a walk around him
     float side = 1, turnFactor = 1;
     int repeats = 0, quickTurns = 0;
     bool mustArise = false, mustSpit = false;

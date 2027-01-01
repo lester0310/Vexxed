@@ -10,6 +10,25 @@
 - Health and other pickups are taken at the distance of the original, and a health that stands in a level hops as it should
 - A blow that pushes an enemy away lifts a low enemy less, as in the original
 - Fixed a crash in levels that show a lesson, such as the training level
+- Enemies know again when Vexx falls, sneaks, swims or hangs at a ledge: these were mixed up, so a falling Vexx counted as swimming
+- Enemies as in the original: a Moddax bites where it looked, a BlastBug is stunned by a blow on its shell, a Goo Beast comes again
+  after a touch, a Boulder Dasher gets up after its time however often it is pounded, and nobody gives up a chase by the clock
+- No head bounce on Shadow Wraiths, Shadow Creeps, Floppers and TikToks
+- Bosses as in the original: the Monster Yabu breathes fire at once when Vexx hangs at a ledge, and walks around him for 2.5 seconds
+  in all; the last Yabu throws the next ball at once, and a ball hit the wrong way flies on past Vexx; Rex can only be stunned by
+  who falls into his room
+- After a death, things that Vexx made and left in a level (such as the heart for 100 shards) do not lie there any more
+- Platforms that go or stop when boarded turn on and off, and their links hear of it
+- Harmful and bouncing things follow their own settings, not whether they are turned on
+- The sun and the moon begin where the level says (an angle in degrees)
+- Levels can make Vexx larger, smaller or lean, switch his gravity off and stop his head from following things
+- Creatures that a level makes harmless do not hurt Vexx
+- A level's clock that is set by a switch passes each minute on its way, so what happens at a time of day is not skipped
+- A platform that waits for Vexx waits again after it was put back
+- A dead Vexx is not taken by a rift; after a small game he drops in without control, as in the original
+- A Puggle goes on with its attack after it has touched Vexx, and a BlastBug comes again at once
+- Cameras of levels: two at once mix as in the original, a circling camera of a scene follows without delay, and the view finds
+  Vexx faster for a moment after he left the picture
 
 ## 0.1.0-beta
 

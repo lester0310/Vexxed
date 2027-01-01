@@ -50,7 +50,8 @@ void GeneratorSettings::Apply(const TextPart& settings) {
 
 int GeneratorSettings::CountSpares() const {
   constexpr int kWithoutLimit = 8, kMost = 64; // no level has one without a limit
-  const int alive = mostAlive > 0 ? mostAlive : kWithoutLimit;
+  // With a limit only for all that it ever makes, all of them can live at once (CGenerator::Generate asks each limit by itself).
+  const int alive = mostAlive > 0 ? mostAlive : mostMade > 0 ? mostMade : kWithoutLimit;
   return file.empty() ? 0 : std::min({alive, mostMade > 0 ? mostMade : alive, kMost});
 }
 

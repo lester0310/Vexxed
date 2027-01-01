@@ -191,6 +191,17 @@ static void TestCreep() {
   fourth.prey.position = fourth.all.Get(four).position + Vector{5, 0, 0};
   fourth.Run(0.2f);
   CHECK(fourth.Count(Kind::Hurt) > 0 && fourth.all.Get(four).yaw == yaw);
+
+  // Nobody jumps on the head of a Shadow Wraith or a Shadow Creep: CBaseShadowWraith replaces HandleCollisionWithPlayer, and so
+  // leaves out PlayerBounceOffOfHeadEffect.
+  for (const char* const name : {"Creature: ShadowWraith", "Creature: ShadowCreep"}) {
+    Play above(Floor(60));
+    const std::size_t wraith = above.all.Add(Creep(name), {0, 0.5f, 0}, 0);
+    above.Run(0.05f);
+    above.prey.position = above.all.Get(wraith).position + Vector{0, 1, 0}; // on its head
+    above.Run(0.1f);
+    CHECK(above.Count(Kind::Touched) > 0 && above.Count(Kind::Bounced) == 0);
+  }
 }
 
 static CreatureSettings Brute(const char* code, Parts numbers, Parts modes = {}) {
@@ -245,6 +256,18 @@ static void TestModdax() {
   play.all.SetParts(one, {{0, 0, -1.5f}});
   play.Run(3);
   CHECK(play.Count(Kind::Hurt) > 0);
+
+  // It bites where it looked: it does not turn after him during the attack (CModdax::MovesTowardsTargetDuringAttack is 0).
+  Play other(Floor(60));
+  const std::size_t two = other.all.Add(settings, {0, 0.5f, 0}, 0);
+  other.prey.position = {0, Vexx::kSole, -6};
+  for (int i = 0; i < 600 && other.all.Get(two).Mode() != Mode::Attack; ++i)
+    other.Run(1.0f / 60);
+  CHECK(other.all.Get(two).Mode() == Mode::Attack);
+  const float before = other.all.Get(two).yaw;
+  other.prey.position = other.all.Get(two).position + Vector{6, 0, 0}; // he steps to its side
+  other.Run(3.0f / 60);
+  CHECK(other.all.Get(two).Mode() == Mode::Attack && std::fabs(other.all.Get(two).yaw - before) < 0.001f);
 }
 
 static void TestGooBeast() {
@@ -255,7 +278,24 @@ static void TestGooBeast() {
   play.all.Add(settings, {0, 0.5f, 0}, 0);
   play.prey.position = {0, Vexx::kSole, -10};
   play.Run(6);
-  CHECK(play.Had(Mode::Attack) && play.Had(Mode::Patrol) && play.Count(Kind::Hurt) > 0);
+  // One touch does not end its hunt: it has no taunt, so it comes again (CCreature::EnterModeAfterCollisionWithPlayer).
+  CHECK(play.Had(Mode::Attack) && !play.Had(Mode::Patrol) && !play.Had(Mode::Retreat) && play.Count(Kind::Hurt) > 1);
+}
+
+// A Puggle that has hurt him by a touch in its attack stays in its attack (EnterModeAfterCollisionWithPlayer leads there again,
+// and CCreature::EnterAttackOrNextBestMode does nothing to one that attacks). It does not rest and walk away.
+static void TestPuggleAfterTouch() {
+  auto settings = Brute("Creature: Puggle", {Value("calt", 0.2), Value("catt", 30), Value("capd", 8), Value("cipt", 2.5)}, {ModeOf("patrol", false)});
+  LetWalk(settings, {Mode::Attack}, 4);
+  settings.clips[static_cast<std::size_t>(Mode::Attack)][0].repeats = true;
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -10};
+  for (int i = 0; i < 600 && play.Count(Kind::Hurt) == 0; ++i)
+    play.Run(1.0f / 60);
+  CHECK(play.Count(Kind::Hurt) == 1 && play.all.Get(0).Mode() == Mode::Attack);
+  play.Run(1);
+  CHECK(play.all.Get(0).Mode() == Mode::Attack && !play.Had(Mode::Patrol) && !play.Had(Mode::Retreat));
 }
 
 static void TestFlightPath() {
@@ -552,9 +592,13 @@ static void TestBlastBugs() {
     other.all.Strike(blow);
     other.Run(1.0f / 60);
   };
+  blow.back = 4;
+  other.prey.yaw = 3.14159265f; // he looks at it
   strike(1);
   CHECK(other.all.Get(0).health == 3);
-  other.prey.position = {0, Vexx::kSole, 2.5f};
+  // The blow does nothing to it, but it is stunned and pushed all the same (CCreature::HandleBeingHurt, which the BlastBug keeps).
+  CHECK(other.all.Get(0).Mode() == Mode::Stunned && other.all.Get(0).position[2] > 0.01f);
+  other.prey.position = other.all.Get(0).position + Vector{0, 0, 2.5f};
   strike(2);
   CHECK(other.all.Get(0).health == 2);
 }
@@ -679,11 +723,19 @@ static void TestBoulderDasher(double damage, int hurts) {
   strike(2, AttackKind::Slash1);
   CHECK(one.health == 3 && one.Mode() == Mode::Stunned);
   strike(3, AttackKind::Pound);
-  CHECK(one.health == 2);
-  play.Run(6);
-  CHECK(play.Had(Mode::Recover) && one.Mode() == Mode::Patrol); // and leaves him alone for a while
+  CHECK(one.health == 2 && one.Mode() == Mode::Stunned);
+  // A blow does not stun it anew (CBoulderDasher::HandleBeingHurt is empty): it gets up after its time, however often he pounds.
+  blow.damage = 0.1f;
+  for (int i = 0; i < 5; ++i) {
+    strike(10 + i, AttackKind::Pound);
+    play.Run(1);
+  }
+  CHECK(play.Had(Mode::Recover) && one.health > 1.4f && one.health < 1.9f);
+  play.Run(2);
+  CHECK(one.Mode() == Mode::Patrol); // and leaves him alone for a while
+  const float health = one.health;
   strike(4, AttackKind::Slash1);
-  CHECK(one.health == 2 && one.Mode() == Mode::Approach);
+  CHECK(one.health == health && one.Mode() == Mode::Approach);
 }
 
 // Four points in a square, and one that is only next to the last
@@ -794,6 +846,28 @@ static void TestRex() {
   play.prey.position = {0, 30, 0};
   play.Run(3);
   CHECK(is(Mode::Patrol));
+
+  // Who falls on him stuns him, but only who comes from above: once Vexx stands in his room it is too late (CRex::GuardRoom).
+  for (const bool stoodFirst : {false, true}) {
+    Play room(Floor(60));
+    const std::size_t dog = room.all.Add(settings, {0, 0.5f, 0}, 0);
+    room.all.SetWays(&ways);
+    room.all.Hear(dog, "start_patrol", &room.prey);
+    room.prey.position = {0, 8, -40};
+    room.prey.canBeHurt = false;
+    room.Run(1);
+    room.all.Hear(dog, "Floor", &room.prey);
+    room.prey.isOnGround = stoodFirst;
+    for (int i = 0; i < 600 && room.all.Get(dog).Mode() != Mode::Run; ++i) // he growls first
+      room.Run(1.0f / 60);
+    room.Run(0.1f);
+    CHECK(room.all.Get(dog).Mode() == Mode::Run);
+    room.prey.isOnGround = false;
+    room.prey.canBounce = true; // he falls on him
+    room.prey.position = room.all.Get(dog).position + Vector{0, 0.3f, 0};
+    room.Run(0.1f);
+    CHECK((room.all.Get(dog).Mode() == Mode::Stunned) == !stoodFirst);
+  }
 }
 
 static CreatureSettings Sumo() {
@@ -955,6 +1029,9 @@ static void TestMummy() {
     Fight fight(settings);
     fight.play.Run(5);
     CHECK(fight.Mummy().Mode() == Mode::Idle);
+    fight.play.all.Hear(fight.one, "Entered", &fight.play.prey, false); // somebody else: CBaseMummy::HandleHey listens only for Vexx
+    fight.play.Run(5);
+    CHECK(fight.Mummy().Mode() == Mode::Idle && !fight.play.Had(Mode::RollUp));
     fight.play.all.Hear(fight.one, "Entered", &fight.play.prey);
     CHECK(fight.Until(Mode::RollUp, 5) && !fight.Mummy().Ball());
     CHECK(fight.Until(Mode::Attack, 3) && fight.Mummy().Ball() && fight.Mummy().IsHidden());
@@ -1030,6 +1107,21 @@ static void TestFirstSumo() {
       return std::count_if(play.events.begin(), play.events.end(), [&](const auto& event) { return event.name == name; });
     }
   };
+
+  { // CSumo1::HandleHey: every "RoundStarted" gives the player the control back, and every "SumoScore" in a fight takes it.
+    Fight fight(settings);
+    fight.Hear("RoundStarted");
+    fight.play.Run(0.1f);
+    fight.Hear("RoundStarted");
+    fight.play.Run(0.1f);
+    CHECK(fight.Says("RestoreUserControl") == 2);
+    fight.Hear("SumoScore");
+    fight.play.Run(0.1f);
+    CHECK(fight.Says("RemoveUserControl") == 1 && fight.Sumo().Mode() == Mode::Laugh);
+    fight.Hear("SumoScore");
+    fight.play.Run(0.1f);
+    CHECK(fight.Says("RemoveUserControl") == 2 && fight.Says("player_knockout1") + fight.Says("player_knockout2") <= 1);
+  }
 
   { // CSumo1::ExitSummonPlayerMode: the wait for the next pull begins when he takes Vexx. So he does not pull again right after Vexx broke free.
     CreatureSettings slow = settings;
@@ -1381,10 +1473,17 @@ static void TestMonster() {
       play.Run(1.0f / 60);
     return body().Mode() == mode;
   };
-  for (int i = 0; i < 120; ++i) {
-    play.Run(1);
+  float walked = 0, longest = 0; // around him, since the last walk that it finished
+  for (int i = 0; i < 120 * 60; ++i) {
+    const Mode before = body().Mode();
+    play.Run(1.0f / 60);
+    if (body().Mode() == Mode::Flank)
+      longest = std::max(longest, walked += 1.0f / 60);
+    else if (before == Mode::Flank && (body().Mode() == Mode::Approach || body().Mode() == Mode::JumpTurn))
+      walked = 0;
     CHECK(std::hypot(body().position[0], body().position[2]) < 20);
   }
+  CHECK(longest > 1 && longest < 2.6f); // a slap or a stab in the middle does not begin the 2.5 seconds anew (EnterFlankMode)
   CHECK(play.Had(Mode::AttackStab) && play.Had(Mode::AttackSlap) && play.Had(Mode::JumpTurn) && play.Had(Mode::Flank) && play.Count(Kind::Spits) == 0);
   play.all.Hear(monster, "LaunchFireball", &play.prey);
   CHECK(until(Mode::FireBreathe, 60));
@@ -1436,6 +1535,18 @@ static void TestMonster() {
   }
   play.Run(3);
   CHECK(play.Count(Kind::Died) == 1 && body().IsGone());
+
+  // When he hangs at a ledge it breathes fire at once, whatever its clock says (CMonsterYabu::AttemptAttack).
+  for (const bool hangs : {false, true}) {
+    Play ledge{Floor(30)};
+    const std::size_t one = ledge.all.Add(*settings, {-10, 0.5f, 0}, -1.5708f);
+    ledge.all.SetRing(one, {{0, 0, 0}, 16.8f});
+    ledge.prey.position = {6, Vexx::kSole, 0};
+    ledge.all.Hear(one, "mode: arise", &ledge.prey);
+    ledge.prey.isHanging = hangs;
+    ledge.Run(4); // its first fire is due after 13 seconds at the earliest
+    CHECK(ledge.Had(Mode::Inhale) == hangs);
+  }
 }
 
 static void TestLastYabu() {
@@ -1524,14 +1635,18 @@ static void TestLastYabu() {
   play.events.clear();
   CHECK(strike(AttackKind::Kick, 0) && play.Count(Kind::Bursts) >= 1 && play.Count(Kind::Topples) == 0);
   CHECK(strike(AttackKind::Slash1, 3.1416f));
+  const Vector struck = body().BallOfFire().value_or(Vector{});
+  play.Run(0.2f);
+  const Vector flown = vector_math::operator-(body().BallOfFire().value_or(struck), struck), toHim = vector_math::operator-(play.prey.position, struck);
+  CHECK(flown[0] * toHim[0] + flown[2] * toHim[2] > 0.5f); // on past him, not away from him (CYabuBigFireball::HandleAttackFromPlayer)
   play.Run(1);
-  CHECK(play.Count(Kind::Topples) == 0);
+  CHECK(play.Count(Kind::Topples) == 0 && play.Count(Kind::Hurt) == 0);
   for (int fallen = 1; fallen <= 6; ++fallen) {
     play.events.clear();
     CHECK(strike(AttackKind::Slash1, 0));
     play.Run(2);
     CHECK(play.Count(Kind::Topples) == 1);
-    CHECK(body().Mode() == Mode::Idle2 && !body().BallOfFire()); // he waits until the level tells him that the pillar is gone
+    CHECK(body().Mode() == Mode::ThrowBig || body().BallOfFire()); // he does not wait for the pillar: the next ball comes at once
     play.all.Hear(yabu, "mode: disappear", &play.prey);
     CHECK(until(Mode::Reappear, 5));
     CHECK(until(fallen < 6 ? Mode::SummonColumn : Mode::ThrowBig, 5));
@@ -1703,6 +1818,7 @@ int main() {
   TestKrunk();
   TestModdax();
   TestGooBeast();
+  TestPuggleAfterTouch();
   TestSmallGoo();
   TestFlightPath();
   TestGuard();

@@ -129,7 +129,6 @@ void Creature::FlyBall(Context& context) {
         event.amount = static_cast<float>(last.pillar);
         context.events.push_back(event);
         last.stands[last.pillar] = false;
-        last.falls = true;
       }
     } else {
       health = 0;
@@ -191,9 +190,11 @@ bool Creature::StrikeBall(const Blow& blow, const Prey& prey, Context& context) 
     }
     return true;
   }
+  // A wrong hit does not send it away from him: it flies on past him, a little to the side, and does not hurt him any more.
   last.ball = Ball::Away;
   const float s = std::sin(kSide), c = std::cos(kSide);
-  last.goal = last.place + Vector{c * toPrey[0] + s * toPrey[2], 0, c * toPrey[2] - s * toPrey[0]} * -1000;
+  const Vector past = (prey.position - last.place) * 100;
+  last.goal = last.place + Vector{c * past[0] + s * past[2], past[1], c * past[2] - s * past[0]};
   return true;
 }
 
@@ -252,7 +253,7 @@ bool Creature::AdvanceLastYabu(Context& context) {
     break;
   case CreatureMode::Idle2:
     m_aim = prey->position;
-    if (!last.waitsForWraiths && !last.falls && (last.ball == Ball::None || last.ball == Ball::Away))
+    if (!last.waitsForWraiths && (last.ball == Ball::None || last.ball == Ball::Away)) // AdvanceIdle2Mode: he does not wait for the pillar to fall
       Enter(CreatureMode::ThrowBig, context);
     else
       WatchAsLastYabu(context);
@@ -307,7 +308,6 @@ bool Creature::AdvanceLastYabu(Context& context) {
     if (!m_clipEnded)
       break;
     m_isHidden = true;
-    last.falls = false;
     if ((m_yabu.hiddenFor -= kStep) < 0)
       Enter(CreatureMode::Reappear, context);
     break;

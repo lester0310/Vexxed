@@ -266,7 +266,7 @@ void Creature::FollowPrey(const Prey& prey) {
 void Creature::AdvanceApproach(Context& context) {
   const CreatureSettings& s = *m_settings;
   const Prey* const prey = context.prey;
-  if (Ignores(prey) || m_isOver)
+  if (Ignores(prey)) // CCreature::AdvanceApproachMode does not look at its clock: it follows him as long as it may
     return Enter(CreatureMode::Return, context);
   FollowPrey(*prey);
   const float angle = std::fabs(AngleTo(prey->position));
@@ -452,8 +452,8 @@ void Creature::Advance(Context& context) {
       }
     } else if (Sees(prey))
       Notice(context);
-    else if (Length(Flat(m_home - position)) < kArrived || m_modeTime > 20)
-      EnterFirst({CreatureMode::Patrol}, context);
+    else if (Length(Flat(m_home - position)) < kArrived || m_modeTime > 20 || (m_modeTime >= 1 && !m_settings->staysHome && !IsOutside(position, m_settings->patrol, true)))
+      EnterFirst({CreatureMode::Patrol}, context); // AdvanceReturnMode: only what stands still goes all the way; the others walk again where they may
     break;
   case CreatureMode::TurnAway:
     if (m_isOver) {
@@ -871,11 +871,9 @@ void Creature::Touch(Context& context) {
     return Enter(CreatureMode::Die, context);
   }
   // He jumps on its head.
-  if (!IsGhost() && !m_settings->swims && m_settings->species != Species::TikTok && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
-    if (prey->canBounce) {
-      m_squashedFor = 0.5f;
-      events.push_back({Event::Kind::Bounced});
-    }
+  if (HasHeadToJumpOn() && prey->position[1] + kPreyBottom > middle[1] + m_settings->radius * 0.5f) {
+    m_squashedFor = 0.5f; // PlayerBounceOffOfHeadEffect asks only where his feet are, not whether he falls
+    events.push_back({Event::Kind::Bounced});
     return;
   }
   const Vector away = Direction(Flat(prey->position - position), Forward());
@@ -910,6 +908,8 @@ void Creature::Touch(Context& context) {
       Calm(Draw(context.random, m_settings->ignore));
       return Enter(CreatureMode::Recover, context);
     }
+    if (GoesOnAfterTouch(context))
+      return;
     Calm(std::max(Draw(context.random, m_settings->ignore), 2.0f));
     return EnterFirst({CreatureMode::Retreat, CreatureMode::Patrol}, context);
   }
@@ -1082,7 +1082,10 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
       Context context{nullptr, &prey, random, events};
       WakeTikTok(context);
     }
-    return;
+    // HandleBeingHurt comes after every blow of Vexx, also after one that did nothing. Most of those that can guard replace it; the
+    // BlastBug does not, so a blow on its shell stuns and pushes it all the same.
+    if (m_settings->species != Species::BlastBug)
+      return;
   }
   const bool isHeld = prey.isStabbing && blow.kind == Slash1, isLight = blow.kind == Slash1 || blow.kind == Slash2;
   const bool wasInAir = m_mode == CreatureMode::StunnedFar || m_mode == CreatureMode::StunnedHigh;
@@ -1110,6 +1113,8 @@ void Creature::Take(const Blow& blow, const Prey& prey, Random& random, std::vec
   yaw = std::atan2(way[0], way[2]); // it looks at who hit it
 
   Context context{nullptr, &prey, random, events};
+  if (m_settings->species == Species::BoulderDasher) // its HandleBeingHurt is empty: a blow does not stun it, nor stun it anew
+    return health <= 0 ? Enter(CreatureMode::Die, context) : void();
   if (m_settings->Can(next) && next != CreatureMode::Stunned) {
     if (velocity[1] > 0)
       onGround = false;

@@ -102,6 +102,14 @@ void LevelLinks::ForgetInstanceValues() {
       value = 0;
 }
 
+// CLevelEntryTasks::Clear, from CJinxedGame::ResetHistories: what he made and left in any level does not come back.
+void LevelLinks::ForgetLeftBehind() {
+  if (m_leftBehind)
+    m_leftBehind->clear();
+  if (m_forgetLeftBehind)
+    m_forgetLeftBehind();
+}
+
 // -- Objects that appear ---------------------------------------------------------------------------------------------------
 
 bool LevelLinks::HasSpares(const std::string& type) const {

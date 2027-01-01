@@ -41,11 +41,19 @@ namespace vexxed {
 
 vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx) {
   const bool isSneaking = vexx.action == vexxed::Vexx::Action::Move && vexx.averageSpeed < 2;
-  vexxed::Prey prey{vexx.position, vexx.yaw, !vexx.SeemsHurt(), !vexx.IsDying(), vexx.IsUnderWater() || vexx.IsAtSurface(), isSneaking, vexx.IsHanging(), vexx.IsFallingDown(), 0};
-  prey.isInvincible = vexx.isInvincible;
-  prey.isTarget = vexx.IsTarget();
-  prey.passes = vexx.IsFlying();
-  return prey;
+  // Each field by its name: a list in the order of the fields put the values into the wrong ones when fields were added in the middle.
+  return {.position = vexx.position,
+          .yaw = vexx.yaw,
+          .canBeHurt = !vexx.SeemsHurt(),
+          .isThere = !vexx.IsDying(),
+          .isTarget = vexx.IsTarget(),
+          .isInvincible = vexx.isInvincible,
+          .passes = vexx.IsFlying(),
+          .isInWater = vexx.IsUnderWater() || vexx.IsAtSurface(),
+          .isSneaking = isSneaking,
+          .isHanging = vexx.IsHanging(),
+          .canBounce = vexx.IsFallingDown(),
+          .isOnGround = vexx.onGround};
 }
 
 std::optional<vexxed::CreatureThings::Owner> FindOwner(const Scene& scene, std::size_t object) {
@@ -174,7 +182,7 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
   constexpr float kBody = 0.3f, kHalf = 0.3f; // he is as high as three balls
   vexxed::Vector way = vexxed::vector_math::operator-(vexx.position, {place[0][3], place[1][3], place[2][3]});
   way[1] = std::max(std::fabs(way[1]) - kHalf, 0.0f);
-  if (damage <= 0 || all.Get(creature).IsHarmless() || !vexx.CanBeHurt() || vexxed::vector_math::Length(way) > radius + kBody)
+  if (damage <= 0 || all.Get(creature).IsHarmless() || (scene.reactions && !scene.reactions->Links().Harms(object)) || !vexx.CanBeHurt() || vexxed::vector_math::Length(way) > radius + kBody)
     return;
   const auto& settings = all.Get(creature).Settings();
   std::optional<vexxed::Vector> thrown;

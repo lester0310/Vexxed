@@ -63,7 +63,8 @@ public:
     return std::any_of(m_creatures.begin(), m_creatures.end(), [](const auto& one) { return one.body.GuardsPrey() && !one.body.IsGone(); });
   }
   // A link says something to it. `prey`: Vexx, if he is there
-  void Hear(std::size_t creature, std::string_view message, const Prey* prey) { m_creatures[creature].body.Hear(message, prey); }
+  // `isAboutVexx`: false if the link names somebody else as the one that the message is about
+  void Hear(std::size_t creature, std::string_view message, const Prey* prey, bool isAboutVexx = true) { m_creatures[creature].body.Hear(message, prey, isAboutVexx); }
   void SetRing(std::size_t creature, const Creature::Ring& ring) { m_creatures[creature].body.SetRing(ring); }
   void SetHomeRegion(std::size_t creature, Creature::HomeRegion region) { m_creatures[creature].body.SetHomeRegion(std::move(region)); }
   void SetRoute(std::size_t creature, Creature::Route route) { m_creatures[creature].body.SetRoute(std::move(route)); }

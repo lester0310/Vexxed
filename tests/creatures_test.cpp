@@ -307,6 +307,35 @@ static std::ptrdiff_t Sting(Change change) {
   return play.Count(Kind::Hurt);
 }
 
+// CCreature::AdvanceApproachMode has no clock, and AdvanceReturnMode ends where the creature may walk again.
+static void TestApproachAndWayHome() {
+  auto settings = Podling();
+  settings.approach = {0.5f, 0}; // the time of the mode is only whether it has the mode
+  Play play(Floor(200));
+  const std::size_t one = play.all.Add(settings, {0, 0.5f, 0}, 0);
+  const Creature& body = play.all.Get(one);
+  play.prey.position = body.position + Vector{0, 0.12f, 0} + Vector{-std::sin(body.yaw), 0, -std::cos(body.yaw)} * 8;
+  for (int i = 0; i < 600 && body.Mode() != Mode::Approach; ++i)
+    play.Run(1.0f / 60);
+  CHECK(body.Mode() == Mode::Approach);
+  const Vector ahead = Vector{-std::sin(body.yaw), 0, -std::cos(body.yaw)} * 10;
+  for (int i = 0; i < 8 * 60; ++i) { // he runs away, always ten meters before it
+    play.prey.position = Vector{body.position[0], Vexx::kSole, body.position[2]} + ahead;
+    play.Run(1.0f / 60);
+  }
+  CHECK(body.Mode() == Mode::Approach && !play.Had(Mode::Return));
+  CHECK(std::hypot(body.position[0], body.position[2]) > 15);
+
+  // He is gone. It walks back, but not all the way: inside its range it patrols again.
+  play.prey.isThere = false;
+  play.events.clear();
+  for (int i = 0; i < 3600 && !(play.Had(Mode::Return) && body.Mode() == Mode::Patrol); ++i)
+    play.Run(1.0f / 60);
+  CHECK(play.Had(Mode::Return) && body.Mode() == Mode::Patrol);
+  const float away = std::hypot(body.position[0], body.position[2]);
+  CHECK(away > 5 && away < 8.5f);
+}
+
 static void TestTouch() {
   Play play(Floor(60));
   const std::size_t one = play.all.Add(Podling(), {0, 0.5f, 0}, 0);
@@ -706,6 +735,7 @@ int main() {
   TestSenses();
   TestSettings();
   TestLife();
+  TestApproachAndWayHome();
   TestForgetsWhenStunned();
   TestPushInSpace();
   TestSteepGround();

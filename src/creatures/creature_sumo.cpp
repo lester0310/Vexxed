@@ -157,14 +157,16 @@ bool Creature::AdvanceSumo(Context& context) {
     if (m_mode != CreatureMode::Idle)
       Enter(CreatureMode::Idle, context);
   }
-  if (std::exchange(sumo.mustBegin, false) && !sumo.isFighting && prey.isThere) {
-    sumo.isFighting = sumo.approachesNext = true;
-    if (m_settings->grabs) {
+  if (std::exchange(sumo.mustBegin, false)) {
+    if (m_settings->grabs) { // CSumo1::HandleHey: with every "RoundStarted", whether he fights already or not
       Event restores{Event::Kind::Says};
       restores.name = "RestoreUserControl";
       context.events.push_back(restores);
     }
-    Enter(CreatureMode::Taunt, context);
+    if (!sumo.isFighting && prey.isThere) {
+      sumo.isFighting = sumo.approachesNext = true;
+      Enter(CreatureMode::Taunt, context);
+    }
   }
   if (m_settings->grabs && AdvanceFirstSumo(context))
     return true;

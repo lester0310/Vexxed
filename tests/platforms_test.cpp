@@ -238,6 +238,29 @@ static void TestFalling() {
   scene.log.ground = -3;
   scene.Step(true, 30);
   CHECK(scene.Get().position[1] < -1 && scene.Get().position[1] > -3); // it lies on the ground
+
+  // The event "Reset" brings a fallen one back and holds it again (CActor::Reset): it must not go on falling from its place.
+  Scene again({Value("embarks", 3), Value("embarkdelay", 0.35), Value("gravity", 1)}, {LinkOf(Cause("Setup"), {Event("Reset", {Value("ed", 2)})})});
+  again.Step(true, 15);
+  CHECK(again.Get().position[1] < -1);
+  again.vexx.middle = {0, 50, 0};
+  again.Step(false, 6);
+  CHECK(Near(again.Get().position[1], 0));
+  again.Step(false, 10);
+  CHECK(Near(again.Get().position[1], 0));
+}
+
+// "Stop" and "go" as answers turn the object off and on, as the events do (CPlatformBehaviour::DoEmbarkationResponse calls
+// CActor::TurnOff and TurnOn), and its links hear of it.
+static void TestSwitchedByRiders() {
+  Scene scene({Value("embarks", 2), Value("embarkdelay", 0.1), Value("disembarks", 2), Value("disembarkdelay", 0.1)},
+              {LinkOf(Cause("Turned off"), {Event("Hide")}), LinkOf(Cause("Turned on"), {Event("Unhide")})});
+  scene.Step(false, 3);
+  CHECK(scene.Get().isOn && scene.Get().IsActive());
+  scene.Step(true, 5);
+  CHECK(!scene.Get().isOn && !scene.Get().IsActive());
+  scene.Step(false, 5);
+  CHECK(scene.Get().isOn && scene.Get().IsActive());
 }
 
 // A box of flames: it hurts at once, and then again after its pause. Something solid hurts when he touches it.
@@ -277,6 +300,49 @@ static void TestHarm() {
   HarmSettings heals;
   heals.Apply(Group("actor_variables", {Value("ad_ty", 8), Value("ad_td", -3), Value("ad_dk", 99)}));
   CHECK(heals.HurtsVexx() && heals.kind == HarmKind::Usual && !HarmSettings{}.HurtsVexx());
+}
+
+// The setting 2 says whether something solid hurts, and the setting 1 whether it throws; "turned off" says nothing about it
+// (CActor::HandleCollisionToActor asks HasPublicSetting, never whether the actor is on).
+static void TestSettingsOfHarmAndBounce() {
+  const auto heard = [](const char* name, TextPart event) { return LinkOf(Cause("Name", {Words("name", name)}), {std::move(event)}); };
+  const auto set = [](const char* which, int bits) { return Event("Set", {Value(which, bits)}); };
+  Scene scene({}, {heard("off", Event("Turn off")), heard("no harm", set("off", 2)), heard("harm", set("on", 2)), heard("no bounce", set("off", 1))});
+  scene.links.reset();
+  scene.level.objects[1].harm.Apply(Group("actor_variables", {Value("ad_ty", 8), Value("ad_td", 2)}));
+  scene.level.objects[1].bounce.Apply(Group("actor_variables", {Value("bo_s", 10)}));
+  scene.links = std::make_unique<LevelLinks>(scene.level);
+  const auto tell = [&](const char* name) {
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::Name;
+    trigger.name = name;
+    scene.links->Tell(1, trigger, scene.log);
+  };
+  auto& hits = scene.log.hits;
+  scene.vexx.touches = {{1, 1}};
+  scene.Step(false);
+  CHECK(hits.size() == 1);
+  tell("off");
+  scene.Step(false, 20);
+  CHECK(!scene.Get().isOn && hits.size() > 1); // it still hurts
+  tell("no harm");
+  scene.Step(false, 3);
+  const auto before = hits.size();
+  scene.Step(false, 20);
+  CHECK(hits.size() == before);
+  tell("harm");
+  scene.Step(false, 20);
+  CHECK(hits.size() > before);
+
+  // A type can begin without it: A_SOFF.
+  Scene other({});
+  other.links.reset();
+  other.level.objects[1].harm.Apply(Group("actor_variables", {Value("ad_ty", 8), Value("ad_td", 2)}));
+  other.level.objects[1].harms = false;
+  other.links = std::make_unique<LevelLinks>(other.level);
+  other.vexx.touches = {{1, 1}};
+  other.Step(false, 20);
+  CHECK(other.log.hits.empty());
 }
 
 // A ball of fire has no surface, only a ball in its file. It moves, and grows with its object.
@@ -679,6 +745,8 @@ int main() {
   TestSeesaw();
   TestBouncer();
   TestFalling();
+  TestSwitchedByRiders();
+  TestSettingsOfHarmAndBounce();
   TestSlide();
   TestVexxEvents();
   TestRods();

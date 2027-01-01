@@ -54,10 +54,11 @@ std::size_t Creature::RollLevel() const {
   return static_cast<std::size_t>(std::clamp(3 - left, 0, 2));
 }
 
-void Creature::HearMummy(std::string_view message) {
-  if (message == "Entered") // Vexx, the arena
+// CBaseMummy::HandleHey: only what is said about Vexx counts, not about its own ball or anybody else in the arena.
+void Creature::HearMummy(std::string_view message, bool isAboutVexx) {
+  if (message == "Entered" && isAboutVexx)
     m_roller.isPreyInside = true;
-  else if (message == "Exited")
+  else if (message == "Exited" && isAboutVexx)
     m_roller.isPreyInside = false;
   else if (message == "StartFadeIn") // its animation says that
     m_roller.mustShow = true;

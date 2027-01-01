@@ -92,7 +92,7 @@ void LevelLinks::UpdateHarms(float seconds) {
         std::any_of(m_vexx.touches.begin(), m_vexx.touches.end(), [&](const Touch& touch) { return touch.object == harm.object; });
     const bool isNew = touches && !harm.isTouched;
     harm.isTouched = touches;
-    if (!state.IsActive() || !state.isOn)
+    if (!state.IsActive() || !Harms(harm.object) || (isRegion && !state.isOn)) // a region that is off knows nobody inside
       continue;
     const float amount = harm.settings->touch * (harm.settings->isPerSecond ? seconds : 1);
     if (harm.settings->targets != 0 && (harm.settings->HurtsCreatures() || (harm.settings->targets & ~8u) != 0))
@@ -103,6 +103,24 @@ void LevelLinks::UpdateHarms(float seconds) {
       HurtVexx(harm, harm.settings->entry);
     HurtVexx(harm, amount);
   }
+}
+
+bool LevelLinks::Bounces(std::size_t object) const {
+  const std::int8_t set = m_objects[object].state.bounces;
+  return set < 0 ? m_level.objects[object].bounces : set != 0;
+}
+
+bool LevelLinks::Harms(std::size_t object) const {
+  const std::int8_t set = m_objects[object].state.harms;
+  return set < 0 ? m_level.objects[object].harms : set != 0;
+}
+
+// The event "Set"
+void LevelLinks::SwitchWorks(State& state, std::uint32_t on, std::uint32_t off) {
+  if ((on | off) & 1)
+    state.bounces = (off & 1) == 0;
+  if ((on | off) & 2)
+    state.harms = (off & 2) == 0;
 }
 
 } // namespace vexxed

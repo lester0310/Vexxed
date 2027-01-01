@@ -253,7 +253,11 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
         // The level behind a rift loads on another thread, so two can add to this list at once.
         static std::mutex mutex;
         const std::lock_guard lock(mutex);
-        scene.reactions->Links().SetLeftBehind(&(*scene.leftBehind)[vexxed::CleanFileName(request.level)]);
+        scene.reactions->Links().SetLeftBehind(&(*scene.leftBehind)[vexxed::CleanFileName(request.level)], [all = scene.leftBehind] {
+          const std::lock_guard lock(mutex);
+          for (auto& [level, left] : *all)
+            left.clear();
+        });
       }
   }
   if (scene.links)
