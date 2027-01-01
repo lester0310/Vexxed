@@ -291,7 +291,10 @@ static void TestPage() {
     CHECK(page.RowAt(0, 2).value.ends_with('%') && !page.RowAt(1, 2).isOn);
     Wait(library);
   }
-  CHECK(page.Explanation(2, isNote).find("A replaces it") != std::string::npos && isNote);
+  CHECK(page.Explanation(2, isNote).find("Enter replaces it, Escape keeps") != std::string::npos && isNote);
+  isControllerConnected = true;
+  CHECK(page.Explanation(2, isNote).find("A replaces it, B keeps") != std::string::npos);
+  isControllerConnected = false;
   CHECK(!press(kDown).moved && !press(kB).closed && !library.Asks());
   CHECK(press(kB).closed);
 

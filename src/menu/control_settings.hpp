@@ -36,6 +36,8 @@ inline bool isOnComputer = true;
 #endif
 inline bool isControllerConnected = false; // The input knows it, too.
 inline bool usesTouch = false; // Fingers play now, not a controller or a keyboard, so the texts of the settings name no keys.
+// Whether the texts of the settings name the keys of the keyboard. Else they name the buttons of a controller, which those for fingers copy.
+inline bool NamesKeys() { return !isControllerConnected && !usesTouch; }
 inline bool hasTouchscreen = false; // The input knows it. Only then is there a setting for its buttons.
 // The buttons are those of the Android app (TouchControls::Style::Phone), so the settings show the rows for them.
 #ifdef __ANDROID__
@@ -45,12 +47,17 @@ inline bool hasPhoneButtons = false;
 #endif
 
 struct ControlSettings {
+  // The camera with the stick of a controller, or with a finger
   int cameraSensitivity = 100; // percent (50 to 200)
   bool invertCameraX = false;
   bool invertCameraY = false;
+  // And with the mouse. A file from before they were there has one value for both, which Parse gives the mouse, too.
+  int mouseSensitivity = 100;
+  bool invertMouseX = false;
+  bool invertMouseY = false;
   int stickDeadzone = 15;      // percent of full stick travel (5 to 40)
   bool controllerRumble = true;
-  int controllerLayout = 0;    // 0: GameCube, 1: Modern (A jump, X attack, B/L crouch, R claws/behind)
+  int controllerLayout = 0;    // 0: Consoles, 1: Modern (A jump, X attack, B/L crouch, R claws/behind)
   int touchButtons = 0;        // 0: until a controller is used, 1: always, 2: never while a controller is connected
   // Of the buttons for playing Vexx in the Android app: per cent of their usual size, and of how strongly they cover the game
   int touchSize = 100, touchOpacity = 100;

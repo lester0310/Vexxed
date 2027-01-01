@@ -81,7 +81,7 @@ std::unique_ptr<GraphicsScreen> GraphicsScreen::Load(GameFiles& files, SoundPlay
 
 std::string GraphicsScreen::TitleOf(Tab tab) const {
   switch (tab) {
-    case Tab::Controls: return ControlsTitle(m_language);
+    case Tab::Controls: return ControlsTitle(m_controls->Kind(), m_language);
     case Tab::Cheats: return CheatsTitle(m_language);
     case Tab::Mods: return ModsTitle(m_language);
     case Tab::Worlds: return WorldsTitle(m_language);
@@ -120,6 +120,10 @@ void GraphicsScreen::SetFocus(std::size_t row) {
 
 bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& fromButtons, const MenuFinger* finger) {
   m_shown += seconds;
+  if (m_controls && m_controls->Show(ControlsKindNow()) && Now() == Tab::Controls) {
+    m_taps.Restart();
+    return true; // what is pressed now was meant for the other page
+  }
   const PageTaps::Wish wish = m_taps.Update(finger, m_layout, seconds);
   LevelLinks::Buttons buttons = fromButtons;
   buttons.pressed |= wish.buttons;
@@ -201,7 +205,7 @@ void GraphicsScreen::Draw(float) {
     if (TabCount() > 1) {
       const float tabY = hasTitle ? 51 : 34, most = hasTitle ? 17 : 24, above = hasTitle ? 2 : 14;
       const bool hasHint = !tapsMenus; // the names are tapped
-      const std::string hint = "L / R";
+      const std::string hint = NamesKeys() ? "Q / E" : "L / R";
       if (hasHint)
         print(hint, kLeft, tabY + (most - 13) / 2, 13, kUsual, kUsualLower);
       const float start = kLeft + (hasHint ? 60 : -10), slotW = (kRight + (hasHint ? 0 : 10) - start) / static_cast<float>(TabCount());
@@ -359,14 +363,15 @@ void GraphicsScreen::Draw(float) {
     }
   } else if (Now() == Tab::Cheats) {
     const auto& rows = m_cheats->Rows();
+    const KeyCode flyKey = m_controlSettings ? m_controlSettings->keyFly : KeyCode::N;
     const float step = std::min((kBottom - kTop) / static_cast<float>(rows.size()), 38.0f), height = std::min(step * 0.62f, 22.0f);
     settings(rows.size(), m_cheats->FocusIndex(), 0, rows.size(), kTop + 8, step, height, [&](std::size_t number) {
       const CheatsRow row = rows[number];
       const bool isLevel = row == CheatsRow::LevelSelect; // its name can be long
-      return Setting{NameOf(row, m_language), m_cheats->ValueOf(row, m_language), m_cheats->CanStep(row, -1), m_cheats->CanStep(row, 1),
+      return Setting{NameOf(row, m_language, flyKey), m_cheats->ValueOf(row, m_language), m_cheats->CanStep(row, -1), m_cheats->CanStep(row, 1),
                      isLevel || row == CheatsRow::DisableAll ? Tap::Careful : Tap::Value, true, false, isLevel};
     });
-    explanation = ExplanationOf(m_cheats->Focus(), m_language);
+    explanation = ExplanationOf(m_cheats->Focus(), m_language, flyKey);
   } else {
     const auto& rows = m_page.Rows();
     const float step = (kBottom - kTop) / static_cast<float>(rows.size()), height = step * 0.92f;

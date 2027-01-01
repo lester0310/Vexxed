@@ -4,12 +4,13 @@
 #include "video/flying_camera.hpp"
 
 #include <algorithm>
+#include <limits>
 
 namespace vexxed {
 namespace {
 
 constexpr Words kOff{"Off", "Non", "Aus", "No", "No"}, kOn{"On", "Oui", "An", "S&iacute;", "S&igrave;"};
-constexpr Words kLayouts[] = {{"GameCube", "GameCube", "GameCube", "GameCube", "GameCube"},
+constexpr Words kLayouts[] = {{"Consoles", "Consoles", "Konsolen", "Consolas", "Console"},
                               {"Modern", "Moderne", "Modern", "Moderno", "Moderno"}};
 
 constexpr Words kTouch[] = {{"Automatic", "Automatique", "Automatisch", "Autom&aacute;tico", "Automatico"},
@@ -30,6 +31,24 @@ constexpr RowWords kControlRows[] = {
     {{"Invert camera Y", "Inverser cam&eacute;ra Y", "Kamera Y umkehren", "Invertir c&aacute;mara Y", "Inverti camera Y"},
      {"Reverses up and down camera turning.", "Inverse la rotation haut/bas.", "Dreht Oben und Unten um.",
       "Invierte el giro arriba y abajo.", "Inverte la rotazione alto/basso."}},
+    {{"Stick speed", "Vitesse du stick", "Stick-Tempo", "Velocidad stick", "Velocit&agrave; stick"},
+     {"How fast the right stick turns the camera.", "Vitesse de la cam&eacute;ra avec le stick droit.", "Wie schnell der rechte Stick die Kamera dreht.",
+      "Velocidad de la c&aacute;mara con el stick derecho.", "Velocit&agrave; della camera con lo stick destro."}},
+    {{"Invert stick X", "Inverser stick X", "Stick X umkehren", "Invertir stick X", "Inverti stick X"},
+     {"Reverses left and right of the right stick.", "Inverse gauche et droite du stick droit.", "Dreht Links und Rechts des rechten Sticks um.",
+      "Invierte izquierda y derecha del stick derecho.", "Inverte destra e sinistra dello stick destro."}},
+    {{"Invert stick Y", "Inverser stick Y", "Stick Y umkehren", "Invertir stick Y", "Inverti stick Y"},
+     {"Reverses up and down of the right stick.", "Inverse haut et bas du stick droit.", "Dreht Oben und Unten des rechten Sticks um.",
+      "Invierte arriba y abajo del stick derecho.", "Inverte alto e basso dello stick destro."}},
+    {{"Mouse speed", "Vitesse souris", "Maustempo", "Velocidad rat&oacute;n", "Velocit&agrave; mouse"},
+     {"How fast the mouse turns the camera.", "Vitesse de la cam&eacute;ra avec la souris.", "Wie schnell die Maus die Kamera dreht.",
+      "Velocidad de la c&aacute;mara con el rat&oacute;n.", "Velocit&agrave; della camera con il mouse."}},
+    {{"Invert mouse X", "Inverser souris X", "Maus X umkehren", "Invertir rat&oacute;n X", "Inverti mouse X"},
+     {"Reverses left and right of the mouse.", "Inverse gauche et droite de la souris.", "Dreht Links und Rechts der Maus um.",
+      "Invierte izquierda y derecha del rat&oacute;n.", "Inverte destra e sinistra del mouse."}},
+    {{"Invert mouse Y", "Inverser souris Y", "Maus Y umkehren", "Invertir rat&oacute;n Y", "Inverti mouse Y"},
+     {"Reverses up and down of the mouse.", "Inverse haut et bas de la souris.", "Dreht Oben und Unten der Maus um.",
+      "Invierte arriba y abajo del rat&oacute;n.", "Inverte alto e basso del mouse."}},
     {{"Stick deadzone", "Zone morte", "Stick-Totzone", "Zona muerta", "Zona morta"},
      {"Ignores small movements near the center.", "Ignore les petits mouvements au centre.", "Ignoriert kleine Bewegungen in der Mitte.",
       "Ignora movimientos peque&ntilde;os en el centro.", "Ignora piccoli movimenti al centro."}},
@@ -37,9 +56,9 @@ constexpr RowWords kControlRows[] = {
      {"Allows controller vibration.", "Autorise les vibrations de la manette.", "Erlaubt Controller-Vibration.",
       "Permite la vibraci&oacute;n del mando.", "Consente la vibrazione del controller."}},
     {{"Button layout", "Disposition", "Tastenbelegung", "Botones", "Pulsanti"},
-     {"GameCube: A jump, B attack. Modern: A jump, X attack, B/L crouch.", "GameCube: A saut, B attaque. Moderne: A saut, X attaque, B/L baisser.",
-      "GameCube: A Sprung, B Angriff. Modern: A Sprung, X Angriff, B/L ducken.", "GameCube: A salto, B ataque. Moderno: A salto, X ataque, B/L agacharse.",
-      "GameCube: A salto, B attacco. Moderno: A salto, X attacco, B/L abbassarsi."}},
+     {"Consoles: A jump, B attack. Modern: A jump, X attack, B/L crouch.", "Consoles: A saut, B attaque. Moderne: A saut, X attaque, B/L baisser.",
+      "Konsolen: A Sprung, B Angriff. Modern: A Sprung, X Angriff, B/L ducken.", "Consolas: A salto, B ataque. Moderno: A salto, X ataque, B/L agacharse.",
+      "Console: A salto, B attacco. Moderno: A salto, X attacco, B/L abbassarsi."}},
     {{"Touch buttons", "Boutons tactiles", "Touch-Tasten", "Botones t&aacute;ctiles", "Pulsanti touch"},
      {"Automatic hides them when you use a controller. Off needs a controller.", "Automatique les cache avec une manette. Non exige une manette.",
       "Automatisch: mit Controller unsichtbar. Aus geht nur mit Controller.", "Autom&aacute;tico los oculta al usar un mando. No exige un mando.",
@@ -70,18 +89,19 @@ constexpr RowWords kControlRows[] = {
     {{"Fly toggle key", "Touche vol", "Flug-Taste", "Tecla vuelo", "Tasto volo"},
      {"Toggles fly mode when the cheat is enabled.", "Active le vol quand le code est actif.", "Schaltet Fliegen ein/aus (mit Cheat).", "Alterna el vuelo con el truco activo.", "Attiva/disattiva volo (con trucco)."}},
     {{"Defaults", "Par d&eacute;faut", "Standard", "Predeterminado", "Predefiniti"},
-     {"Brings back the usual control settings.", "R&eacute;tablit les r&eacute;glages habituels.", "Stellt die &uuml;blichen Einstellungen wieder her.",
-      "Restaura los controles habituales.", "Ripristina i comandi consueti."}},
+     {"Brings back the usual settings of this page.", "R&eacute;tablit les r&eacute;glages habituels de cette page.",
+      "Stellt die &uuml;blichen Einstellungen dieser Seite wieder her.", "Restaura los ajustes habituales de esta p&aacute;gina.",
+      "Ripristina le impostazioni consuete di questa pagina."}},
 };
 
 constexpr RowWords kCheatRows[] = {
     {{"God mode", "Invincible", "Gottmodus", "Modo dios", "Invincibile"},
      {"Enemies, fire and lava do no harm. Falls and crushing do.", "Ennemis, feu et lave sans effet. Pas les chutes.", "Gegner, Feuer und Lava schaden nicht. St&uuml;rze schon.",
       "Enemigos, fuego y lava no hieren. Las ca&iacute;das s&iacute;.", "Nemici, fuoco e lava innocui. Le cadute no."}},
-    {{"Fly mode (L+R / N)", "Vol (L+R / N)", "Flugmodus (L+R / N)", "Volar (L+R / N)", "Volo (L+R / N)"},
-     {"Unlocks the hidden fly cheat. Press L+R or N while playing.", "D&eacute;bloque le vol cach&eacute;. L+R ou N en jeu.",
-      "Aktiviert den Flug-Cheat. Im Spiel L+R oder N dr&uuml;cken.", "Activa el vuelo oculto. Pulsa L+R o N al jugar.",
-      "Attiva il volo segreto. Premi L+R o N in gioco."}},
+    {{"Fly mode (%1)", "Vol (%1)", "Flugmodus (%1)", "Volar (%1)", "Volo (%1)"},
+     {"Unlocks the hidden fly cheat. Press %1 while playing.", "D&eacute;bloque le vol cach&eacute;. %1 en jeu.",
+      "Aktiviert den Flug-Cheat. Im Spiel %1 dr&uuml;cken.", "Activa el vuelo oculto. Pulsa %1 al jugar.",
+      "Attiva il volo segreto. Premi %1 in gioco."}},
     {{"Freeze enemies", "Ennemis fig&eacute;s", "Gegner einfrieren", "Enemigos quietos", "Nemici fermi"},
      {"Creatures stand idle and do not attack.", "Les cr&eacute;atures restent immobiles.", "Kreaturen stehen still und greifen nicht an.",
       "Las criaturas no se mueven ni atacan.", "Le creature restano ferme."}},
@@ -89,9 +109,9 @@ constexpr RowWords kCheatRows[] = {
      {"Keeps the talon power bar full.", "Garde la barre de pouvoir pleine.", "H&auml;lt die Krallenkraft immer voll.",
       "Mantiene la barra de poder llena.", "Mantiene la barra potere piena."}},
     {{"Level select", "Choix du niveau", "Levelauswahl", "Elegir nivel", "Scegli livello"},
-     {"Left/Right chooses a level. Press A or Enter to jump straight there.", "Gauche/Droite choisit un niveau. A ou Entr&eacute;e pour y aller.",
-      "Links/Rechts w&auml;hlt ein Level. A oder Enter startet es sofort.", "Izquierda/Derecha elige nivel. A o Enter para ir directo.",
-      "Sinistra/Destra sceglie il livello. A o Invio per avviarlo."}},
+     {"Left/Right chooses a level. Press %1 to jump straight there.", "Gauche/Droite choisit un niveau. %1 pour y aller.",
+      "Links/Rechts w&auml;hlt ein Level. %1 startet es sofort.", "Izquierda/Derecha elige nivel. %1 para ir directo.",
+      "Sinistra/Destra sceglie il livello. %1 per avviarlo."}},
     {{"Disable all", "Tout d&eacute;sactiver", "Alle aus", "Desactivar todo", "Disattiva tutto"},
      {"Turns every cheat off.", "D&eacute;sactive tous les codes.", "Schaltet alle Cheats aus.", "Desactiva todos los trucos.",
       "Disattiva tutti i trucchi."}},
@@ -108,13 +128,26 @@ constexpr Words kLevelByTouch = {"The arrows choose a level. Tap its name to go 
 
 constexpr Words kNewKey = {"Press the new key", "Appuyez sur la nouvelle touche", "Neue Taste dr&uuml;cken", "Pulsa la nueva tecla",
                           "Premi il nuovo tasto"};
-constexpr Words kCancelKey = {"Escape or B cancels.", "&Eacute;chap ou B pour annuler.", "Escape oder B bricht ab.", "Escape o B para cancelar.",
-                             "Esc o B per annullare."};
+constexpr Words kCancelKey = {"Escape cancels.", "&Eacute;chap pour annuler.", "Escape bricht ab.", "Escape para cancelar.", "Esc per annullare."};
 constexpr Words kKeptKey = {"The game keeps that key. Press another one.", "Le jeu garde cette touche. Choisissez-en une autre.",
                            "Diese Taste geh&ouml;rt dem Spiel. Nimm eine andere.", "El juego usa esa tecla. Pulsa otra.",
                            "Il gioco usa quel tasto. Premine un altro."};
 
 bool IsKeyRow(ControlsRow row) { return row >= ControlsRow::KeyJump && row <= ControlsRow::KeyFly; }
+bool IsMouseRow(ControlsRow row) { return row >= ControlsRow::MouseSpeed && row <= ControlsRow::InvertMouseY; }
+bool IsStickRow(ControlsRow row) { return row >= ControlsRow::StickSpeed && row <= ControlsRow::InvertStickY; }
+
+// Whether a page has this row at all. The buttons for fingers are on each, so that they can always be reached. The one for all turns the camera with the same rows for the stick and the mouse.
+bool IsOn(ControlsKind kind, ControlsRow row) {
+  if (row == ControlsRow::Defaults || (row >= ControlsRow::Touch && row <= ControlsRow::TouchVibration))
+    return true;
+  switch (kind) {
+    case ControlsKind::Keyboard: return IsMouseRow(row) || IsKeyRow(row);
+    case ControlsKind::Controller: return IsStickRow(row) || (row >= ControlsRow::Deadzone && row <= ControlsRow::Layout);
+    case ControlsKind::All: break;
+  }
+  return !IsMouseRow(row) && !IsStickRow(row);
+}
 
 std::vector<int> Steps(int low, int high, int step) {
   std::vector<int> out;
@@ -183,17 +216,37 @@ static bool IsUseful(ControlsRow row) {
   return !isForController || isOnComputer || isControllerConnected;
 }
 
-ControlsPage::ControlsPage(ControlSettings& settings) : m_settings(settings) {
+ControlsKind ControlsKindNow() {
+  return !isOnComputer ? ControlsKind::All : isControllerConnected ? ControlsKind::Controller : ControlsKind::Keyboard;
+}
+
+ControlsPage::ControlsPage(ControlSettings& settings, ControlsKind kind) : m_settings(settings), m_kind(kind) { FindRows(); }
+
+void ControlsPage::FindRows() {
+  m_rows.clear();
   for (int i = 0; i <= static_cast<int>(ControlsRow::Defaults); ++i)
-    if (IsUseful(static_cast<ControlsRow>(i)))
-      m_rows.push_back(static_cast<ControlsRow>(i));
+    if (const auto row = static_cast<ControlsRow>(i); IsOn(m_kind, row) && IsUseful(row))
+      m_rows.push_back(row);
+}
+
+bool ControlsPage::Show(ControlsKind kind) {
+  if (kind == m_kind)
+    return false;
+  m_kind = kind;
+  m_focus = 0;
+  m_repeatsIn = std::numeric_limits<float>::infinity(); // a way that is still held changes nothing here
+  keyCapture = {};
+  FindRows();
+  return true;
 }
 
 std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
   if (IsKeyRow(row))
     return {};
   switch (row) {
-    case ControlsRow::Sensitivity: return Steps(50, 200, 10);
+    case ControlsRow::Sensitivity:
+    case ControlsRow::StickSpeed:
+    case ControlsRow::MouseSpeed: return Steps(50, 200, 10);
     case ControlsRow::Deadzone: return Steps(5, 40, 5);
     case ControlsRow::Touch: return {0, 1, 2};
     case ControlsRow::TouchSize: return Steps(80, 140, 10);
@@ -205,9 +258,15 @@ std::vector<int> ControlsPage::ValuesOf(ControlsRow row) const {
 
 int ControlsPage::Get(ControlsRow row) const {
   switch (row) {
-    case ControlsRow::Sensitivity: return m_settings.cameraSensitivity;
-    case ControlsRow::InvertX: return m_settings.invertCameraX;
-    case ControlsRow::InvertY: return m_settings.invertCameraY;
+    case ControlsRow::Sensitivity:
+    case ControlsRow::StickSpeed: return m_settings.cameraSensitivity;
+    case ControlsRow::InvertX:
+    case ControlsRow::InvertStickX: return m_settings.invertCameraX;
+    case ControlsRow::InvertY:
+    case ControlsRow::InvertStickY: return m_settings.invertCameraY;
+    case ControlsRow::MouseSpeed: return m_settings.mouseSensitivity;
+    case ControlsRow::InvertMouseX: return m_settings.invertMouseX;
+    case ControlsRow::InvertMouseY: return m_settings.invertMouseY;
     case ControlsRow::Deadzone: return m_settings.stickDeadzone;
     case ControlsRow::Rumble: return m_settings.controllerRumble;
     case ControlsRow::Layout: return m_settings.controllerLayout;
@@ -230,9 +289,15 @@ int ControlsPage::Get(ControlsRow row) const {
 
 void ControlsPage::Set(ControlsRow row, int value) {
   switch (row) {
-    case ControlsRow::Sensitivity: m_settings.cameraSensitivity = value; break;
-    case ControlsRow::InvertX: m_settings.invertCameraX = value != 0; break;
-    case ControlsRow::InvertY: m_settings.invertCameraY = value != 0; break;
+    case ControlsRow::Sensitivity: m_settings.cameraSensitivity = m_settings.mouseSensitivity = value; break;
+    case ControlsRow::InvertX: m_settings.invertCameraX = m_settings.invertMouseX = value != 0; break;
+    case ControlsRow::InvertY: m_settings.invertCameraY = m_settings.invertMouseY = value != 0; break;
+    case ControlsRow::StickSpeed: m_settings.cameraSensitivity = value; break;
+    case ControlsRow::InvertStickX: m_settings.invertCameraX = value != 0; break;
+    case ControlsRow::InvertStickY: m_settings.invertCameraY = value != 0; break;
+    case ControlsRow::MouseSpeed: m_settings.mouseSensitivity = value; break;
+    case ControlsRow::InvertMouseX: m_settings.invertMouseX = value != 0; break;
+    case ControlsRow::InvertMouseY: m_settings.invertMouseY = value != 0; break;
     case ControlsRow::Deadzone: m_settings.stickDeadzone = value; break;
     case ControlsRow::Rumble: m_settings.controllerRumble = value != 0; break;
     case ControlsRow::Layout: m_settings.controllerLayout = value; break;
@@ -250,6 +315,17 @@ void ControlsPage::Set(ControlsRow row, int value) {
     case ControlsRow::KeyFly: m_settings.keyFly = static_cast<KeyCode>(value); break;
     case ControlsRow::Defaults: break;
   }
+}
+
+bool ControlsPage::Restore() {
+  const ControlSettings before = m_settings;
+  ControlSettings usual;
+  const ControlsPage usualPage(usual, m_kind);
+  if (m_kind == ControlsKind::All)
+    m_settings = usual; // also what has no row now
+  for (const ControlsRow row : m_rows)
+    Set(row, usualPage.Get(row));
+  return !(m_settings == before);
 }
 
 // An action that had the key gets the old one of this action.
@@ -314,8 +390,7 @@ PortPageHappened ControlsPage::Update(float seconds, const LevelLinks::Buttons& 
     happened.changed = Step((felt & kRight) != 0 ? 1 : -1, false);
   } else if ((felt & (MenuButton::kA | MenuButton::kStart)) != 0) {
     if (Focus() == ControlsRow::Defaults) {
-      happened.changed = !(m_settings == ControlSettings());
-      m_settings = {};
+      happened.changed = Restore();
     } else if (IsKeyRow(Focus())) {
       keyCapture = {.isWaiting = true};
       happened.moved = true;
@@ -330,8 +405,10 @@ std::string ControlsPage::ValueOf(ControlsRow row, int language) const {
   if (IsKeyRow(row))
     return std::string(KeyName(static_cast<KeyCode>(Get(row))));
   switch (row) {
-    case ControlsRow::Sensitivity: return std::to_string(m_settings.cameraSensitivity) + "%";
-    case ControlsRow::Deadzone: return std::to_string(m_settings.stickDeadzone) + "%";
+    case ControlsRow::Sensitivity:
+    case ControlsRow::StickSpeed:
+    case ControlsRow::MouseSpeed:
+    case ControlsRow::Deadzone: return std::to_string(Get(row)) + "%";
     case ControlsRow::Layout: return Pick(kLayouts[m_settings.controllerLayout ? 1 : 0], language);
     case ControlsRow::Touch: return Pick(kTouch[m_settings.touchButtons], language);
     case ControlsRow::TouchSize: return std::to_string(m_settings.touchSize) + "%";
@@ -408,14 +485,23 @@ std::string CheatsPage::ValueOf(CheatsRow row, int language) const {
 
 std::string NameOf(ControlsRow row, int language) { return Pick(kControlRows[static_cast<std::size_t>(row)].name, language); }
 std::string ExplanationOf(ControlsRow row, int language) { return Pick(kControlRows[static_cast<std::size_t>(row)].explanation, language); }
-std::string ControlsTitle(int language) { return Pick({"Controls", "Contr&ocirc;les", "Steuerung", "Controles", "Comandi"}, language); }
+std::string ControlsTitle(ControlsKind kind, int language) {
+  switch (kind) {
+    case ControlsKind::Keyboard: return Pick({"Keyboard", "Clavier", "Tastatur", "Teclado", "Tastiera"}, language);
+    case ControlsKind::Controller: return Pick({"Controller", "Manette", "Controller", "Mando", "Controller"}, language);
+    case ControlsKind::All: break;
+  }
+  return Pick({"Controls", "Contr&ocirc;les", "Steuerung", "Controles", "Comandi"}, language);
+}
 
 std::string NewKeyMessage(int language) { return Pick(kNewKey, language); }
 std::string CancelKeyNote(int language) { return Pick(kCancelKey, language); }
 std::string KeptKeyNote(int language) { return Pick(kKeptKey, language); }
 
 static const RowWords& WordsOf(CheatsRow row) { return row == CheatsRow::FlyMode && usesTouch ? kFlyByTouch : kCheatRows[static_cast<std::size_t>(row)]; }
-std::string NameOf(CheatsRow row, int language) { return Pick(WordsOf(row).name, language); }
+// What starts and ends the flight
+static std::string FlyName(KeyCode flyKey) { return NamesKeys() ? std::string(KeyName(flyKey)) : "L+R"; }
+std::string NameOf(CheatsRow row, int language, KeyCode flyKey) { return Fill(Pick(WordsOf(row).name, language), {FlyName(flyKey)}); }
 // Cheats were not in the game as sold. A level started from here skips what the game does on the way to it, so a door may be shut
 // behind Vexx or a tower not raised, and flying takes him where nothing expects him.
 std::string CheatsWarning(int language) {
@@ -424,8 +510,9 @@ std::string CheatsWarning(int language) {
                "I trucchi non fanno parte del gioco originale e possono causare errori."},
               language);
 }
-std::string ExplanationOf(CheatsRow row, int language) {
-  const std::string text = Pick(row == CheatsRow::LevelSelect && usesTouch ? kLevelByTouch : WordsOf(row).explanation, language);
+std::string ExplanationOf(CheatsRow row, int language, KeyCode flyKey) {
+  const std::string text = Fill(Pick(row == CheatsRow::LevelSelect && usesTouch ? kLevelByTouch : WordsOf(row).explanation, language),
+                                {row == CheatsRow::FlyMode ? FlyName(flyKey) : AcceptName(language)});
   return row == CheatsRow::DisableAll ? text : text + " " + CheatsWarning(language);
 }
 std::string CheatsTitle(int language) { return Pick({"Cheats", "Codes", "Cheats", "Trucos", "Trucchi"}, language); }

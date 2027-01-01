@@ -332,11 +332,9 @@ CameraControls CameraInput::Read() {
   controls.turnRight = keys(SDL_SCANCODE_RIGHT, SDL_SCANCODE_LEFT);
   controls.turnUp = keys(SDL_SCANCODE_UP, SDL_SCANCODE_DOWN);
   controls.fast = m_held[SDL_SCANCODE_LSHIFT] || m_held[SDL_SCANCODE_RSHIFT];
-  const float sens = static_cast<float>(m_settings.cameraSensitivity) / 100.0f;
-  const float signX = m_settings.invertCameraX ? -1.0f : 1.0f;
-  const float signY = m_settings.invertCameraY ? -1.0f : 1.0f;
-  controls.degreesRight = m_mouseRight * sens * signX;
-  controls.degreesUp = m_mouseUp * sens * signY;
+  const float mouseSpeed = static_cast<float>(m_settings.mouseSensitivity) / 100.0f;
+  controls.degreesRight = m_mouseRight * mouseSpeed * (m_settings.invertMouseX ? -1.0f : 1.0f);
+  controls.degreesUp = m_mouseUp * mouseSpeed * (m_settings.invertMouseY ? -1.0f : 1.0f);
   controls.speedSteps = m_wheel;
   controls.reset = m_reset;
   controls.changeWalls = m_walls;
@@ -424,8 +422,9 @@ CameraControls CameraInput::Read() {
     add(controls.forward, ly);
     add(controls.right, lx);
     add(controls.up, (pad.triggerRight - pad.triggerLeft) / kTrigger);
-    controls.turnRight = std::clamp(controls.turnRight + rx * sens * signX, -2.0f, 2.0f);
-    controls.turnUp = std::clamp(controls.turnUp + ry * sens * signY, -2.0f, 2.0f);
+    const float stickSpeed = static_cast<float>(m_settings.cameraSensitivity) / 100.0f;
+    controls.turnRight = std::clamp(controls.turnRight + rx * stickSpeed * (m_settings.invertCameraX ? -1.0f : 1.0f), -2.0f, 2.0f);
+    controls.turnUp = std::clamp(controls.turnUp + ry * stickSpeed * (m_settings.invertCameraY ? -1.0f : 1.0f), -2.0f, 2.0f);
     const bool modern = m_settings.controllerLayout == 1;
     const unsigned attackBtn = modern ? PAD_BUTTON_X : PAD_BUTTON_B;
     const bool crouchBtn = (pad.button & PAD_TRIGGER_L) != 0 || pad.triggerLeft > kTrigger * 0.08f || (modern && (pad.button & PAD_BUTTON_B) != 0);

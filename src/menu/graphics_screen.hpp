@@ -48,8 +48,9 @@ public:
 private:
   GraphicsScreen(GraphicsPage page, int language, ControlSettings* controls, Cheats* cheats, std::vector<LevelChoice> levels)
       : m_page(std::move(page)), m_language(language) {
+    m_controlSettings = controls;
     if (controls)
-      m_controls.emplace(*controls);
+      m_controls.emplace(*controls, ControlsKindNow());
     if (cheats)
       m_cheats.emplace(*cheats, std::move(levels));
   }
@@ -62,7 +63,8 @@ private:
   void SetFocus(std::size_t row); // of the page that is shown
 
   GraphicsPage m_page;
-  std::optional<ControlsPage> m_controls;
+  std::optional<ControlsPage> m_controls; // for the keyboard or for the controller, whichever is there
+  const ControlSettings* m_controlSettings = nullptr; // null: there are none
   std::optional<CheatsPage> m_cheats;
   std::optional<ModsPage> m_mods;
   std::optional<WorldsPage> m_worlds;

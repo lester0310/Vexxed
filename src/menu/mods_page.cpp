@@ -20,11 +20,11 @@ constexpr Words kAboutImport{"Adds models and textures that others have made. Th
                              "F&uuml;gt Modelle und Texturen von anderen hinzu. Das Spiel selbst bleibt, wie es ist.",
                              "A&ntilde;ade modelos y texturas hechos por otros. El juego en s&iacute; no cambia.",
                              "Aggiunge modelli e texture fatti da altri. Il gioco stesso non cambia."};
-constexpr Words kAboutCancel{"Press A to stop the import.", "Appuyez sur A pour arr&ecirc;ter.", "A dr&uuml;cken, um abzubrechen.", "Pulsa A para cancelar.",
-                             "Premi A per annullare."};
-constexpr Words kAsksToReplace{"%1 is there already. A replaces it, B keeps the old one.", "%1 existe d&eacute;j&agrave;. A le remplace, B garde l'ancien.",
-                               "%1 gibt es schon. A ersetzt es, B beh&auml;lt das alte.", "%1 ya existe. A lo reemplaza, B conserva el anterior.",
-                               "%1 esiste gi&agrave;. A lo sostituisce, B tiene quello vecchio."};
+constexpr Words kAboutCancel{"Press %1 to stop the import.", "Appuyez sur %1 pour arr&ecirc;ter.", "%1 dr&uuml;cken, um abzubrechen.", "Pulsa %1 para cancelar.",
+                             "Premi %1 per annullare."};
+constexpr Words kAsksToReplace{"%1 is there already. %2 replaces it, %3 keeps the old one.", "%1 existe d&eacute;j&agrave;. %2 le remplace, %3 garde l'ancien.",
+                               "%1 gibt es schon. %2 ersetzt es, %3 beh&auml;lt das alte.", "%1 ya existe. %2 lo reemplaza, %3 conserva el anterior.",
+                               "%1 esiste gi&agrave;. %2 lo sostituisce, %3 tiene quello vecchio."};
 constexpr Words kAsksToDelete{"Press X again to delete %1 from this computer.", "Appuyez encore sur X pour supprimer %1 de cet ordinateur.",
                               "Noch einmal X dr&uuml;cken, um %1 von diesem Computer zu l&ouml;schen.", "Pulsa X otra vez para borrar %1 de este ordenador.",
                               "Premi ancora X per eliminare %1 da questo computer."};
@@ -159,11 +159,11 @@ ModsPage::Row ModsPage::RowAt(std::size_t number, int language) const {
 std::string ModsPage::Explanation(int language, bool& isNote) const {
   isNote = true;
   if (const std::string* const name = m_library.Asks())
-    return Fill(Pick(kAsksToReplace, language), {ToFontLetters(*name)});
+    return Fill(Pick(kAsksToReplace, language), {ToFontLetters(*name), AcceptName(language), BackName(language)});
   if (m_asksToDelete)
     return Fill(Pick(kAsksToDelete, language), {ToFontLetters(m_library.Mods()[m_focus - FirstMod()].name)});
   if (m_library.IsImporting() && !IsOnMod())
-    return Pick(kAboutCancel, language);
+    return Fill(Pick(kAboutCancel, language), {AcceptName(language)});
   const ModLibrary::News& news = m_library.Last();
   constexpr std::size_t kLongest = 36; // there is room for two lines
   std::string name = ToFontLetters(news.name);
