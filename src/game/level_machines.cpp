@@ -406,7 +406,8 @@ void LevelLinks::ReadVexx() {
   Object& vexx = m_objects[m_vexx.object];
   const Matrix& place = m_vexx.place;
   vexx.state.position = m_vexx.middle;
-  vexx.state.degrees = {0, std::remainder(std::atan2(place[0][2], place[2][2]) * (180 / 3.14159265f), 360.0f), 0};
+  // Only a link tips him forwards or to the side (the channels 7 and 9), or makes him smaller (16). That stays until a link changes it.
+  vexx.state.degrees = {vexx.state.degrees[0], std::remainder(std::atan2(place[0][2], place[2][2]) * (180 / 3.14159265f), 360.0f), vexx.state.degrees[2]};
   vexx.state.place = PlaceObject(vexx.state.position, vexx.state.degrees, kFullSize);
   for (const std::size_t other : vexx.carried)
     SetPlace(other);
@@ -429,6 +430,7 @@ void LevelLinks::ApplyToVexx(const LinkEvent& event) {
       // Scenes like the last one of the first level hide him only with this. Then the player must not move him unseen.
       if (((parameters.Bits("on") | parameters.Bits("off")) & kRendered) != 0)
         m_isVexxHidden = !state.isRendered;
+      m_vexxFalls = (m_vexxFalls || (parameters.Bits("on") & VexxBits::kFalls) != 0) && (parameters.Bits("off") & VexxBits::kFalls) == 0;
       m_output->Direct(m_vexx.object, event); // for what only he has
       break;
     case EventKind::Hide: // a scene shows someone else in his place. TODO: for some seconds

@@ -93,6 +93,21 @@ static void TestCuts() {
   CHECK(!film.shot && !film.shots->IsActive()); // back at once
 }
 
+// Two cameras at once: each takes from the usual camera, and the smallest rest counts (CBlendedCamera), not that of the last one.
+// So one that just fades in, after one that is fully there, does not give the usual camera its weight back.
+static void TestTwoAtOnce() {
+  Film film;
+  film.vexx.object = 1;
+  film.Add();
+  film.usual.eye = {3, 40, 3};
+  film.AddAttractor({10, 0, 0}, {});
+  film.AddAttractor({0, 0, 10}, {Value("timetoreachmaxstrength", 20)});
+  film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0), To("Turn on", 3, 0)})});
+  film.Run(2);
+  CHECK(film.shot && film.shot->eye[2] > 0.001f && film.shot->eye[2] < 5);
+  CHECK(film.shot && std::fabs(film.shot->eye[1]) < 0.01f && std::fabs(film.shot->eye[0] + film.shot->eye[2] - 10) < 0.01f);
+}
+
 static void TestSlowly() {
   Film film;
   film.vexx.object = 1;
@@ -225,6 +240,13 @@ static void TestCircle() {
   ring.followed = ring.usual.lookAt = {8, 1, 0};
   ring.Run(4);
   CHECK(ring.shot && Near(ring.shot->eye, {10, 4, 0}, 0.1f));
+
+  Film scene; // a circle of a scene is where it belongs at once, without the spring (CCameraCircleBehavior sets the flag 8)
+  AddCircle(scene, {Value("playerverticaldifference", 3), Value("cinematicpriority", 1)});
+  scene.Run(2);
+  scene.followed = scene.usual.lookAt = {8, 1, 0};
+  scene.Run(2.0f / 60);
+  CHECK(scene.shot && Near(scene.shot->eye, {10, 4, 0}, 0.1f));
 
   Film level; // it stays as high as the object, and may be 90 degrees beside him
   AddCircle(level, {Value("playerverticaldifference", 3), Value("cameraylocked", 1), Value("maxyawdifference", 90)});
@@ -403,6 +425,7 @@ int main() {
   TestLastWords();
   TestCuts();
   TestSlowly();
+  TestTwoAtOnce();
   TestController();
   TestHiddenBySet();
   TestSlides();

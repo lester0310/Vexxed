@@ -282,6 +282,22 @@ static void TestGooBeast() {
   CHECK(play.Had(Mode::Attack) && !play.Had(Mode::Patrol) && !play.Had(Mode::Retreat) && play.Count(Kind::Hurt) > 1);
 }
 
+// A Puggle that has hurt him by a touch in its attack stays in its attack (EnterModeAfterCollisionWithPlayer leads there again,
+// and CCreature::EnterAttackOrNextBestMode does nothing to one that attacks). It does not rest and walk away.
+static void TestPuggleAfterTouch() {
+  auto settings = Brute("Creature: Puggle", {Value("calt", 0.2), Value("catt", 30), Value("capd", 8), Value("cipt", 2.5)}, {ModeOf("patrol", false)});
+  LetWalk(settings, {Mode::Attack}, 4);
+  settings.clips[static_cast<std::size_t>(Mode::Attack)][0].repeats = true;
+  Play play(Floor(60));
+  play.all.Add(settings, {0, 0.5f, 0}, 0);
+  play.prey.position = {0, Vexx::kSole, -10};
+  for (int i = 0; i < 600 && play.Count(Kind::Hurt) == 0; ++i)
+    play.Run(1.0f / 60);
+  CHECK(play.Count(Kind::Hurt) == 1 && play.all.Get(0).Mode() == Mode::Attack);
+  play.Run(1);
+  CHECK(play.all.Get(0).Mode() == Mode::Attack && !play.Had(Mode::Patrol) && !play.Had(Mode::Retreat));
+}
+
 static void TestFlightPath() {
   auto settings = Brute("Creature: Flymbee", {Value("calt", -1), Value("catt", 30), Value("capd", 3), Value("cflt", 30), Value("cflp", 100), Value("fspeed", 1)},
                         {ModeOf("flank", true)});
@@ -1800,6 +1816,7 @@ int main() {
   TestKrunk();
   TestModdax();
   TestGooBeast();
+  TestPuggleAfterTouch();
   TestSmallGoo();
   TestFlightPath();
   TestGuard();

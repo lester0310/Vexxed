@@ -535,7 +535,7 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   });
   if (vexx && m_vexx.object != kNone) {
     m_order.isHeld = m_objects[m_vexx.object].state.heldFor != 0;
-    m_order.passes = !m_objects[m_vexx.object].state.isSolid;
+    m_order.passes = !m_objects[m_vexx.object].state.isSolid, m_order.floats = !m_vexxFalls;
     if (const Object& self = m_objects[m_vexx.object]; self.fixed.to != kNone) {
       if (!m_objects[self.fixed.to].state.isRemoved) {
         FollowOther(m_vexx.object);
@@ -667,23 +667,6 @@ void LevelLinks::EndSound(std::size_t object, int slot, int whose, Output& outpu
     return Handle(object, trigger);
   for (const std::size_t one : m_soundObjects)
     Handle(one, trigger);
-}
-
-// CLevel::TriggerClockEvents: whenever the minute changes
-void LevelLinks::UpdateDay() {
-  const int minute = std::clamp(static_cast<int>(m_day * kDayMinutes), 0, kDayMinutes - 1);
-  if (minute == m_minute)
-    return;
-  const int before = std::exchange(m_minute, minute);
-  LinkTrigger trigger;
-  trigger.kind = CauseKind::TimeOfDayRange;
-  trigger.previous = before;
-  trigger.value = minute;
-  for (const std::size_t object : m_dayObjects)
-    Handle(object, trigger);
-  trigger.kind = CauseKind::TimeOfDay;
-  for (const std::size_t object : m_dayObjects)
-    Handle(object, trigger);
 }
 
 void LevelLinks::SetRegionMesh(std::size_t object, std::shared_ptr<const CollisionMesh> mesh) {
@@ -1407,9 +1390,9 @@ void LevelLinks::Reset(std::size_t object) {
   one.runner.Recharge(); // events that wait still happen
   one.changes.clear();
   std::fill(one.counters.begin(), one.counters.end(), 0);
-  one.state.position = from.position;
-  one.state.degrees = from.degrees;
-  one.state.speed = {};
+  one.state.position = from.position, one.state.degrees = from.degrees, one.state.speed = {};
+  if (PlatformOf(object)) // CActor::Reset: `if (PlatformIn(this)->m_isHeld) Hold(-1.0f)`. One that fell hangs again
+    one.gravity = 0, one.state.heldFor = from.heldFor;
   if (Tilting* tilting = TiltingOf(object))
     tilting->tilter.Stop();
   one.motions.clear();
@@ -1800,7 +1783,7 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
     return m_tuning.Set(channel, value);
   if (channel == kFractionOfDay) {
     m_day = value - std::floor(value);
-    m_newDay = m_day;
+    m_newDay = m_day, m_stepsDay = true;
     return;
   }
   State& state = m_objects[object].state;

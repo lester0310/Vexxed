@@ -908,10 +908,8 @@ void Creature::Touch(Context& context) {
       Calm(Draw(context.random, m_settings->ignore));
       return Enter(CreatureMode::Recover, context);
     }
-    // EnterModeAfterCollisionWithPlayer: out of its attack it goes on with EnterTauntOrNextBestMode, which without a taunt is
-    // EnterApproachOrNextBestMode. The Goo Beast has no taunt: it does not give up, it comes again.
-    if (m_settings->species == Species::GooBeast)
-      return IsInReach(context, 1) ? void() : EnterFirst({CreatureMode::Approach}, context);
+    if (GoesOnAfterTouch(context))
+      return;
     Calm(std::max(Draw(context.random, m_settings->ignore), 2.0f));
     return EnterFirst({CreatureMode::Retreat, CreatureMode::Patrol}, context);
   }

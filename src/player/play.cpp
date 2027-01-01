@@ -38,6 +38,12 @@ void Play::Allow(std::uint32_t allowed, std::uint32_t forbidden) {
     m_allowed = (m_allowed | allowed >> 1) & ~(forbidden >> 1);
 }
 
+void Play::DropIn() {
+  m_dropsIn = true;
+  m_vexx.onGround = false;
+  m_vexx.Protect(true);
+}
+
 void Play::Put(const Vector& position, float yaw) {
   constexpr float kFar = 2;
   const Vector way = position - m_vexx.position;
@@ -389,13 +395,24 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
       now = {};
     if (m_look.IsOn() || m_isStopped)
       now = {};
+    if (m_dropsIn && m_vexx.onGround) {
+      m_dropsIn = false;
+      m_vexx.Protect(false);
+    } else if (m_dropsIn) {
+      now = {};
+      m_vexx.velocity[0] = m_vexx.velocity[2] = 0;
+    }
     m_vexx.SetPush(m_pushAt ? m_pushAt(m_vexx.position) : RegionPush{});
     static const SolidWorld kNothing;
     if (m_performance)
       StepPerformance();
     else if (m_sits && !m_vexx.IsDying())
       m_vexx.Rest();
-    else
+    else if (m_floats) {
+      VexxSettings light = settings;
+      light.gravity = 0;
+      m_vexx.Step(light, m_passes ? kNothing : world, now, SteeringYaw());
+    } else
       m_vexx.Step(settings, m_passes ? kNothing : world, now, SteeringYaw());
     if (m_stays && !m_vexx.IsDying()) {
       m_vexx.position = place;
@@ -450,7 +467,7 @@ void Play::Update(const VexxSettings& settings, const SolidWorld& world, const V
   }
   if (std::exchange(m_isSeated, m_sits) && !m_sits)
     m_vexx.GetUpFromSeat();
-  m_stays = m_sits = m_passes = false;
+  m_stays = m_sits = m_passes = m_floats = false;
 }
 
 Play::Moment Play::Now() const {

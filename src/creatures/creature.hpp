@@ -423,6 +423,7 @@ private:
   bool LeapAtPrey(Context& context);
   bool TurnsNow() const;
   bool HasHeadToJumpOn() const;
+  bool GoesOnAfterTouch(Context& context); // true: it has done what its kind does after it has hurt him by a touch
   bool MovesNow() const;  // towards its aim, besides what its animation does
   bool StaysCalm() const; // it does not become excited: no faster, and it does not see behind itself
   bool IsGuarding() const; // blows do nothing to it

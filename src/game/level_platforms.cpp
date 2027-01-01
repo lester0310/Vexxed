@@ -74,11 +74,7 @@ bool LevelLinks::LandsPlatform(const Platform& platform, const Vector& way) {
 bool LevelLinks::BringPlatformBack(const Platform& platform) {
   if (IsVexxInside(platform))
     return false;
-  Object& one = m_objects[platform.object];
-  one.gravity = 0;
-  one.state.speed = {};
-  one.state.heldFor = m_level.objects[platform.object].heldFor;
-  Reset(platform.object);
+  Reset(platform.object); // it also holds it again
   return true;
 }
 

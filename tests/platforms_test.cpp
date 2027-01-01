@@ -238,6 +238,16 @@ static void TestFalling() {
   scene.log.ground = -3;
   scene.Step(true, 30);
   CHECK(scene.Get().position[1] < -1 && scene.Get().position[1] > -3); // it lies on the ground
+
+  // The event "Reset" brings a fallen one back and holds it again (CActor::Reset): it must not go on falling from its place.
+  Scene again({Value("embarks", 3), Value("embarkdelay", 0.35), Value("gravity", 1)}, {LinkOf(Cause("Setup"), {Event("Reset", {Value("ed", 2)})})});
+  again.Step(true, 15);
+  CHECK(again.Get().position[1] < -1);
+  again.vexx.middle = {0, 50, 0};
+  again.Step(false, 6);
+  CHECK(Near(again.Get().position[1], 0));
+  again.Step(false, 10);
+  CHECK(Near(again.Get().position[1], 0));
 }
 
 // "Stop" and "go" as answers turn the object off and on, as the events do (CPlatformBehaviour::DoEmbarkationResponse calls

@@ -185,6 +185,7 @@ private:
   float m_lift = 0;             // how much higher it is because it has no room behind him
   float m_heightBlend = 0.003f;
   float m_lookBlend = 0.05f;
+  float m_wantedLookBlend = 0.05f; // what m_lookBlend goes to (CFreeFollowCameraBehavior: the desired blend)
   float m_lookTime = 0;         // how long it still looks up or down quickly
   Vector m_ahead{};             // looks a little to where the target goes
   float m_lookOffset = 0;

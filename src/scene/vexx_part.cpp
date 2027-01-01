@@ -367,7 +367,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
   const auto& pose = animator.Update(animations, settings, play.Get(), passed * play.TimeScale());
   if (scene.sounds)
     scene.sounds->vexx.Update(play, animator, vexxed::VexxSounds::Output::To(scene.sounds->player));
-  const auto interest = scene.reactions ? vexxed::FindInterest(scene.reactions->Interests(), play.Get().position, play.Get().yaw, scene.solids) : std::nullopt;
+  const auto interest = scene.reactions && play.LooksAround() ? vexxed::FindInterest(scene.reactions->Interests(), play.Get().position, play.Get().yaw, scene.solids) : std::nullopt;
   posture.PointAt(fire.Aim(play.Get().position, play.Get().yaw));
   posture.Update(settings, play.Get(), animator.GetShown().clip, interest, passed * play.TimeScale());
   auto bones = posture.PoseBones(placed.character, pose, play.Place(), scene.solids);
@@ -377,6 +377,8 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
     face->Update(faceClips[static_cast<std::size_t>(clip)], before, now, settings.Get(clip).length, passed);
   }
   const bool hasFace = face && looks.at(look).face;
+  if (scene.vexxEffects && scene.reactions)
+    vexxed::LeanAndSize(scene.reactions->Links().Get(scene.vexxEffects->object), bones);
   placed.Move(bones, hasFace ? &*face : nullptr);
   if (scene.vexxEffects) {
     scene.vexxEffects->bones = std::move(bones);
@@ -485,7 +487,7 @@ void FindWay(Scene& scene) {
   auto& links = scene.reactions->Links();
   const bool goesToHub = scene.hub.Update(links, [&](const auto& values) { scene.reactions->ShareSaved(values); });
   if (scene.portals) {
-    for (const auto& event : scene.portals->UpdateAutomatic(links, scene.vexx->play.Get().position)) {
+    for (const auto& event : scene.portals->UpdateAutomatic(links, scene.vexx->play.Get().position, scene.vexx->play.Get().health > 0)) {
       vexxed::LinkTrigger trigger;
       trigger.kind = vexxed::CauseKind::Name;
       trigger.name = event.kind == vexxed::Portals::Event::Kind::Opened ? "Opened" : "Closed";

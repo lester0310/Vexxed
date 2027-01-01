@@ -61,7 +61,9 @@ struct Log : LevelLinks::Output {
   std::vector<std::size_t> ended;
   std::vector<float> health; // that links gave Vexx
   std::vector<float> backSpeed; // and his speed along his own third axis
+  int floated = 0; // frames in which nothing pulled him down
   void OrderVexx(const VexxOrder& order) override {
+    floated += order.floats ? 1 : 0;
     if (order.health)
       health.push_back(*order.health);
     if (order.speed[2])
@@ -134,7 +136,8 @@ static void TestMissingForVexx() {
     event.parameters.values = {{"on", "", static_cast<double>(on)}, {"off", "", static_cast<double>(off)}};
     return event;
   };
-  CHECK(Bits::kAll == (64u | 128u | 8192u | 16384u | 0x40000u)); // rendered, collision, protected, never updates, is a target
+  // rendered, collision, protected, never updates, is a target, falls, looks around; and 2 and 0x80000, which change nothing for him
+  CHECK(Bits::kAll == (64u | 128u | 8192u | 16384u | 0x40000u | 4u | 0x2000000u | 2u | 0x80000u));
   for (std::uint32_t bit = 1; bit != 0; bit <<= 1) {
     const bool isDone = (Bits::kAll & bit) != 0;
     CHECK(LevelLinks::MissingForVexx(set(bit, 0)).empty() == isDone && LevelLinks::MissingForVexx(set(0, bit)).empty() == isDone);
@@ -149,7 +152,8 @@ static void TestMissingForVexx() {
     return LevelLinks::MissingForVexx(event);
   };
   CHECK(channel(kX).empty() && channel(kHealth).empty() && channel(kSpeed).empty() && channel(kOpacity).empty() && channel(kMoveX + 2).empty());
-  CHECK(!channel(kScale).empty() && !channel(kVolume).empty() && !channel(kAnimationSpeed).empty());
+  CHECK(channel(kScale).empty() && channel(kAngleX).empty() && channel(kAngleX + 2).empty()); // links shrink him and tip him over
+  CHECK(!channel(kScaleX).empty() && !channel(kVolume).empty() && !channel(kAnimationSpeed).empty());
 
   // Every kind of event: either LevelLinks::ApplyToVexx does it, or it says that it does not. A new kind is in neither list by itself.
   const std::set<EventKind> done = {EventKind::Set, EventKind::ChangeChannel, EventKind::Hide, EventKind::Unhide, EventKind::TurnInvisible,
@@ -462,6 +466,63 @@ static void TestShowingVexx() {
   CHECK(!scene.Get(scene.vexx.object).isRendered);
   scene.Step(0.1f, 5);
   CHECK(scene.Get(scene.vexx.object).isRendered);
+}
+
+// Links make Vexx smaller and tip him over, as any object (the channels 16, 7 and 9), and the setting 4 lets him fall or not.
+// The player only says where he is and where he looks, so the rest stays as the link left it.
+static void TestSizeAndLeanOfVexx() {
+  Scene scene;
+  scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("es", 2), Value("tach", 15), Value("v", 0.01)}),
+                                     Event("ChCh", {Value("es", 2), Value("tach", 6), Value("v", -130)}),
+                                     Event("Set", {Value("es", 2), Value("on", 0), Value("off", 4)}),
+                                     Event("Set", {Value("es", 2), Value("on", 4), Value("off", 0), Value("ed", 0.5)})})});
+  scene.AddVexx();
+  scene.Step(1 / 60.0f, 6);
+  const auto& vexx = scene.Get(scene.vexx.object);
+  CHECK(Near(vexx.scale[0], 0.01f) && Near(vexx.scale[1], 0.01f) && Near(vexx.degrees[0], -130) && vexx.degrees[2] == 0);
+  CHECK(scene.log.floated == 6); // every frame, until a link gives the setting back
+  scene.Step(0.1f, 6);
+  const int before = scene.log.floated;
+  scene.Step(0.1f, 3);
+  CHECK(scene.log.floated == before && before < 12);
+
+  // His bones: a point 1 above his place is 0.01 away afterwards, tipped by 130 degrees, and a Vexx as usual is not touched.
+  LevelLinks::State state;
+  state.position = {5, 0, 0};
+  std::vector<Matrix> bones{Matrix{{{1, 0, 0, 5}, {0, 1, 0, 1}, {0, 0, 1, 0}}}};
+  LeanAndSize(state, bones);
+  CHECK(bones[0][1][3] == 1 && bones[0][0][0] == 1);
+  state.scale = {0.01f, 0.01f, 0.01f};
+  state.degrees = {-130, 0, 0};
+  LeanAndSize(state, bones);
+  const float far = std::hypot(bones[0][0][3] - 5, bones[0][1][3], bones[0][2][3]);
+  CHECK(std::fabs(far - 0.01f) < 0.0001f && bones[0][1][3] < 0 && Near(bones[0][0][3], 5));
+}
+
+// When a link sets the time, the clock goes there minute by minute (CLevel::SetTimeOfDay), so the links hear of a time of the day
+// that the jump passes over: from 6 to 17 o'clock, the hour after noon begins and ends.
+static void TestDaySetByLink() {
+  Scene scene;
+  scene.day = 6 / 24.0f;
+  scene.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 28), Value("v", 17 / 24.0), Value("ed", 0.1)})}),
+             LinkOf(Cause("Todr", {Value("d", -1), Value("h", 12), Value("hc", 1)}), {Sound()}),
+             LinkOf(Cause("Todr", {Value("c", 8), Value("d", -1), Value("h", 12), Value("hc", 1)}), {Sound(2)})});
+  scene.Add({});
+  scene.AddVexx();
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 0 && scene.log.sounds[2] == 0);
+  for (int i = 0; i < 12; ++i) {
+    scene.Step();
+    scene.day = scene.links->TakeDay().value_or(scene.day);
+  }
+  CHECK(Near(scene.day, 17 / 24.0f));
+  CHECK(scene.log.sounds[1] == 1 && scene.log.sounds[2] == 1);
+  // As time goes by on its own, a frame is one step, however many minutes it has.
+  scene.day = 11 / 24.0f;
+  scene.Step();
+  scene.day = 14 / 24.0f;
+  scene.Step();
+  CHECK(scene.log.sounds[1] == 1 && scene.log.sounds[2] == 1);
 }
 
 // While he is hidden, as inside of the ball of fire that carries him in Dragonsreach, the player does not move him.
@@ -1178,6 +1239,8 @@ int main() {
   TestSetSolid();
   TestSmallEvents();
   TestMissingForVexx();
+  TestSizeAndLeanOfVexx();
+  TestDaySetByLink();
   TestAnswerDuringEvent();
   TestCreatureCodeDuringEvent();
   TestJoints();

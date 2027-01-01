@@ -661,4 +661,26 @@ void Creature::UpdateOutside(Context& context) {
   }
 }
 
+// EnterModeAfterCollisionWithPlayer: out of its attack it goes on with EnterTauntOrNextBestMode, which without a taunt is
+// EnterApproachOrNextBestMode, and that leads to the attack when he is in reach. So these do not rest and walk away:
+bool Creature::GoesOnAfterTouch(Context& context) {
+  switch (m_settings->species) {
+  case Species::GooBeast: // it comes again
+    if (!IsInReach(context, 1))
+      EnterFirst({CreatureMode::Approach}, context);
+    return true;
+  case Species::BlastBug: // the same, and it has no time in which it ignores him
+    if (m_mode != CreatureMode::Approach)
+      EnterFirst({CreatureMode::Approach}, context);
+    return true;
+  case Species::Puggle: // it has neither taunt nor approach. Out of its run, the attack ends with him in hit stun: 2 s of rest
+    if (m_mode == CreatureMode::Charge) { // (CCreature::EnterAttackOrNextBestMode). In its attack it simply stays.
+      Calm(2);
+      Enter(CreatureMode::Idle, context);
+    }
+    return true;
+  default: return false;
+  }
+}
+
 } // namespace vexxed

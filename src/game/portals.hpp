@@ -59,7 +59,8 @@ public:
   // Once a frame, with where Vexx is. Returns where he goes if he has gone through one that is on and can be seen.
   std::optional<Way> Update(const LevelLinks& links, const Vector& position);
   // Automatic portal state transitions (hysteresis x1.1, height limits, Opened/Closed causes).
-  std::vector<Event> UpdateAutomatic(const LevelLinks& links, const Vector& position);
+  // `isAlive`: a rift does not open for a dead player, and an open one closes (UpdateAutomaticPortal asks IsDead).
+  std::vector<Event> UpdateAutomatic(const LevelLinks& links, const Vector& position, bool isAlive = true);
   void SetAutomaticEnabled(bool enabled) { m_automaticEnabled = enabled; }
   bool IsAutomaticEnabled() const { return m_automaticEnabled; }
   std::optional<Settings> SettingsOf(std::size_t object) const;

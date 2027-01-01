@@ -182,7 +182,7 @@ void StrikeVexx(Scene& scene, std::size_t object, const vexxed::LinkEvent& event
   constexpr float kBody = 0.3f, kHalf = 0.3f; // he is as high as three balls
   vexxed::Vector way = vexxed::vector_math::operator-(vexx.position, {place[0][3], place[1][3], place[2][3]});
   way[1] = std::max(std::fabs(way[1]) - kHalf, 0.0f);
-  if (damage <= 0 || all.Get(creature).IsHarmless() || !vexx.CanBeHurt() || vexxed::vector_math::Length(way) > radius + kBody)
+  if (damage <= 0 || all.Get(creature).IsHarmless() || (scene.reactions && !scene.reactions->Links().Harms(object)) || !vexx.CanBeHurt() || vexxed::vector_math::Length(way) > radius + kBody)
     return;
   const auto& settings = all.Get(creature).Settings();
   std::optional<vexxed::Vector> thrown;

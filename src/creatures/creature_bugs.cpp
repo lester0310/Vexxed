@@ -34,7 +34,7 @@ bool Creature::AdvanceBug(Context& context) {
   const Prey* const prey = context.prey;
   switch (m_mode) {
   case CreatureMode::Approach:
-    if (!prey || Ignores(prey) || (!isPaired && !prey->canBeHurt))
+    if (!prey || Ignores(prey)) // CBlastBug::AdvanceApproachMode: while he is in hit stun it still comes (its way back leads here)
       EnterFirst({CreatureMode::Return}, context);
     else if (m_aim = prey->position; m_isOver || (isPaired && FlatDistance(prey->position, position) < 1.5f))
       EnterFirst({CreatureMode::Flank}, context);
