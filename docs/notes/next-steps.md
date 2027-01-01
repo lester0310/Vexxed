@@ -9,7 +9,7 @@ The maintainer has tested Vexxed on Windows, Linux, macOS and Android (2026-12-3
 2. [Make the Android key](android.md#the-key), keep a copy, and add the two secrets on GitHub. A later change of the key costs players their saves.
 3. Decide about the background of the setup screen, `src/installer/gate.png`. It is artwork of the original game, and every download contains it.
 4. Turn on GitHub Pages for the folder `docs` of `main`, so that the [website](https://lester0310.github.io/Vexxed/) exists.
-5. Go through the packages below, then publish them as a release with the text of the [changelog](../../CHANGELOG.md).
+5. Go through the packages below, then [publish them](packaging.md#making-a-release).
 
 ## Linux test results
 

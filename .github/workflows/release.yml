@@ -1,0 +1,89 @@
+name: Release
+
+# By hand. Builds every download from one commit and puts them into a draft, which only the owners of the repository see.
+# Nothing is public until somebody presses Publish on the releases page. See docs/notes/packaging.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, without a v
+        default: 0.1.0-beta
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check it
+        run: python3 tools/release_notes.py "$VERSION" > /dev/null
+        env:
+          VERSION: ${{ inputs.version }}
+      - name: Is it released already?
+        run: |
+          if git ls-remote --exit-code origin "refs/tags/v$VERSION"; then
+            echo "::error::v$VERSION exists already. Choose another version."
+            exit 1
+          fi
+        env:
+          VERSION: ${{ inputs.version }}
+
+  computers:
+    name: Computers
+    needs: check
+    uses: ./.github/workflows/package-game.yml
+    with:
+      version: ${{ inputs.version }}
+
+  android:
+    name: Android
+    needs: check
+    uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets:
+      ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+  draft:
+    name: Make the draft
+    needs: [computers, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "{vexxed,tools}-*"
+          path: packages
+          merge-multiple: true
+      - name: Collect the files
+        run: |
+          cd packages
+          # Players could never update an app with the key for tests
+          mv vexxed-android-arm64.apk "Vexxed-$VERSION-Android-arm64.apk"
+          # The packages for computers have the source of FFmpeg inside
+          mv FFmpeg FFmpeg-of-the-Android-app
+          zip -qr "FFmpeg-of-the-Android-app.zip" FFmpeg-of-the-Android-app
+          rm -r FFmpeg-of-the-Android-app
+          ls -l
+          test "$(ls | wc -l)" -eq 11 # three programs for three systems, the app and the source of its FFmpeg
+        env:
+          VERSION: ${{ inputs.version }}
+      - name: Make the draft
+        run: |
+          python3 tools/release_notes.py "$VERSION" > notes.md
+          options=(--draft --target "$GITHUB_SHA" --title "Vexxed $VERSION" --notes-file notes.md)
+          case "$VERSION" in *-*) options+=(--prerelease) ;; esac
+          gh release create "v$VERSION" packages/* "${options[@]}"
+          echo "The draft is on the [releases page]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases). Test its files, then publish it." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}

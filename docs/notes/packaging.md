@@ -14,6 +14,23 @@ The macOS app runs on the version of macOS that built it or newer. It is not not
 All three package builds require FFmpeg for PlayStation 2 and Xbox movies. Dawn and nod come to the build
 without license files, so theirs are kept in `assets/licenses`.
 
+It packages [Vexxed Level Editor](editor.md) and [Vexxplorer](vexxplorer.md), too, and starts each of them for 15 seconds.
+
+## Making a release
+
+The workflow [**Release**](https://github.com/lester0310/Vexxed/actions/workflows/release.yml) builds every download from one commit and puts
+them into a draft. Nobody but the owners of the repository sees a draft.
+
+1. Push `main` and wait until **Build** has passed.
+2. Open **Release**, press **Run workflow**, and give the version without a `v`, such as `0.1.0-beta`. A version with a `-` becomes a pre-release.
+3. Open the draft on the [releases page](https://github.com/lester0310/Vexxed/releases) and [test its files](next-steps.md#test-the-packages).
+4. Press **Publish release**. GitHub makes the tag `v0.1.0-beta` only then.
+
+If a test fails, delete the draft, repair the fault and start again. The draft holds 11 files: the game, the editor and Vexxplorer for
+Windows, Linux and macOS, the Android app, and the source of the FFmpeg in that app, [as its license asks](ffmpeg.md#releasing-a-build-that-has-it).
+The workflow stops if the Android key is missing. The text comes from the part of the [changelog](../../CHANGELOG.md) with the same version, or from "Not released yet" if
+there is none (`tools/release_notes.py`).
+
 ## Android
 
 ```bash

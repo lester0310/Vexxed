@@ -45,6 +45,8 @@ Get the file for your system from the **[releases page](https://github.com/leste
 | macOS | `.dmg`: drag Vexxed into Applications | A Mac with Apple silicon and macOS 26 or later |
 | Android | `.apk`: open it and allow the installation | Android 10 or later on 64-bit ARM |
 
+The release also has the [tools](#tools), **Vexxed Level Editor** and **Vexxplorer**, for Windows, Linux and macOS. You do not need them to play.
+
 - **macOS** asks before it opens Vexxed the first time, because the app is not notarized by Apple. Allow it under
   *System Settings > Privacy & Security*.
 - **Windows** may show a SmartScreen warning, because the program is not signed.

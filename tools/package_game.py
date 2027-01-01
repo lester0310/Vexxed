@@ -24,6 +24,7 @@ OWN_LICENSES = ROOT / "assets" / "licenses"  # of libraries that come to the bui
 PREBUILT = ("dawn", "nod")
 HOMEBREW_OPT = Path("/opt/homebrew/opt")
 HOMEBREW_PACKAGES = {
+    "libSDL3": "sdl3",
     "libbrotlicommon": "brotli",
     "libbrotlidec": "brotli",
     "libbrotlienc": "brotli",

@@ -29,6 +29,7 @@ class PackageProgramsTests(unittest.TestCase):
             (self.build / name).write_text(name)
             (self.build / f"{name}.exe").write_text(name)
         self.editor = dataclasses.replace(package_editor.EDITOR, notices=write_notice)
+        self.explorer = dataclasses.replace(package_explorer.EXPLORER, notices=write_notice)
 
     def names(self, program):
         with patch.object(package_explorer.shutil, "which", return_value=None):
@@ -49,10 +50,10 @@ class PackageProgramsTests(unittest.TestCase):
         self.assertIn('"$PREFIX/bin/vexxed-editor"\n', script)
 
     def test_explorer_is_alone(self):
-        linux, windows, script = self.names(package_explorer.EXPLORER)
+        linux, windows, script = self.names(self.explorer)
         self.assertIn("Vexxplorer/vexxplorer", linux)
         self.assertNotIn("Vexxplorer/vexxed", linux)
-        self.assertEqual(windows, {"Vexxplorer/vexxplorer.exe", "Vexxplorer/LICENSE"})
+        self.assertEqual(windows, {"Vexxplorer/vexxplorer.exe", "Vexxplorer/LICENSE", "Vexxplorer/licenses/one"})
         self.assertIn('"$PREFIX/share/applications/vexxplorer.desktop"\n', script)
 
     def test_a_missing_program_stops_it(self):

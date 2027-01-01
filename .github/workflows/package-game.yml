@@ -1,7 +1,13 @@
 name: Package Vexxed
 
-# By hand only, and nothing is released: the packages are attached to the run.
+# The game, the level editor and Vexxplorer. By hand, nothing is released: the packages are attached to the run.
+# The workflow Release calls it, too.
 on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       version:
@@ -20,9 +26,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows, os: windows-2022 }
-          - { name: Linux, os: ubuntu-24.04 }
-          - { name: macOS, os: macos-26 }
+          - { name: Windows, os: windows-2022, package: zip }
+          - { name: Linux, os: ubuntu-24.04, package: AppImage }
+          - { name: macOS, os: macos-26, package: dmg }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -114,6 +120,21 @@ jobs:
             build/packages/*.zip
             build/packages/*.AppImage
           if-no-files-found: error
+      # In a folder of their own, as the steps for the game take every package in build/packages
+      - name: Package the tools
+        shell: bash
+        run: |
+          options=(--version "${VERSION%%-*}" --out-dir build/tools)
+          [ "$RUNNER_OS" != Linux ] || options+=(--appimagetool /tmp/appimagetool)
+          python3 tools/package_editor.py "${options[@]}"
+          python3 tools/package_explorer.py "${options[@]}"
+        env:
+          VERSION: ${{ inputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tools-${{ matrix.name }}
+          path: build/tools/*.${{ matrix.package }}
+          if-no-files-found: error
       # Starts the packed program without a disc, which shows the setup screen, and takes a picture of it
       - name: Start it (Linux)
         if: runner.os == 'Linux'
@@ -149,6 +170,44 @@ jobs:
           sleep 20
           screencapture -x build/started/macOS.png || true
           kill -0 $program && kill $program
+      - name: Start the tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          for tool in Vexxed-Level-Editor Vexxplorer; do
+            TOOL=$tool xvfb-run -a -s "-screen 0 1400x900x24" bash -c '
+              ./build/tools/$TOOL-*.AppImage & program=$!
+              sleep 15
+              import -window root build/started/$TOOL-Linux.png
+              kill -0 $program && kill $program'
+          done
+      - name: Start the tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          foreach ($tool in @(@("Vexxed-Level-Editor", "vexxed-editor"), @("Vexxplorer", "vexxplorer"))) {
+            Expand-Archive (Get-Item "build/tools/$($tool[0])-*.zip") build/unpacked-tools
+            $program = Start-Process "build/unpacked-tools/$($tool[0])/$($tool[1]).exe" -PassThru
+            Start-Sleep 15
+            $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+            [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+            $picture.Save("$PWD/build/started/$($tool[0])-Windows.png")
+            if ($program.HasExited) { throw "$($tool[0]) ended with code $($program.ExitCode)" }
+            Stop-Process $program
+          }
+      - name: Start the tools (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p build/unpacked-tools
+          for package in build/tools/*.zip; do ditto -x -k "$package" build/unpacked-tools; done
+          for program in "Vexxed Level Editor.app/Contents/MacOS/vexxed-editor" Vexxplorer.app/Contents/MacOS/vexxplorer; do
+            "build/unpacked-tools/$program" & started=$!
+            sleep 15
+            screencapture -x "build/started/$(basename "$program")-macOS.png" || true
+            kill -0 $started && kill $started
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

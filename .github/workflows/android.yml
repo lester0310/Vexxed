@@ -1,7 +1,17 @@
 name: Android
 
-# Nothing is released: the app is attached to the run.
+# Nothing is released: the app is attached to the run. The workflow Release calls it, too.
 on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+    secrets:
+      ANDROID_KEYSTORE:
+        required: true
+      ANDROID_KEY_PASSWORD:
+        required: true
   push:
     branches: [main]
   pull_request:

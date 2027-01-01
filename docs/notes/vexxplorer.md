@@ -69,4 +69,4 @@ python3 tools/package_explorer.py --build-dir build/release --out-dir build/pack
 The `.github/workflows/package-explorer.yml` workflow automates packaging across all three platforms and starts each packed program once:
 
 - A push to `tool/explorer`, or a manual start, only makes downloads on the page of the run.
-- A tag `explorer-v*` also publishes them as a release.
+- A tag `explorer-v*` also publishes them as a release of their own, at once. The [releases of Vexxed](packaging.md#making-a-release) have Vexxplorer, too.

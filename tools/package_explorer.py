@@ -39,7 +39,20 @@ class Program:
         return files
 
 
-EXPLORER = Program("Vexxplorer", "vexxplorer")
+def write_notices(build_dir: Path, folder: Path, libraries: Path | None) -> None:
+    """The licenses of all that is in the package, as for the game."""
+    from package_game import copy_ffmpeg_notices, copy_homebrew_licenses, copy_licenses, copy_system_licenses  # it imports this file
+
+    licenses = folder / "licenses"
+    copy_licenses(build_dir, licenses)
+    copy_ffmpeg_notices(folder / "FFmpeg")
+    if libraries and libraries.name == "Frameworks":
+        copy_homebrew_licenses(libraries.parent.parent, licenses)
+    elif libraries:
+        copy_system_licenses(libraries, licenses)
+
+
+EXPLORER = Program("Vexxplorer", "vexxplorer", notices=write_notices)
 
 LINUX_SYSTEM_PREFIXES = (
     "linux-vdso",
