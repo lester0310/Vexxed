@@ -19,7 +19,8 @@ void SetPosition(Matrix& matrix, const Vector& position) {
 // The sun and the moon are flat pictures that always face the camera, far away.
 Matrix PlaceSun(const Level::Backdrop::Orbit& orbit, const Vector& camera, float dayFraction, float seconds) {
   constexpr float kDistance = 500, kShortest = 0.05f;
-  const float angle = 2 * kPi * (orbit.period <= 0 ? dayFraction + orbit.phase : (seconds + orbit.phase) / orbit.period);
+  // CSun::Setup: `SunT` is an angle in degrees, whether the sun goes with the day or in its own time.
+  const float angle = 2 * kPi * (orbit.period <= 0 ? dayFraction : seconds / orbit.period) + orbit.phase / kDegrees;
   const Vector way = Transform(PlaceObject({}, orbit.tilt, {1, 1, 1}),
                                {std::cos(angle) * orbit.radiusX, 0, std::sin(angle) * orbit.radiusZ});
   const float factor = kDistance / std::max(std::hypot(way[0], way[1], way[2]), kShortest);

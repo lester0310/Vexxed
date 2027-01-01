@@ -80,7 +80,7 @@ void Creature::EnterMonster(CreatureMode before, Context& context) {
       m_aim = *prey;
     break;
   case CreatureMode::Flank:
-    if (before != CreatureMode::Flank) {
+    if (beast.flanksFor < 0) { // EnterFlankMode: after a slap or a stab it goes on with the walk that it had begun
       beast.flanksFor = 0;
       beast.side = Happens(context.random, 0.5f) ? 1.0f : -1.0f;
     }
@@ -141,7 +141,7 @@ bool Creature::AttacksAsMonster(Context& context) {
   if (!prey.canBeHurt)
     return false;
   const float distance = FlatDistance(prey.position, position);
-  if (beast.fireIn <= 0) {
+  if (beast.fireIn <= 0 || prey.isHanging) { // IsPlayerInLedgeGrabMode: at a ledge he cannot get away from the fire
     if (health < 3 && (health < 2 || Happens(context.random, 0.5f)))
       beast.repeats = 4;
     if (distance >= kLeastFire)
@@ -196,14 +196,17 @@ void Creature::HuntAsMonster(Context& context) {
   // It walks around him.
   constexpr float kFlanksFor = 2.5f, kSpeed = 3.5f, kAhead = 3.5f;
   if ((beast.flanksFor += kStep) > kFlanksFor) {
+    beast.flanksFor = -1;
     beast.approachesFor = Draw(context.random, kApproachFor);
     return Enter(CreatureMode::Approach, context);
   }
   const Vector out = Direction(Flat(position - prey.position), Forward() * -1);
   const float nearer = std::clamp(m_settings->flankDistance - distance, -1.0f, 1.0f);
   const Vector way = Direction(Vector{out[2], 0, -out[0]} * beast.side + out * nearer, out);
-  if (m_ring.radius > 0 && FlatDistance(position + way * kAhead, m_ring.middle) > m_ring.radius && Dot(way, position - m_ring.middle) > 0)
+  if (m_ring.radius > 0 && FlatDistance(position + way * kAhead, m_ring.middle) > m_ring.radius && Dot(way, position - m_ring.middle) > 0) {
+    beast.flanksFor = -1;
     return Enter(CreatureMode::JumpTurn, context);
+  }
   if (!AttacksAsMonster(context))
     m_carried = m_carried + way * (kSpeed * kStep);
 }

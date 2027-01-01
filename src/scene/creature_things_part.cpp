@@ -41,11 +41,19 @@ namespace vexxed {
 
 vexxed::Prey VexxAsPrey(const vexxed::Vexx& vexx) {
   const bool isSneaking = vexx.action == vexxed::Vexx::Action::Move && vexx.averageSpeed < 2;
-  vexxed::Prey prey{vexx.position, vexx.yaw, !vexx.SeemsHurt(), !vexx.IsDying(), vexx.IsUnderWater() || vexx.IsAtSurface(), isSneaking, vexx.IsHanging(), vexx.IsFallingDown(), 0};
-  prey.isInvincible = vexx.isInvincible;
-  prey.isTarget = vexx.IsTarget();
-  prey.passes = vexx.IsFlying();
-  return prey;
+  // Each field by its name: a list in the order of the fields put the values into the wrong ones when fields were added in the middle.
+  return {.position = vexx.position,
+          .yaw = vexx.yaw,
+          .canBeHurt = !vexx.SeemsHurt(),
+          .isThere = !vexx.IsDying(),
+          .isTarget = vexx.IsTarget(),
+          .isInvincible = vexx.isInvincible,
+          .passes = vexx.IsFlying(),
+          .isInWater = vexx.IsUnderWater() || vexx.IsAtSurface(),
+          .isSneaking = isSneaking,
+          .isHanging = vexx.IsHanging(),
+          .canBounce = vexx.IsFallingDown(),
+          .isOnGround = vexx.onGround};
 }
 
 std::optional<vexxed::CreatureThings::Owner> FindOwner(const Scene& scene, std::size_t object) {

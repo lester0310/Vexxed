@@ -82,6 +82,13 @@ bool LevelLinks::BringPlatformBack(const Platform& platform) {
   return true;
 }
 
+// CActor::TurnOn and TurnOff, which the answers "go" and "stop" call: the object is on or off then, and its links hear of it.
+void LevelLinks::SwitchPlatform(std::size_t object, bool isOn) {
+  m_objects[object].holdsCounters = !isOn;
+  if (std::exchange(m_objects[object].state.isOn, isOn) != isOn)
+    Handle(object, isOn ? CauseKind::TurnedOn : CauseKind::TurnedOff);
+}
+
 // DoEmbarkationResponse and DoDisembarkationResponse
 void LevelLinks::AnswerEntering(Platform& platform) {
   using Entered = PlatformSettings::Entered;
@@ -91,6 +98,7 @@ void LevelLinks::AnswerEntering(Platform& platform) {
   case Entered::Stops:
     if (follower.Path())
       follower.Do(platform.settings->whenEntered == Entered::Goes ? PathFollower::kGo | PathFollower::kNeverStopAt : PathFollower::kStop, {});
+    SwitchPlatform(platform.object, platform.settings->whenEntered == Entered::Goes);
     Work(platform.object);
     break;
   case Entered::Falls: DropPlatform(platform); break;
@@ -110,6 +118,7 @@ void LevelLinks::AnswerLeaving(Platform& platform) {
   case Left::Stops:
     if (follower.Path())
       follower.Do(platform.settings->whenLeft == Left::Goes ? PathFollower::kGo | PathFollower::kNeverStopAt : PathFollower::kStop, {});
+    SwitchPlatform(platform.object, platform.settings->whenLeft == Left::Goes);
     Work(platform.object);
     break;
   case Left::GoesToStart:

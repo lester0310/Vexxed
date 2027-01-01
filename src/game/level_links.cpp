@@ -85,7 +85,7 @@ bool TestDay(const LinkParameters& parameters, int now) {
   }
 }
 
-// CTimeOfDayRangeLinkCause for ranges that come every day or every hour. Those of one certain day are not supported.
+// CTimeOfDayRangeLinkCause for ranges of every day or every hour; those of one certain day are not supported. "C": without it 4, the time comes into the range; 0 stands for 20.
 bool DayRangeFits(const LinkParameters& parameters, int before, int now) {
   const bool everyHour = parameters.Integer("h") < 0;
   if (parameters.Integer("d") >= 0)
@@ -99,7 +99,7 @@ bool DayRangeFits(const LinkParameters& parameters, int before, int now) {
   };
   const bool is = isInside(now), was = before >= 0 && isInside(before);
   const std::uint32_t change = before < 0 ? (is ? 65 : 130) : is == was ? 0 : is ? 5 : 10;
-  return (parameters.Bits("c") & change) != 0;
+  return ((!parameters.Has("c") ? 4 : parameters.Bits("c") == 0 ? 20 : parameters.Bits("c")) & change) != 0;
 }
 
 // What a character does at first; the same rule as for the animation that Level gives to it. INFERRED for the links.
@@ -183,8 +183,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
     object.faces = from.facing.IsOn();
     state.scale = type.widget ? Vector{1, 1, 1} : from.scale; // CWidget::Begin: that of a widget is its size on the screen
     state.opacity = from.opacity;
-    state.hiddenFor = from.hiddenFor;
-    state.heldFor = from.heldFor;
+    state.hiddenFor = from.hiddenFor; state.heldFor = from.heldFor;
     state.isRendered = from.isRendered;
     state.renderFlags = from.renderFlags.value_or(type.renderFlags);
     state.health = from.health.value_or(type.health); state.maxHealth = from.maxHealth.value_or(type.maxHealth); state.minDamage = from.minDamage.value_or(type.minDamage);
@@ -1303,6 +1302,7 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
       next.isRendered = (next.isRendered || (on & kRendered) != 0) && (off & kRendered) == 0;
       next.isSolid = (next.isSolid || (on & kCollision) != 0) && (off & kCollision) == 0;
       next.mayBeCarried = (next.mayBeCarried || (on & kCarriable) != 0) && (off & kCarriable) == 0;
+      SwitchWorks(next, on, off);
       next.isUpdated = (next.isUpdated && (on & kNeverUpdates) == 0) || (off & kNeverUpdates) != 0;
       break;
     }
@@ -1625,7 +1625,7 @@ void LevelLinks::ChangeHistory(std::size_t target, const LinkParameters& paramet
   }
   constexpr int kReset = 2, kResetUnsaved = 14;
   if (action == kResetUnsaved || (action == kReset && item == 0 && (file.empty() || file == "data\\history\\game.hst")))
-    ForgetInstanceValues();
+    ForgetInstanceValues(), ForgetLeftBehind();
   // CGame::ResetHistories. Nobody is told. The original takes all files, also if the event names one. Only the menu for the hearts names one,
   // and its other values must live until the hub has seen them, so here it is only that file.
   if (action == kResetUnsaved && m_passingValues)

@@ -51,7 +51,7 @@ public:
     // See LevelLinks::Output.
     std::function<void(std::size_t object, const LinkEvent&)> spawn{}, throwIt{};
     std::function<void(std::size_t object, const std::shared_ptr<const LinkedLevel::Type>&)> become{};
-    std::function<void(std::size_t object, const std::string& message)> say{};
+    std::function<void(std::size_t object, const std::string& message, std::size_t subject)> say{}; // subject: whom it is about, or kNone
     LevelLinks::Output* menus = nullptr; // gets what only menus can do; must stay where it is
     std::function<void(const LevelLinks::Output::VexxOrder&)> orderVexx{};
     std::function<bool(std::size_t object, float amount, HarmKind)> hurtVexx{};
@@ -244,9 +244,9 @@ private:
     if (m_scene.spawn)
       m_scene.spawn(object, event);
   }
-  void Say(std::size_t object, const std::string& message, std::size_t /*subject*/) override {
+  void Say(std::size_t object, const std::string& message, std::size_t subject) override {
     if (m_scene.say)
-      m_scene.say(object, message);
+      m_scene.say(object, message, subject);
   }
   void Command(std::size_t object, const Vector& place) override {
     if (m_scene.command)

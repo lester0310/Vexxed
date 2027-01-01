@@ -557,15 +557,19 @@ static void TestHistoryAndConditions() {
   };
   scene.Add({LinkOf(Cause("Setup"), {is(0), Sound(), hist(3)}), LinkOf(changed(3), {is(2), Sound()}), LinkOf(changed(4), {Sound(2)}),
              LinkOf(Cause("Todr", {Value("c", 1), Value("d", -1), Value("h", 21), Value("hc", 6)}), {Sound(2)}),
+             LinkOf(Cause("Todr", {Value("d", -1), Value("h", 21), Value("hc", 6)}), {Sound()}), // without "C": when the night begins
+             LinkOf(Cause("Todr", {Value("c", 0), Value("d", -1), Value("h", 21), Value("hc", 6)}), {Sound()}), // 0 stands for 20
              LinkOf(Heard("night"), {Event("lc_tod", {Value("c", 0), Words("t1", "T21:30"), Words("t2", "T03:30")}), Event("Hide")}),
              LinkOf(Cause("Level.", {Value("an", 1024)}), {NameTo(1, "night")})});
   scene.Add({});
   scene.AddVexx();
   scene.Step();
   CHECK(scene.log.sounds[1] == 2 && scene.log.sounds[2] == 0);
+  const int before = scene.log.sounds[1];
   scene.day = 22 / 24.0f;
   scene.Step();
   CHECK(scene.log.sounds[2] == 1 && scene.Get(1).IsActive());
+  CHECK(scene.log.sounds[1] == before + 2);
   scene.day = 1 / 24.0f; // after midnight: still the same night
   scene.Step(); // now the camera is there
   CHECK(scene.log.sounds[2] == 1 && !scene.Get(1).IsActive());

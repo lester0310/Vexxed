@@ -13,11 +13,11 @@ using namespace vector_math;
 using namespace creature_helpers;
 
 // HandleHey
-void Creature::Hear(std::string_view message, const Prey* prey) {
+void Creature::Hear(std::string_view message, const Prey* prey, bool isAboutVexx) {
   if (m_settings->species == Species::Sumo)
     return HearRound(message);
   if (IsMummy())
-    return HearMummy(message);
+    return HearMummy(message, isAboutVexx);
   if (IsYabu())
     return HearOrder(message);
   if (IsLastYabu())
@@ -211,11 +211,12 @@ bool Creature::AdvanceDog(Context& context) {
         dog.next = dog.last = WayPoints::kNone;
         dog.way.clear();
       }
+      // GuardRoom: only who falls into his room can stun him. Once Vexx stands there it is too late, until he has left the room.
       if (dog.hunts)
         HuntPrey(context);
       else
         WalkAround(context);
-      dog.canBeStunned = dog.canBeStunned || !dog.hunts;
+      dog.canBeStunned = dog.hunts ? dog.canBeStunned && !context.prey->isOnGround : true;
     }
   }
   yaw = std::remainder(yaw, 2 * kPi);

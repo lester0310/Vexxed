@@ -105,6 +105,7 @@ public:
     bool isUpdated = true; // else it stands still, also its animation
     bool isOn = true;
     bool mayBeCarried = true; // the setting 0x100000, for things that Vexx can lift
+    std::int8_t bounces = -1, harms = -1; // the settings 1 and 2, once a link has set them: 0 or 1. Below 0: as the level says
     std::uint32_t renderFlags = 0; // CActorDrawInfo::a_rnf
     float health = 0, maxHealth = 0, minDamage = 0; // CActorHealth
     std::string_view mode; // what it does; empty: nothing special
@@ -305,7 +306,11 @@ public:
     Vector position{}, degrees{};
     LinkedLevel::OwnValue own;
   };
-  void SetLeftBehind(std::vector<LeftBehind>* left) { m_leftBehind = left; }
+  // `forgetAll`: empties the lists of all levels. CJinxedGame::ResetHistories does that: after a death nothing is left anywhere.
+  void SetLeftBehind(std::vector<LeftBehind>* left, std::function<void()> forgetAll = {}) {
+    m_leftBehind = left;
+    m_forgetLeftBehind = std::move(forgetAll);
+  }
   // What the event "Hist" sets back when Vexx dies; see SavedGames::PassingValues
   void SetPassingValues(const SavedValues* values) { m_passingValues = values; }
   // The animation of an object went on, in seconds. For those in LinkedLevel::Type::links.timed; call it after Update.
@@ -518,6 +523,7 @@ private:
   Platform* PlatformOf(std::size_t object); // null if it does nothing
   void EnterPlatform(std::size_t object);
   void LeavePlatform(std::size_t object);
+  void SwitchPlatform(std::size_t object, bool isOn);
   void AnswerEntering(Platform& platform);
   void AnswerLeaving(Platform& platform);
   void DropPlatform(const Platform& platform);
@@ -540,6 +546,10 @@ private:
     float untilNext = 0;        // seconds until it can hurt again
     bool isTouched = false;
   };
+  // The settings 1 and 2 of CActor::HandleCollisionToActor: they, not "turned on", say whether a bouncer and a damager work.
+  bool Bounces(std::size_t object) const;
+  bool Harms(std::size_t object) const;
+  static void SwitchWorks(State& state, std::uint32_t on, std::uint32_t off);
   void HurtVexx(Harm& harm, float amount);
   void HurtCreatures(Harm& harm, float amount);
   void HurtObjects(Harm& harm, float amount);
@@ -657,6 +667,7 @@ private:
   int InstanceValue(std::size_t object) const;
   void SetInstanceValue(std::size_t object, int value);
   void ForgetInstanceValues();
+  void ForgetLeftBehind();
   std::pair<std::string, int> ValueOf(std::size_t object, const std::string& file, int item) const; // without them, its own
   void Spawn(std::size_t self, const LinkEvent& event, std::size_t target);
   void SpawnAtCamera(std::size_t self, const LinkEvent& event);
@@ -733,6 +744,7 @@ private:
   int m_language = 2; // British
   const SavedValues* m_firstValues = nullptr;
   std::vector<LeftBehind>* m_leftBehind = nullptr;
+  std::function<void()> m_forgetLeftBehind;
   const SavedValues* m_passingValues = nullptr;
   SavedValues m_history;
   LevelFog m_fog = m_level.fog;

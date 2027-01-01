@@ -282,7 +282,7 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
         if (scene.creatures)
           scene.creatures->becoming.emplace_back(object, type);
       },
-      [&scene](std::size_t object, const std::string& message) {
+      [&scene](std::size_t object, const std::string& message, std::size_t subject) {
         if (!scene.vexx)
           return;
         if (message == "MakePlayerRunAI") // to the region that begins the scene; this is its name
@@ -295,8 +295,11 @@ void LoadReactions(vexxed::GameFiles& files, TextureCache& cache, const std::vec
           return;
         const vexxed::Prey prey = VexxAsPrey(scene.vexx->play.Get());
         for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
+          if (scene.creatures->shows[i].object == object && scene.creatures->all.Get(i).IsSumo() && message == "Entered" && subject == scene.vexxEffects->object)
+            scene.reactions->Links().SetSaved("data\\history\\game.hst", 127, 1); // CSumo::HandleHey: Vexx has been in the ring
+        for (std::size_t i = 0; i < scene.creatures->shows.size(); ++i)
           if (scene.creatures->shows[i].object == object)
-            scene.creatures->all.Hear(i, message, &prey);
+            scene.creatures->all.Hear(i, message, &prey, subject == vexxed::LinkedLevel::kNone || subject == scene.vexxEffects->object);
       },
       scene.menus ? scene.menus : scene.menusOnTop,
       [&scene](const vexxed::LevelLinks::Output::VexxOrder& order) {

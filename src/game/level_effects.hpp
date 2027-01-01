@@ -190,6 +190,7 @@ struct LinkedLevel {
     bool isUpdated = true; // else it stands still until a link sets this
     bool spinsOnOwnAxes = false; // RelRot
     bool crushes = false; // Vexx, if it moves against him and he cannot get out of its way
+    bool bounces = true, harms = true; // the settings 1 and 2: its bouncer and its damager work. A link can change them
     bool isOn = true; // else it waits until something turns it on: a region then tells nobody who is inside
     float opacity = 1;
     // What `place` is made of; angles in degrees

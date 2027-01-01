@@ -200,6 +200,7 @@ bool Creature::TurnsNow() const {
   case Species::ShadowCreep: return m_mode != CreatureMode::Attack && !m_looksAway;
   case Species::ShadowMinion: return m_mode != CreatureMode::SwingLow && m_mode != CreatureMode::SwingHigh;
   case Species::Krunk: return m_mode != CreatureMode::Recover;
+  case Species::Moddax: return m_mode != CreatureMode::Attack; // MovesTowardsTargetDuringAttack: it bites where it looked
   case Species::Sliph: return m_mode == CreatureMode::Idle || m_mode == CreatureMode::ComeOut;
   case Species::Sumo: return false; // see AdvanceSumo
   case Species::Mummy: return !IsRolling(); // see RollOn
@@ -227,6 +228,22 @@ bool Creature::MovesNow() const {
   case Species::Snuffle: return !IsBlowing();
   case Species::Sumo: return m_mode == CreatureMode::Approach || m_mode == CreatureMode::Patrol || m_mode == CreatureMode::Return || m_mode == CreatureMode::Attack;
   default: return true;
+  }
+}
+
+// PlayerBounceOffOfHeadEffect is in CCreature::HandleCollisionWithPlayer. Those that replace that function have no such head: the
+// Shadow Wraiths and Creeps, the Flopper, the TikTok and the ghosts; the Krunk in its attack and the Yabu Guard behind its axe.
+bool Creature::HasHeadToJumpOn() const {
+  switch (m_settings->species) {
+  case Species::ShadowWraith:
+  case Species::ShadowCreep:
+  case Species::YabuWraith:
+  case Species::YabuWraith2:
+  case Species::Flopper:
+  case Species::TikTok: return false;
+  case Species::Krunk: return m_mode != CreatureMode::Attack;
+  case Species::YabuGuard: return m_mode != CreatureMode::Evade;
+  default: return !IsGhost() && !m_settings->swims;
   }
 }
 

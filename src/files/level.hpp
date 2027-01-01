@@ -54,7 +54,7 @@ struct Level {
     enum class Kind { AtCamera, ColorSphere, Sun, WithOffset };
     struct Orbit { // of a sun or a moon
       float period = 0; // seconds; 0: one day of the game
-      float phase = 0;  // of that time: in seconds, or in days
+      float phase = 0;  // where it is at first, in degrees
       float radiusX = 0, radiusZ = 0;
       std::array<float, 3> tilt{}; // degrees
     };

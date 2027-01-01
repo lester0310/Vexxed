@@ -97,7 +97,7 @@ void LevelLinks::UpdateBounces(float seconds) {
   for (Bounce& bounce : m_bounces) {
     bounce.untilNext = std::max(bounce.untilNext - seconds, 0.0f);
     const State& state = m_objects[bounce.object].state;
-    if (bounce.untilNext > 0 || !state.IsActive() || !state.isOn || m_vexx.object == kNone ||
+    if (bounce.untilNext > 0 || !state.IsActive() || !Bounces(bounce.object) || m_vexx.object == kNone ||
         std::none_of(m_vexx.touches.begin(), m_vexx.touches.end(), [&](const Touch& touch) { return touch.object == bounce.object; }))
       continue;
     const BounceSettings& settings = *bounce.settings;
