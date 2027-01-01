@@ -26,6 +26,9 @@ Decompiled.
 - At the end: the value 29 shows "Round Over", 28 "Vexx Wins!" (only in the last round). With fewer points than every shadow, Vexx has to leave (`PlayerLost`), and the rounds
   begin again. With the most points in the third round, the heart appears. If he is neither the best nor the last, the round counts all the same; in the third round it is
   then played again.
+- The loser dies: when the round is over, the player with the fewest points (the first such shadow, or Vexx if he has fewer than every shadow) falls dead as soon as he stands on the ground (`CStateHold::Update` of `CWaitForRespawnAI`, `MiniGame::HoldPlayers` here). Nothing protects him from it. The point where a losing shadow began ends with it. In these levels a death costs no life and loads nothing; when it is Vexx, the links of the referee send him out.
+- After a round everybody is held (`CWaitForRespawnAI`): no speed sideways, and who is in the air only falls. Who is below the arena at that moment comes back at once.
+  Who falls later stays below, except after the last round: then he comes back after 1 second, so that Vexx can reach the heart.
 - A shadow goes to the neighbor for which it turns least, waits 0.2 seconds before a sharp turn, and jumps over gaps. It moves with the same code as Vexx (class `Vexx`), with
   a stick that the rules push.
 
@@ -56,8 +59,8 @@ The rounds, points and texts are those of the falling tiles. The numbers below a
 - In the original the third round without a win is not clear from the code: the value 21 would become 3 and then 4. Here at most three rounds count.
 - The original has a camera for small games that keeps all players in view (`MiniGameCameraBehavior.cpp`). Nobody ever sees it: the cameras of these four levels are
   always on, and win over it. So the port does not have it.
-- After the last round Vexx can move again when the heart appears.
-- Shadows and Vexx go through each other. Vexx can throw a shadow off the tiles with his claws, but with the tiles the shadows never strike. A tile that somebody touches only from the side does not fall because of a shadow.
+- After the last round Vexx can move again as soon as he stands on the ground, as in the original (`IsFinished`).
+- Shadows and Vexx push each other apart (`MiniGame::SeparatePlayers`); nobody collides with a dead player. Vexx can throw a shadow off the tiles with his claws, but with the tiles the shadows never strike. A tile that somebody touches only from the side does not fall because of a shadow.
 - The shadows throw no shadow, and make no sound.
 - Rings: in the original, a shadow looks at itself by mistake when it asks whether another one wants a ring, and the third slash throws along x only. Here both do what was meant.
 - Rings: `KnockupStrong` is 40, but Vexx can move no faster than 30 (`fMaxSpeed`), so a throw is cut to 30. That is *inferred*. Who is struck flies about 16 high, and often off the arena.

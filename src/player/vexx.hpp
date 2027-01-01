@@ -170,6 +170,10 @@ public:
   void Guard(bool isGuarded) { m_isGuarded = isGuarded; }
   void DropFromLedge() { if (IsHanging()) LetGo(0, 0); }
   void Kill(const VexxSettings& settings); // a link says that he has no health any more
+  // He has lost a round of a small game: CStateHold::Update sets his health to 0. It is no blow, so he does not cry and nothing protects him.
+  void Lose();
+  // After that round CWaitForRespawnAI holds every player: no speed sideways, and in the air he only falls (mode FALL), whatever he did.
+  void HoldAfterRound();
   void Protect(bool isProtected) { m_isProtected = isProtected; } // a link does this, for example in water that is too cold for others
   float UnhurtableFor() const { return IsDying() ? 0 : m_unhurtable; } // seconds after a hit
   void ClearHitStun() { m_unhurtable = 0; }                            // CMiniGameReferee::Update

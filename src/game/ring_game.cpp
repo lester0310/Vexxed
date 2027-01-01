@@ -25,6 +25,7 @@ std::optional<RingGame> RingGame::Find(const LinkedLevel& level, int rounds, std
   RingGame game;
   game.m_random.seed(seed);
   std::array<std::optional<Vector>, 6> points;
+  std::array<std::size_t, 6> objects{};
   std::optional<Round> arena;
   const auto round = [](const LinkedLevel::Object& object) { return Round{object.position, object.scale[0] / 2, object.scale[1] / 2}; };
   for (std::size_t i = 0; i < level.objects.size(); ++i) {
@@ -38,8 +39,10 @@ std::optional<RingGame> RingGame::Find(const LinkedLevel& level, int rounds, std
       game.m_hole = round(object);
     }
     for (std::size_t point = 0; point < points.size(); ++point)
-      if (SameName(object.name, "VexxPoint" + std::to_string(point + 1)))
+      if (SameName(object.name, "VexxPoint" + std::to_string(point + 1))) {
         points[point] = object.position;
+        objects[point] = i;
+      }
   }
   if (game.m_referee == kNone || !arena)
     return std::nullopt;
@@ -77,6 +80,7 @@ std::optional<RingGame> RingGame::Find(const LinkedLevel& level, int rounds, std
     if (static_cast<int>(i) >= shadows)
       continue;
     Shadow shadow;
+    shadow.point = objects[i];
     shadow.home = *points[i];
     shadow.body.position = shadow.goal = shadow.home + Vector{0, kAboveGround, 0};
     shadow.body.yaw = YawTo(shadow.home, game.m_middle);
@@ -406,6 +410,7 @@ void RingGame::Step(const VexxSettings& settings, const Level& level, const Vexx
   players.reserve(m_shadows.size());
   for (Shadow& shadow : m_shadows)
     players.push_back(&shadow);
+  HoldPlayers(vexx, players);
   SeparatePlayers(level.solids, vexx.position, players);
 }
 

@@ -17,6 +17,7 @@ std::optional<TileGame> TileGame::Find(const LinkedLevel& level, int rounds) {
   constexpr std::array kPoints{"VexxPoint1", "VexxPoint2", "VexxPoint3"};
   TileGame game;
   std::array<std::optional<Vector>, kPoints.size()> points;
+  std::array<std::size_t, kPoints.size()> objects{};
   for (std::size_t i = 0; i < level.objects.size(); ++i) {
     const auto& object = level.objects[i];
     if (SameName(object.type->code, "MiniGame: FallAwayReferee"))
@@ -24,8 +25,10 @@ std::optional<TileGame> TileGame::Find(const LinkedLevel& level, int rounds) {
     else if (SameName(object.type->code, "MiniGame: FallAwayPlatform"))
       game.m_tiles.push_back({i, object.position, {}});
     for (std::size_t point = 0; point < kPoints.size(); ++point)
-      if (SameName(object.name, kPoints[point]))
+      if (SameName(object.name, kPoints[point])) {
         points[point] = object.position;
+        objects[point] = i;
+      }
   }
   if (game.m_referee == kNone || game.m_tiles.empty())
     return std::nullopt;
@@ -42,6 +45,7 @@ std::optional<TileGame> TileGame::Find(const LinkedLevel& level, int rounds) {
     if (!points[static_cast<std::size_t>(i)])
       continue;
     Shadow shadow;
+    shadow.point = objects[static_cast<std::size_t>(i)];
     shadow.body.position = *points[static_cast<std::size_t>(i)] + Vector{0, kAboveGround + 0.05f, 0};
     shadow.body.yaw = YawTo(shadow.body.position, middle);
     game.m_shadows.push_back(shadow);
@@ -285,6 +289,7 @@ void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx
   players.reserve(m_shadows.size());
   for (Shadow& shadow : m_shadows)
     players.push_back(&shadow);
+  HoldPlayers(vexx, players);
   SeparatePlayers(level.solids, vexx.position, players);
 }
 

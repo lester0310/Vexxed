@@ -179,6 +179,20 @@ void Play::ChangePower(std::string_view mode) {
     m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
 }
 
+void Play::Lose() {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.Lose();
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
+void Play::HoldAfterRound() {
+  const Vexx::Action before = m_vexx.action;
+  m_vexx.HoldAfterRound();
+  if (m_vexx.action != before)
+    m_changesBetween.push_back({before, m_vexx.action, m_vexx.onGround});
+}
+
 void Play::Kill(const VexxSettings& settings) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Kill(settings);

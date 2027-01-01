@@ -35,7 +35,8 @@ public:
   };
   struct Shadow : Player, Fighter {
     Vexx body;
-    float speed = 0; // how far he pushes the stick
+    float speed = 0;           // how far he pushes the stick
+    std::size_t point = kNone; // the object where he begins: the "fingered" actor of the shadow in CMiniGameReferee::Setup
   };
   struct Knock { // Vexx is struck
     Vector source{};
@@ -62,9 +63,14 @@ public:
   std::optional<Knock> TakeKnock() { return std::exchange(m_knock, std::nullopt); }
   std::optional<Vector> TakePush() { return std::exchange(m_push, std::nullopt); }     // player-to-player collision push for Vexx
   std::optional<Vector> TakeReturn() { return std::exchange(m_return, std::nullopt); } // Vexx comes back here
+  bool TakeDeathOfVexx() { return std::exchange(m_killsVexx, false); }                 // he had the fewest points, and dies now
+  // The point of the shadow that has lost: it ends with him.
+  std::optional<std::size_t> TakeEndedPoint() { return std::exchange(m_endedPoint, std::nullopt); }
 
   std::size_t Referee() const { return m_referee; }
-  bool HoldsVexx() const { return !m_isPlaying || (IsOver() && !m_isFinished) || m_vexx.outFor >= 0; }
+  bool HoldsVexx() const { return !m_isPlaying || (IsOver() && !m_isFree) || m_vexx.outFor >= 0; }
+  // After a round CWaitForRespawnAI holds him: he does not move sideways, and only falls while he is in the air.
+  bool StopsVexx() const { return m_hasEnded && !m_isFree; }
   bool ShowsDisc() const { return !IsOver() && m_vexx.outFor < 0; } // under Vexx
   bool ShowsPoints() const { return m_isPlaying && !IsOver(); }
   const Player& Points() const { return m_vexx; }
@@ -96,11 +102,16 @@ protected:
   bool Answer(const VexxSettings& settings, Shadow& shadow, const Vexx& vexx); // to a blow of Vexx. True: the shadow is thrown or flinches
 
   int StartingShadows(int rounds) { return 3 - (m_rounds = std::clamp(rounds, 0, 2)); }
-  bool IsOver() const { return m_time > 30; }
+  static constexpr float kRoundTime = 30;
+  bool IsOver() const { return m_time > kRoundTime; }
   void AdvanceRound();                         // for one step
   bool ComesBack(Player& player, bool isOut);  // the same; true if he has waited long enough
   // CMiniGameReferee::NoCollisionWith: living players collide and separate; fallen/dead players do not collide.
   void SeparatePlayers(const SolidWorld& solids, const Vector& vexxPosition, const std::vector<Shadow*>& shadows);
+  // CTakeAwayUserControlAI<WaitForRespawnBehavior>::CStateHold::Update, when the round is over: nobody moves sideways, who is in the air
+  // only falls, and the player with the fewest points dies as soon as he stands on the ground. After the last round Vexx is free again
+  // once he stands. Call it in each step, with all shadows, after they have moved.
+  void HoldPlayers(const Vexx& vexx, const std::vector<Shadow*>& shadows);
   // Calls `step` for each step in this time
   template <typename Step> void Repeat(float seconds, const Step& step) {
     constexpr float kMost = 0.1f; // after a pause
@@ -119,8 +130,14 @@ protected:
 private:
   void EndRound();
 
+  static constexpr std::size_t kVexxIsWorst = 0; // in m_worst; a shadow is its number + 1
+
   int m_rounds = 0;
   bool m_isPlaying = false, m_hasEnded = false, m_isFinished = false;
+  bool m_isFree = false; // after the last round: the hold of Vexx is over
+  std::optional<std::size_t> m_endedPoint;
+  std::optional<std::size_t> m_worst; // CMiniGameReferee::AssignRanks: who still has to die after this round
+  bool m_killsVexx = false;
   float m_time = 0, m_rest = 0; // of the round; less than a step
   Result m_last;
   std::optional<Result> m_result;

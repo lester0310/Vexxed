@@ -43,6 +43,8 @@ public:
   bool AreButtonsStopped() const { return m_buttons.AreStopped(); }
   void DropFromLedge() { m_vexx.DropFromLedge(); }
   void Kill(const VexxSettings& settings);
+  void Lose(); // a round of a small game
+  void HoldAfterRound();
   void SetHealth(float health) { m_vexx.health = health; }
   void Celebrate();
   void SetTargets(std::vector<Vector> places) { m_vexx.SetTargets(std::move(places)); }

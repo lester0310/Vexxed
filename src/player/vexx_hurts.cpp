@@ -156,6 +156,20 @@ void Vexx::Kill(const VexxSettings& settings) {
     TakeDamage(settings, position, health, std::nullopt);
 }
 
+void Vexx::Lose() {
+  if (IsDying() || action == Action::Celebrate)
+    return;
+  health = 0;
+  velocity = {0, std::min(velocity[1], 0.0f), 0};
+  Change(onGround ? Action::Die : Action::DieInAir);
+}
+
+void Vexx::HoldAfterRound() {
+  velocity[0] = velocity[2] = 0;
+  if (!onGround && action != Action::Fall && !IsDying() && action != Action::Celebrate)
+    Change(Action::Fall);
+}
+
 void Vexx::Knock(const VexxSettings& settings, const Vector& source, const std::optional<Vector>& thrown) {
   if (IsDying() || IsSwimming() || health <= 0 || action == Action::Celebrate || IsGettingPower())
     return;

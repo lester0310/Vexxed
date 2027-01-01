@@ -58,6 +58,37 @@ void MiniGame::EndRound() {
   m_last.isLastRound = count <= 1;
   m_last.rounds = m_last.isLast ? 0 : m_rounds + 1;
   m_result = m_last;
+  // AssignRanks: the first shadow with the fewest points is the worst, or Vexx if he has fewer than all of them.
+  m_worst.reset();
+  if (m_last.isLast)
+    m_worst = kVexxIsWorst;
+  else
+    for (std::size_t i = 0; i < count && !m_worst; ++i)
+      if (GetShadow(i).points == least)
+        m_worst = i + 1;
+}
+
+void MiniGame::HoldPlayers(const Vexx& vexx, const std::vector<Shadow*>& shadows) {
+  if (!m_hasEnded)
+    return;
+  for (std::size_t i = 0; i < shadows.size(); ++i) {
+    Shadow& shadow = *shadows[i];
+    shadow.body.HoldAfterRound();
+    if (m_worst == i + 1 && shadow.body.onGround && !shadow.body.IsDying()) {
+      shadow.body.Lose();
+      if (shadow.point != kNone)
+        m_endedPoint = shadow.point;
+      m_worst.reset();
+    }
+  }
+  if (!vexx.onGround)
+    return;
+  if (m_worst == kVexxIsWorst) {
+    m_killsVexx = !vexx.IsDying();
+    m_worst.reset();
+  }
+  // IsFinished: GameIsOver() && player == m_vexx. The hold ends, whether he has won or lies dead.
+  m_isFree = m_isFree || m_last.isLastRound;
 }
 
 void MiniGame::AdvanceRound() {
@@ -69,13 +100,16 @@ void MiniGame::AdvanceRound() {
 }
 
 bool MiniGame::ComesBack(Player& player, bool isOut) {
-  // After the round, nobody stays below: CStateEndRound::Setup brings back whoever has fallen out, and CMiniGameReferee::Update whoever
-  // falls later, after 1 s. Otherwise Vexx could never reach the heart that his last round has won.
-  constexpr float kReturnsAfter = 3, kReturnsAfterRound = 1;
+  // At the end of a round CStateHold::Setup brings back at once whoever has fallen out. Who falls later comes back after 1 s, but only
+  // when that was the last round (CMiniGameReferee::Update, GameIsOver): otherwise Vexx could never reach the heart that it has won.
+  constexpr float kReturnsAfter = 3, kReturnsAfterGame = 1;
   if (!m_isPlaying || (player.outFor < 0 && !isOut))
     return false;
   player.outFor = std::max(player.outFor, 0.0f) + Vexx::kStep;
-  return player.outFor >= (IsOver() ? kReturnsAfterRound : kReturnsAfter);
+  if (!IsOver())
+    return player.outFor >= kReturnsAfter;
+  const bool fellBefore = player.outFor >= m_time - kRoundTime; // the end
+  return fellBefore || (CountShadows() <= 1 && player.outFor >= kReturnsAfterGame);
 }
 
 void MiniGame::SeparatePlayers(const SolidWorld& solids, const Vector& vexxPosition, const std::vector<Shadow*>& shadows) {
@@ -109,7 +143,7 @@ void MiniGame::SeparatePlayers(const SolidWorld& solids, const Vector& vexxPosit
   bool pushedVexx = false;
   for (std::size_t i = 0; i < shadows.size(); ++i) {
     Shadow& a = *shadows[i];
-    if (a.outFor >= 0) // dead/fallen player does not collide
+    if (a.outFor >= 0 || a.body.IsDying()) // dead/fallen player does not collide
       continue;
     if (m_vexx.outFor < 0) {
       Vector shadowDelta{};
@@ -120,7 +154,7 @@ void MiniGame::SeparatePlayers(const SolidWorld& solids, const Vector& vexxPosit
     }
     for (std::size_t j = i + 1; j < shadows.size(); ++j) {
       Shadow& b = *shadows[j];
-      if (b.outFor >= 0)
+      if (b.outFor >= 0 || b.body.IsDying())
         continue;
       Vector deltaA{}, deltaB{};
       if (pushApart(a.body.position, b.body.position, b.body.velocity, deltaA, deltaB)) {

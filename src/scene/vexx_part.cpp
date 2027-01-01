@@ -430,11 +430,13 @@ void UpdateLife(Scene& scene) {
     scene.reactions->Tell(scene.vexxEffects->object, trigger);
   }
   scene.knowsDeath = isDead;
-  // DeathAdvance. After the last life he stays to be seen.
-  const bool fadesOut = play.Get().fadesOut && !(scene.hasGameOver && links.Saved(kGameValues, kLives) == 1);
+  // DeathAdvance. After the last life he stays to be seen. In a small game (the level flag 16) a death costs no life and loads nothing:
+  // the loser of a round lies there until the links of the referee go on.
+  const bool costsLife = !scene.smallGame.Active();
+  const bool fadesOut = costsLife && play.Get().fadesOut && !(scene.hasGameOver && links.Saved(kGameValues, kLives) == 1);
   if (!std::exchange(scene.fadesOut, fadesOut) && fadesOut)
     scene.flashes.Start({{}, 1, vexxed::Vexx::kWaitsDead, 0.1f, 0});
-  if (hasDied) {
+  if (hasDied && costsLife) {
     const auto first = scene.firstValues ? scene.firstValues->find({kGameValues, kLives}) : vexxed::LevelLinks::SavedValues::const_iterator();
     const int lives = links.Saved(kGameValues, kLives), full = scene.firstValues && first != scene.firstValues->end() ? first->second : 5;
     scene.isGameOver = lives == 1 && scene.hasGameOver;
@@ -442,7 +444,8 @@ void UpdateLife(Scene& scene) {
     if (!scene.isGameOver)
       scene.door = Scene::Door{"", "", true}; // the same level again, or see Hub::LevelAfterDeath
   }
-  links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied && !scene.isGameOver ? vexxed::Vexx::kMostHealth : play.Get().health));
+  if (costsLife || !isDead) // the loser of a small game leaves it with the health that he had
+    links.SetSaved(kGameValues, kHealth, static_cast<int>(hasDied && !scene.isGameOver ? vexxed::Vexx::kMostHealth : play.Get().health));
   if (play.Get().action != vexxed::Vexx::Action::Celebrate && links.TakeSaveWish())
     scene.saving = Scene::Saving::Wanted;
 }

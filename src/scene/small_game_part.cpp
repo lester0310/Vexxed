@@ -110,6 +110,12 @@ void SmallGamePart::Update(Scene& scene, float passed) {
   std::visit([&](auto& rules) { UpdateRules(scene, rules, passed); }, kind);
   MiniGame& game = m_game->Rules();
   vexx.play.ClearHitStun(); // CMiniGameReferee::Update
+  if (game.StopsVexx())
+    vexx.play.HoldAfterRound();
+  if (game.TakeDeathOfVexx())
+    vexx.play.Lose();
+  if (const auto point = game.TakeEndedPoint())
+    reactions.Conceal(*point, true); // CStateHold::Update ends it
   if (const auto knock = game.TakeKnock())
     vexx.play.Knock(vexx.settings, knock->source, knock->thrown);
   if (const auto push = game.TakePush())

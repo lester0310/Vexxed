@@ -126,6 +126,9 @@ static void TestRound() {
   const auto result = game->TakeResult();
   CHECK(result && result->isLast && !result->isBest && result->rounds == 0 && !game->TakeResult()); // Vexx has never moved
   CHECK(game->HoldsVexx());
+  // CStateHold::Update: the one with the fewest points dies when he stands. Here that is Vexx, once, and no shadow.
+  CHECK(game->TakeDeathOfVexx() && !game->TakeDeathOfVexx());
+  CHECK(std::none_of(game->Shadows().begin(), game->Shadows().end(), [](const auto& shadow) { return shadow.body.IsDying(); }));
   game->Hear("nextround");
   CHECK(game->TakeNext() == TileGame::Next::Nothing);
 
@@ -143,6 +146,7 @@ static void TestRound() {
   other.Update(*game, 30);
   const auto last = game->TakeResult();
   CHECK(last && last->isBest && last->isLastRound && last->rounds == 3);
+  CHECK(game->Shadows()[0].body.IsDying() && !game->TakeDeathOfVexx()); // the shadow has lost, and dies
   game->Hear("nextround");
   CHECK(game->TakeNext() == TileGame::Next::Heart && !game->HoldsVexx()); // he can take it
   // CStateEndRound::Setup and CMiniGameReferee::Update: who falls after the last round still comes back, or the heart could never be reached.
@@ -276,6 +280,44 @@ static void TestReservedTileAndCollision() {
   CHECK(single->Points().points == afterLand + 2);
 }
 
+// What CWaitForRespawnAI does when a round is over.
+static void TestHold() {
+  Field field;
+  auto game = TileGame::Find(field.level, 0);
+  game->Hear("RoundStart");
+  field.Update(*game, 29.5f);
+  CHECK(!game->StopsVexx());
+  field.vexx.position = {6, -3, 6}; // he has fallen out just before the end
+  field.vexx.onGround = false;
+  field.Update(*game, 0.4f);
+  CHECK(!game->TakeReturn()); // in the round that takes 3 s
+  field.Update(*game, 0.2f);
+  CHECK(game->TakeReturn() && game->StopsVexx()); // CStateHold::Setup: at once
+  CHECK(!game->TakeDeathOfVexx()); // he is in the air
+  for (const auto& shadow : game->Shadows())
+    CHECK(shadow.body.velocity[0] == 0 && shadow.body.velocity[2] == 0);
+  field.vexx.position = {6, -3, 6}; // who falls later stays below: it was not the last round
+  field.Update(*game, 2);
+  CHECK(!game->TakeReturn());
+  field.vexx.position = {6, Vexx::kSole, 6};
+  field.vexx.onGround = true;
+  field.Update(*game, 0.1f);
+  CHECK(game->TakeDeathOfVexx() && game->HoldsVexx() && !game->TakeEndedPoint());
+
+  Field other; // the only shadow loses: its point ends, and Vexx is free as soon as he stands
+  std::fill(other.away.begin() + 1, other.away.end(), 1000.0);
+  for (std::size_t i = 1; i < other.away.size(); ++i)
+    other.solids.SetSolid(i, false);
+  game = TileGame::Find(other.level, 2);
+  game->Hear("RoundStart");
+  for (int i = 0; i < 10; ++i) {
+    other.vexx.position = {i % 2 == 0 ? 6.0f : 4.0f, Vexx::kSole, 6};
+    other.Update(*game, 0.1f);
+  }
+  other.Update(*game, 30);
+  CHECK(game->TakeEndedPoint() && !game->TakeEndedPoint() && !game->HoldsVexx() && !game->StopsVexx());
+}
+
 // Winning all three rounds in sequence (3 -> 2 -> 1 shadows, as in w5_minigame_tdrophar) awards the heart.
 static void TestThreeRoundsToHeart() {
   for (int round = 0; round < 3; ++round) {
@@ -306,6 +348,7 @@ int main() {
     TestShadows(nudge);
   TestRound();
   TestFalling();
+  TestHold();
   TestThreeRoundsToHeart();
   if (failures == 0)
     std::printf("All tests passed\n");
