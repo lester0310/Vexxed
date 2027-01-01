@@ -75,7 +75,7 @@ An installed `game` folder can also be copied there over USB, after the app has 
 adb push "$HOME/Library/Application Support/Vexxed/Vexxed/game" /sdcard/Android/data/dev.vexxed.app/files/
 ```
 
-What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`.
+What the program prints is in the log of the system: `adb logcat -s Vexxed SDL`. It is also in the folder `logs` there, with a report after a crash ([notes](logs.md)).
 
 ## What is different
 

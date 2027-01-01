@@ -167,11 +167,29 @@ target_link_libraries(vexxed_scene PUBLIC vexxed_disc vexxed_mods aurora::core a
 
 # App layer: options, settings, menus, transitions, and main loop
 add_library(vexxed_app STATIC
-  src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/platform.cpp src/app/program.cpp src/app/settings_keeper.cpp src/app/walked_way.cpp src/app/state_trace.cpp
+  src/app/crash_report.cpp src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/log_file.cpp src/app/menu_part.cpp src/app/options.cpp src/app/platform.cpp src/app/program.cpp src/app/settings_keeper.cpp src/app/walked_way.cpp src/app/state_trace.cpp
   src/installer/screen.cpp "${setup_art}")
 vexxed_target(vexxed_app)
 target_compile_definitions(vexxed_app PRIVATE VEXXED_VERSION="${PROJECT_VERSION}")
-target_link_libraries(vexxed_app PUBLIC vexxed_scene vexxed_installer)
+find_package(Threads REQUIRED)
+target_link_libraries(vexxed_app PUBLIC vexxed_scene vexxed_installer PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+# The log names the commit, as several builds have the same version. A new commit runs CMake again.
+set(vexxed_build unknown)
+find_package(Git QUIET)
+if (GIT_FOUND)
+  execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --short=10 HEAD WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    OUTPUT_VARIABLE git_commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE git_result)
+  if (git_result EQUAL 0)
+    set(vexxed_build "${git_commit}")
+    execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --git-path logs/HEAD WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+      OUTPUT_VARIABLE git_log OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    get_filename_component(git_log "${git_log}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+    if (EXISTS "${git_log}")
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${git_log}")
+    endif ()
+  endif ()
+endif ()
+set_source_files_properties(src/app/log_file.cpp PROPERTIES COMPILE_DEFINITIONS "VEXXED_BUILD=\"${vexxed_build}\"")
 
 # The game
 if (ANDROID)
@@ -303,6 +321,11 @@ vexxed_target(options_test)
 target_link_libraries(options_test PRIVATE vexxed_app)
 add_test(NAME options COMMAND options_test)
 
+add_executable(log_file_test tests/log_file_test.cpp)
+vexxed_target(log_file_test)
+target_link_libraries(log_file_test PRIVATE vexxed_app)
+add_test(NAME log_file COMMAND log_file_test)
+
 add_executable(editor_test tests/editor_test.cpp)
 vexxed_target(editor_test)
 target_link_libraries(editor_test PRIVATE vexxed_editing)
@@ -337,7 +360,7 @@ add_test(NAME worlds COMMAND worlds_test)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files vexxplorer vexxed-editor installer_test options_test glb_mod_test mod_library_test worlds_test editor_test editor_world_test editor_build_test editor_mechanics_test)
+  set(programs vexxed vexxed-files vexxplorer vexxed-editor installer_test options_test log_file_test glb_mod_test mod_library_test worlds_test editor_test editor_world_test editor_build_test editor_mechanics_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()

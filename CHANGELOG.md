@@ -1,5 +1,9 @@
 # Changelog
 
+## Not released yet
+
+- Logs, and a report after a crash, in the folder `logs` beside the saved games ([more](docs/notes/logs.md))
+
 ## 0.1.0-beta
 
 The first public version, for Windows, Linux, macOS and Android.

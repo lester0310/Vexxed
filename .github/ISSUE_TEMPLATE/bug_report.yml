@@ -49,3 +49,10 @@ body:
     attributes:
       label: Mods that were on
       description: Does it also happen without them?
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        After a crash, drag the newest file from the folder `logs` into this field. It can contain the name that you have on your computer.
+        Windows: `%APPDATA%\Vexxed\Vexxed\logs`. Linux: `~/.local/share/Vexxed/Vexxed/logs`. macOS: `~/Library/Application Support/Vexxed/Vexxed/logs`. Android: `Android/data/dev.vexxed.app/files/logs`, over USB.

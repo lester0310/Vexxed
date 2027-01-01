@@ -3,6 +3,7 @@
 #include "app/draw_frame.hpp"
 #include "app/frame_overlay.hpp"
 #include "app/level_change.hpp"
+#include "app/log_file.hpp"
 #include "app/settings_keeper.hpp"
 #include "app/state_trace.hpp"
 #include "app/walked_way.hpp"
@@ -119,6 +120,10 @@ int RunProgram(int argc, char* argv[]) {
                          "  --record      write each frame to a file or named pipe, and the sound to FILE.wav, see src/video/screenshot.hpp\n");
     return 2;
   }
+
+  // Tests, pictures and measurements write no log, as they write no saved games.
+  const std::filesystem::path saves = options.benchmark ? std::filesystem::path() : SaveFolder(options);
+  const LogFile log(saves.empty() ? saves : saves.parent_path() / "logs");
 
 #if defined(__linux__)
   // Match vexxed.desktop on Wayland and X11, including the first-run window.

@@ -4,6 +4,8 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 
 > **Last updated:** 2026-12-30
 
+What could come next is in the [list of possible features](future-features.md).
+
 ## Feature Matrix
 
 | Category | Feature | Common in GC/N64 Ports | Vexxed Status | Notes |
@@ -45,4 +47,5 @@ How **Vexxed** compares with common features added by mature GameCube and N64 de
 | **Cheats & QoL** | Cut-content "Mature Effects" toggle | Game-specific | Future | No in-game toggle |
 | **Platform** | Native Windows / Linux / macOS | Yes | Partial | Gameplay was comparable on Ubuntu 26.10 (AppImage) and macOS (Apple Silicon). Windows passed the automated startup check. Gameplay testing on Windows is pending. |
 | **Platform** | Native Android | Some | Partial | An [early version](android.md) runs on one phone. No PlayStation 2 and Xbox movies |
+| **Platform** | Logs and crash reports | Yes | Done | In the folder `logs`, beside the saved games ([notes](logs.md)). Not compiled or tried on Windows and Linux yet |
 | **Platform** | First-run disc picker | Yes | Done | Copies the files from a [supported disc](discs.md). Change Disc in Options reopens setup. |

@@ -1,0 +1,47 @@
+# Logs and crash reports
+
+Vexxed keeps what it prints in a text file, so that a bug report can say more than "it closed". Nothing is sent anywhere: the player attaches the file.
+
+## Where they are
+
+In `logs`, in [the folder of the player](../../README.md#your-files), beside `saves`:
+
+| File | What |
+|---|---|
+| `vexxed-20261231-174906.txt` | One start of the game, with its date and time |
+| `crash-20261231-174906.txt` | The same, if it ended with a crash. It gets this name at the next start |
+
+The newest 5 of each kind stay. A log ends at 4 MB. Pictures, clips, measurements and runs with `--input`, `--frames` or `--headless` write none, unless
+`--saves` is there, as with saved games. Then the logs are in `logs` beside that folder.
+
+The first line names the version, the commit and the system. Each other line begins with the seconds since the start. A log can contain the names of
+folders, and so the name that the player has on the computer.
+
+## The report of a crash
+
+It is at the end of the log, after `=== CRASH ===`: the reason, the place, and the calls that led there, the last one first.
+
+```
+Reason: SIGSEGV (memory that is not there)
+Memory: 0x0
+At:
+  vexxed+0x61a0  _ZN6vexxed...
+```
+
+The number is the place in the file of the program, the same on each computer. With the program of the same commit, it leads to the line of code:
+
+| System | Command |
+|---|---|
+| macOS | `atos -o vexxed -offset 0x61a0` |
+| Linux | `addr2line -Cfie vexxed 0x61a0` |
+| Android | `llvm-addr2line -Cfie libvexxed.so 0x61a0`, with the library from before Gradle strips it |
+| Windows | Needs `vexxed.pdb` of the same build, which the packages do not contain |
+
+`c++filt` makes the names readable.
+
+- Exceptions that nobody catches print what they say first. Windows only tells that there was one.
+- The report uses no memory from the heap, as that may be what is broken. Afterwards the system goes on as without it, so its own report still appears.
+- A line without an end that was printed just before the crash can be missing.
+- If the system ends the program, or it hangs, there is no report, only the log.
+
+The code is in `src/app/log_file.cpp` and `src/app/crash_report.cpp`. `tests/log_file_test.cpp` starts itself as a program that crashes in four ways.
