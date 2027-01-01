@@ -221,7 +221,7 @@ new worlds from `.glb` maps that you built in Blender or a similar program. **Pl
 Vexxed is a **beta**. All 74 levels in which Vexx plays load, and the functions of the original that a port needs are written or replaced. Some things can still differ from the original:
 
 - Not every one of the 81 hearts and every boss has a confirmed playthrough yet ([hearts](docs/notes/hearts.md)).
-- The game follows the original code, but was not compared side by side with a console.
+- The game follows the original code, and 46 short scenes are compared with the original frame by frame ([how](#compared-with-the-original)). What no scene covers can still differ, and a few differences are known and listed with their scene.
 - GameCube discs from outside Europe, and the final Xbox disc, should work but were not tested.
 - The keys of the keyboard can be changed one by one. Controllers have two layouts to choose from.
 - Sounds, music and movies cannot be replaced by mods.
@@ -241,6 +241,29 @@ Vexxed is a **beta**. All 74 levels in which Vexx plays load, and the functions 
 | **Your copy of the game** | Supplies the levels, models, sound and movies |
 
 Aurora draws with Direct3D 12 or Vulkan on Windows, Vulkan on Linux and Android, and Metal on macOS.
+
+### Compared with the original
+
+The port is checked against the original game, which runs in the [Dolphin](https://dolphin-emu.org) emulator from your own disc. A scene is a start place and
+a list of button presses. Both games play it, write down where Vexx is and what he does in every frame, and a tool says where they part.
+
+| What | Where | How many |
+|---|---|---|
+| Scenes in levels of the game: moves, attacks, swimming, climbing | `tests/scenes/` | 28 |
+| Scenes in a test level of our own, with one lane for each kind of ground | `tests/physics/` | 18 |
+
+The test level is built by the level editor's code and loaded by both games. It has flat ground, slopes of 15 to 50 degrees, steps, walls, ledges and
+gaps, and objects: a health, shards, a crate, a pole and an enemy. Scenes there also follow the objects, so a pickup that bounces or an enemy that is hit
+is compared as well. A difference that is known and not fixed yet is written down in the folder of its scene.
+
+```sh
+python3 tools/compare_scene.py orig/rom.rvz            # the scenes in the game's levels
+python3 tools/physics_level.py orig/rom.rvz build      # the test level, for the port and for Dolphin
+python3 tools/physics_level.py orig/rom.rvz compare    # its scenes
+```
+
+The recordings of the original are in the repository, so these commands need no emulator. Recording new scenes does: see the
+[notes](docs/notes/compare.md).
 
 ## Building
 
@@ -290,7 +313,7 @@ After an update, run `git submodule update --init --recursive`. Use `debug` inst
 | `src/input/` | Reads the keyboard, the mouse, controllers and fingers |
 | `src/video/` | Draws pictures, text, models, levels and effects, follows Vexx with the camera, and saves screenshots |
 | `android/` | The project for Gradle that builds the Android version ([notes](docs/notes/android.md)) |
-| `src/tools/` | `vexxed-files`, the tool for looking at the game's files, and `vexxed-compare`, which runs the original code against the port |
+| `src/tools/` | `vexxed-files`, the tool for looking at the game's files, `vexxed-compare`, which runs the original code against the port, and `vexxed-physics-level`, which writes the test level |
 | `src/explorer/` | `vexxplorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/vexxplorer.md)) |
 | `src/editor/` | `vexxed-editor`, the level editor ([guide](docs/notes/editor.md)) |
 | `assets/` | The icons, and the license files of Dawn and nod |
@@ -306,8 +329,8 @@ After an update, run `git submodule update --init --recursive`. Use `debug` inst
 | `docs/FUNCTIONS.md`, `docs/progress/functions/` | Every function of the original game, and what the port has of it |
 | `docs/notes/next-steps.md` | Release checklist and the gameplay checks |
 | `docs/notes/` | Findings, such as the original's cheats and the first trial with the game's code |
-| `tools/` | Dashboard generator, the list of functions, packaging, the key and the check of the Android app, the build of FFmpeg, a comparison of the speed of the original code and the port, and a count of the game code that compiles for 64-bit computers |
-| `tests/` | Tests of the port and of the dashboard |
+| `tools/` | Dashboard generator, the list of functions, packaging, the key and the check of the Android app, the build of FFmpeg, a comparison of the speed of the original code and the port, a count of the game code that compiles for 64-bit computers, and the comparison with the original game: recording it in Dolphin, comparing scenes, and the test level ([notes](docs/notes/compare.md)) |
+| `tests/` | Tests of the port and of the dashboard. `tests/scenes/` and `tests/physics/` have the scenes that are compared with the original |
 | `.github/workflows/` | Automatic builds for Windows, Linux, macOS and Android, and packaging that is started by hand |
 
 ## Progress

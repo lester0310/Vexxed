@@ -78,7 +78,7 @@ private:
     Texture texture;
   };
 
-  MenuScreen(std::string name, GameFiles& files, Host host) : m_name(std::move(name)), m_files(&files), m_host(std::move(host)) {}
+  MenuScreen(std::string name, GameFiles& files, Host host) : m_name(std::move(name)), m_files(&files), m_console(files.Main().MadeFor()), m_host(std::move(host)) {}
 
   bool ChangeLevels(const LevelLinks::LevelChange& change) override;
   void ChangeWidget(std::size_t object, const LinkEvent& event) override;
@@ -110,6 +110,7 @@ private:
 
   std::string m_name;
   GameFiles* m_files; // null: everything has been read
+  Console m_console;  // of the disc; it is still asked for when the files are closed (the lessons of a level)
   Host m_host;
   struct Shown {
     const LinkedLevel* level;

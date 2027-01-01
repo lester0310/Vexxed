@@ -484,7 +484,7 @@ void MenuScreen::DrawPicture(const Widget& widget) {
                             box.left + box.width / 2 + moved, box.top + box.height / 2, isSlide ? kSignRadius : kLessonRadius, state.opacity);
   }
   const Texture* picture = GetPicture(widget);
-  if (const int button = lesson ? PictureInText(m_files->Main().MadeFor(), kLessonTexts, lesson->number, lesson->button, false) : 0; lesson && button != lesson->button) {
+  if (const int button = lesson ? PictureInText(m_console, kLessonTexts, lesson->number, lesson->button, false) : 0; lesson && button != lesson->button) {
     Widget other = widget; // the controller has it on another button
     other.picture = "data\\textures\\onscreengraphics\\fonts\\button" + std::to_string(button + 1) + ".tga";
     if (const Texture* const found = GetPicture(other))

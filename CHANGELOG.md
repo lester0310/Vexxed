@@ -3,6 +3,11 @@
 ## Not released yet
 
 - Logs, and a report after a crash, in the folder `logs` beside the saved games ([more](docs/notes/logs.md))
+- The port is compared with the original game in a test level of its own, with its objects and enemies ([more](docs/notes/compare.md))
+- Vexx falls on at once when he runs over an edge; he stopped in the air for a moment
+- Health and other pickups are taken at the distance of the original, and a health that stands in a level hops as it should
+- A blow that pushes an enemy away lifts a low enemy less, as in the original
+- Fixed a crash in levels that show a lesson, such as the training level
 
 ## 0.1.0-beta
 
