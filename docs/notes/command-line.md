@@ -1,6 +1,6 @@
 # Command line and tools
 
-For developers and the curious. To play, none of this is needed. The commands start in the folder of the repository, after [a build](../../README.md#building).
+For developers and the curious. To play, none of this is needed. The commands start in the folder of the repository, after [a build](../../DEVELOPMENT.md#building).
 
 `./build/release/vexxed` starts the installed game, or setup if there is none. A disc image or a game folder can be given directly, which leaves out
 setup for that run: `./build/release/vexxed orig/rom.rvz` ([which discs work](discs.md)).

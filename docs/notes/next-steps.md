@@ -49,7 +49,7 @@ For each report, include the commit, package version, OS, graphics backend, disc
 
 ## Checks for each build
 
-Run these from the repository root after a [release build](../../README.md#building). The last three commands use your own European GameCube disc. The installer test uses a temporary destination.
+Run these from the repository root after a [release build](../../DEVELOPMENT.md#building). The last three commands use your own European GameCube disc. The installer test uses a temporary destination.
 
 ```bash
 ctest --test-dir build/release --output-on-failure

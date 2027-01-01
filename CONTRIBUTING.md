@@ -17,7 +17,7 @@ video or a screenshot helps a lot. After a crash, attach the newest file from th
 
 ## Changing the code
 
-1. [Build it](README.md#building), and read [how the code is organised](docs/notes/structure.md).
+1. [Build it](DEVELOPMENT.md#building), and read [how the code is organised](docs/notes/structure.md).
 2. Follow the behaviour of the original, and write it as clean code of the port. Do not copy code from Vexx Decompiled, or from projects with another licence.
 3. Give new behaviour a test in `tests/`.
 4. Run the checks:
@@ -34,5 +34,5 @@ video or a screenshot helps a lot. After a crash, attach the newest file from th
 Looking for something to do? See the [possible features](docs/notes/future-features.md).
 
 Milestones and tasks are in [`docs/progress/tasks.toml`](docs/progress/tasks.toml). After a change there, run `python3 tools/generate_dashboard.py`: it writes
-the dashboard, the pictures and the figures in the README and on the website. After a change in the [list of functions](docs/FUNCTIONS.md), run
+the dashboard, the pictures and the figures in [DEVELOPMENT.md](DEVELOPMENT.md) and on the website. After a change in the [list of functions](docs/FUNCTIONS.md), run
 `python3 tools/list_functions.py` first.

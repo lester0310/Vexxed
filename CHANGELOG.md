@@ -44,4 +44,4 @@ The first public version, for Windows, Linux, macOS and Android.
 - Vexxed Level Editor, to change levels and make new worlds ([guide](docs/notes/editor.md))
 - Cheats and level select
 
-Known limits are in the [README](README.md#known-limits).
+Known limits are in the [README](README.md#help).

@@ -22,7 +22,7 @@ game, but to make new ones you need your own tool. The formats are described at 
 
 ## What you need
 
-- A build of the port ([building](../../README.md#building)) and your own disc image. Below, `$game` is its path.
+- A build of the port ([building](../../DEVELOPMENT.md#building)) and your own disc image. Below, `$game` is its path.
 - For models: [Blender](https://www.blender.org/), and [Vexxplorer](vexxplorer.md) or `vexxed-files`.
 - For textures: any program that saves PNG.
 
