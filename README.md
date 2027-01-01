@@ -168,7 +168,7 @@ result: that is how a mod with new models begins. [The guide of Vexxplorer](docs
 ### Vexxed Level Editor
 
 <p align="center">
-  <img src="docs/images/level-editor.jpg" alt="Vexxed Level Editor with the first level of Timberdale open: a list of its objects at the left, and the level with Vexx and the paths of its creatures." width="100%">
+  <img src="docs/images/level-editor.jpg" alt="Vexxed Level Editor with Dragonreach open: the list of its enemies at the left, such as Puggles and Shadow Creeps, and the level with Vexx at the right." width="100%">
 </p>
 
 **Vexxed Level Editor** changes the levels of your copy of the game: enemies, pickups, platforms, paths, puzzles and boss arenas. It also makes
