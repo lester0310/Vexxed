@@ -103,8 +103,9 @@ std::string NewKeyMessage(int language);
 std::string CancelKeyNote(int language);
 std::string KeptKeyNote(int language);
 
-std::string NameOf(CheatsRow row, int language);
-std::string ExplanationOf(CheatsRow row, int language);
+// `flyKey`: the one that the player has chosen. It is named unless a controller is connected.
+std::string NameOf(CheatsRow row, int language, KeyCode flyKey = KeyCode::N);
+std::string ExplanationOf(CheatsRow row, int language, KeyCode flyKey = KeyCode::N);
 std::string CheatsWarning(int language); // said with every cheat: they were not in the game as sold
 std::string CheatsTitle(int language);
 

@@ -1,6 +1,8 @@
 // Tests for God Mode and Fly Mode cheats on Vexx.
 #include "collision/solid_world.hpp"
 #include "game/cheats.hpp"
+#include "menu/disc_page.hpp"
+#include "menu/page_words.hpp"
 #include "menu/port_pages.hpp"
 #include "player/vexx.hpp"
 #include "video/flying_camera.hpp"
@@ -129,10 +131,31 @@ static void TestLevelSelect() {
   }
 }
 
+// The texts name the keys, or the buttons while a controller is connected, and never both.
+static void TestTextsNameTheDevice() {
+  constexpr KeyCode kFly = KeyCode::T;
+  for (const int language : {2, 3, 4, 6, 7}) {
+    const std::string byKey = NameOf(CheatsRow::FlyMode, language, kFly), howByKey = ExplanationOf(CheatsRow::FlyMode, language, kFly);
+    const std::string levelByKey = ExplanationOf(CheatsRow::LevelSelect, language), discByKey = DiscExplanation(language);
+    CHECK(byKey.ends_with("(T)") && howByKey.find("L+R") == std::string::npos && howByKey.find(" T") != std::string::npos);
+    CHECK(levelByKey.find(AcceptName(language)) != std::string::npos && discByKey.find(AcceptName(language)) != std::string::npos && AcceptName(language) != "A");
+    isControllerConnected = true;
+    CHECK(NameOf(CheatsRow::FlyMode, language, kFly).ends_with("(L+R)") && ExplanationOf(CheatsRow::FlyMode, language, kFly).find("L+R") != std::string::npos);
+    CHECK(AcceptName(language) == "A" && BackName(language) == "B" && ExplanationOf(CheatsRow::LevelSelect, language) != levelByKey && DiscExplanation(language) != discByKey);
+    isControllerConnected = false;
+    usesTouch = true; // no key and no button is named
+    CHECK(NameOf(CheatsRow::FlyMode, language, kFly).find('(') == std::string::npos);
+    usesTouch = false;
+    CHECK(NameOf(CheatsRow::FlyMode, language, kFly) == byKey);
+  }
+  CHECK(NameOf(CheatsRow::FlyMode, 2) == "Fly mode (N)" && CancelKeyNote(2) == "Escape cancels.");
+}
+
 int main() {
   TestGodMode();
   TestFlyMode();
   TestLevelSelect();
+  TestTextsNameTheDevice();
   TestLevelSelectStartsHere();
   if (failures == 0)
     std::printf("All tests passed\n");

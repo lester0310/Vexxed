@@ -98,10 +98,10 @@ constexpr RowWords kCheatRows[] = {
     {{"God mode", "Invincible", "Gottmodus", "Modo dios", "Invincibile"},
      {"Enemies, fire and lava do no harm. Falls and crushing do.", "Ennemis, feu et lave sans effet. Pas les chutes.", "Gegner, Feuer und Lava schaden nicht. St&uuml;rze schon.",
       "Enemigos, fuego y lava no hieren. Las ca&iacute;das s&iacute;.", "Nemici, fuoco e lava innocui. Le cadute no."}},
-    {{"Fly mode (L+R / N)", "Vol (L+R / N)", "Flugmodus (L+R / N)", "Volar (L+R / N)", "Volo (L+R / N)"},
-     {"Unlocks the hidden fly cheat. Press L+R or N while playing.", "D&eacute;bloque le vol cach&eacute;. L+R ou N en jeu.",
-      "Aktiviert den Flug-Cheat. Im Spiel L+R oder N dr&uuml;cken.", "Activa el vuelo oculto. Pulsa L+R o N al jugar.",
-      "Attiva il volo segreto. Premi L+R o N in gioco."}},
+    {{"Fly mode (%1)", "Vol (%1)", "Flugmodus (%1)", "Volar (%1)", "Volo (%1)"},
+     {"Unlocks the hidden fly cheat. Press %1 while playing.", "D&eacute;bloque le vol cach&eacute;. %1 en jeu.",
+      "Aktiviert den Flug-Cheat. Im Spiel %1 dr&uuml;cken.", "Activa el vuelo oculto. Pulsa %1 al jugar.",
+      "Attiva il volo segreto. Premi %1 in gioco."}},
     {{"Freeze enemies", "Ennemis fig&eacute;s", "Gegner einfrieren", "Enemigos quietos", "Nemici fermi"},
      {"Creatures stand idle and do not attack.", "Les cr&eacute;atures restent immobiles.", "Kreaturen stehen still und greifen nicht an.",
       "Las criaturas no se mueven ni atacan.", "Le creature restano ferme."}},
@@ -109,9 +109,9 @@ constexpr RowWords kCheatRows[] = {
      {"Keeps the talon power bar full.", "Garde la barre de pouvoir pleine.", "H&auml;lt die Krallenkraft immer voll.",
       "Mantiene la barra de poder llena.", "Mantiene la barra potere piena."}},
     {{"Level select", "Choix du niveau", "Levelauswahl", "Elegir nivel", "Scegli livello"},
-     {"Left/Right chooses a level. Press A or Enter to jump straight there.", "Gauche/Droite choisit un niveau. A ou Entr&eacute;e pour y aller.",
-      "Links/Rechts w&auml;hlt ein Level. A oder Enter startet es sofort.", "Izquierda/Derecha elige nivel. A o Enter para ir directo.",
-      "Sinistra/Destra sceglie il livello. A o Invio per avviarlo."}},
+     {"Left/Right chooses a level. Press %1 to jump straight there.", "Gauche/Droite choisit un niveau. %1 pour y aller.",
+      "Links/Rechts w&auml;hlt ein Level. %1 startet es sofort.", "Izquierda/Derecha elige nivel. %1 para ir directo.",
+      "Sinistra/Destra sceglie il livello. %1 per avviarlo."}},
     {{"Disable all", "Tout d&eacute;sactiver", "Alle aus", "Desactivar todo", "Disattiva tutto"},
      {"Turns every cheat off.", "D&eacute;sactive tous les codes.", "Schaltet alle Cheats aus.", "Desactiva todos los trucos.",
       "Disattiva tutti i trucchi."}},
@@ -128,8 +128,7 @@ constexpr Words kLevelByTouch = {"The arrows choose a level. Tap its name to go 
 
 constexpr Words kNewKey = {"Press the new key", "Appuyez sur la nouvelle touche", "Neue Taste dr&uuml;cken", "Pulsa la nueva tecla",
                           "Premi il nuovo tasto"};
-constexpr Words kCancelKey = {"Escape or B cancels.", "&Eacute;chap ou B pour annuler.", "Escape oder B bricht ab.", "Escape o B para cancelar.",
-                             "Esc o B per annullare."};
+constexpr Words kCancelKey = {"Escape cancels.", "&Eacute;chap pour annuler.", "Escape bricht ab.", "Escape para cancelar.", "Esc per annullare."};
 constexpr Words kKeptKey = {"The game keeps that key. Press another one.", "Le jeu garde cette touche. Choisissez-en une autre.",
                            "Diese Taste geh&ouml;rt dem Spiel. Nimm eine andere.", "El juego usa esa tecla. Pulsa otra.",
                            "Il gioco usa quel tasto. Premine un altro."};
@@ -500,7 +499,9 @@ std::string CancelKeyNote(int language) { return Pick(kCancelKey, language); }
 std::string KeptKeyNote(int language) { return Pick(kKeptKey, language); }
 
 static const RowWords& WordsOf(CheatsRow row) { return row == CheatsRow::FlyMode && usesTouch ? kFlyByTouch : kCheatRows[static_cast<std::size_t>(row)]; }
-std::string NameOf(CheatsRow row, int language) { return Pick(WordsOf(row).name, language); }
+// What starts and ends the flight
+static std::string FlyName(KeyCode flyKey) { return NamesKeys() ? std::string(KeyName(flyKey)) : "L+R"; }
+std::string NameOf(CheatsRow row, int language, KeyCode flyKey) { return Fill(Pick(WordsOf(row).name, language), {FlyName(flyKey)}); }
 // Cheats were not in the game as sold. A level started from here skips what the game does on the way to it, so a door may be shut
 // behind Vexx or a tower not raised, and flying takes him where nothing expects him.
 std::string CheatsWarning(int language) {
@@ -509,8 +510,9 @@ std::string CheatsWarning(int language) {
                "I trucchi non fanno parte del gioco originale e possono causare errori."},
               language);
 }
-std::string ExplanationOf(CheatsRow row, int language) {
-  const std::string text = Pick(row == CheatsRow::LevelSelect && usesTouch ? kLevelByTouch : WordsOf(row).explanation, language);
+std::string ExplanationOf(CheatsRow row, int language, KeyCode flyKey) {
+  const std::string text = Fill(Pick(row == CheatsRow::LevelSelect && usesTouch ? kLevelByTouch : WordsOf(row).explanation, language),
+                                {row == CheatsRow::FlyMode ? FlyName(flyKey) : AcceptName(language)});
   return row == CheatsRow::DisableAll ? text : text + " " + CheatsWarning(language);
 }
 std::string CheatsTitle(int language) { return Pick({"Cheats", "Codes", "Cheats", "Trucos", "Trucchi"}, language); }

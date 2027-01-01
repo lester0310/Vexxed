@@ -64,6 +64,8 @@ Choose **Settings** in Options or in the pause menu. The tabs cover [graphics](g
 Only one of the pages for the keyboard (with the mouse) and the controller is there: that of the controller while one is connected. Both are `ControlsPage`, with another
 list of rows (`ControlsKind`). When a controller comes or goes while the settings are open, the page becomes the other one at once, with its first row chosen (`ControlsPage::Show`);
 a key that it waited for is given up, and no setting changes. "Defaults" resets only the rows that are shown. "Touch buttons" is on both, if there is a touchscreen. Android has one page, "Controls", whose rows for the camera change the stick, the finger and a mouse at once.
+The texts of these pages name only the device in use (`NamesKeys`): the keys without a controller, such as the one chosen for flying, and else its buttons. The pictures of
+the buttons at the bottom are still those of the disc.
 In `settings.txt`, `camera-sensitivity`, `invert-camera-x` and `invert-camera-y` are for the stick and the finger, and `mouse-sensitivity`, `invert-mouse-x` and `invert-mouse-y`
 for the mouse. A file from before the mouse had its own values gives it those of the stick.
 
