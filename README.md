@@ -223,6 +223,6 @@ libraries keep their own licenses. A build with the [movies of the PlayStation 2
 [FFmpeg](https://ffmpeg.org), which are under the LGPL 2.1.
 
 Two pictures are not covered by the MIT License either: the one at the top is AI-generated fan art of a character from *Vexx*, and the background of
-the setup screen (`src/installer/gate.png`) is artwork of the original game, which belongs to its owners.
+the setup screen (`src/installer/gate.png`) was provided by a member of the Vexx Discord server, who allowed its use in Vexxed.
 
 Vexxed is an unofficial fan project. It is not affiliated with or endorsed by the owners of *Vexx*.
