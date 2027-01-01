@@ -68,7 +68,7 @@ The level check runs 60 frames in each level with a player start. The scene chec
 - Repeat the first level from the title screen, then finish a game through the credits. The 60-heart portal was tested separately.
 - Win the World 4 Sumo fight, the Mummy fight, all three forms of Yabu and both hard minigames without test assistance. The maintainer beat the World 1 Sumo unassisted.
 - Record full routes for [all 81 hearts](hearts.md). Include the moving poles, the crate in Podling Garden and the plates in Daggercrag.
-- Compare movement, lighting, timing and sound with the original in Dolphin. The collision hit test is the only direct comparison with the original code so far.
+- Compare lighting, timing and sound with the original in Dolphin. Movement, objects and enemies are compared in [scenes](compare.md); run `python3 tools/compare_scene.py orig/rom.rvz` and `python3 tools/physics_level.py orig/rom.rvz compare` for each build.
 
 ## How a file is ported
 
