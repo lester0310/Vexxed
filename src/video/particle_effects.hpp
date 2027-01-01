@@ -38,6 +38,7 @@ public:
     return m_world.Start(effect, place, follows, std::move(findPoint), owner);
   }
   ParticleWorld& World() { return m_world; }
+  const ParticleWorld& World() const { return m_world; }
   const ParticleLibrary& Library() const { return m_library; }
 
   // The corners of the box in which the effect is during its first seconds. Nothing if it shows nothing.

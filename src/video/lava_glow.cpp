@@ -22,8 +22,9 @@ bool IsHot(const Hit& hit) {
 } // namespace
 
 void SetLavaGlow(bool isOn) { g_isOn = isOn; }
+bool HasLavaGlow() { return g_isOn; }
 
-std::optional<CharacterGlow> LavaGlow::Update(const SolidWorld& world, const Vector& vexx, float time) {
+std::optional<Glow> LavaGlow::Update(const SolidWorld& world, const Vector& vexx, float time) {
   using namespace vector_math;
   if (!g_isOn) {
     m_strength = 0;
@@ -69,9 +70,8 @@ std::optional<CharacterGlow> LavaGlow::Update(const SolidWorld& world, const Vec
     return std::nullopt;
   const float flicker = 1 + 0.07f * std::sin(time * 11) + 0.05f * std::sin(time * 23.7f);
   const float strength = std::min(m_strength * flicker, 1.0f);
-  const auto part = [&](float most) { return static_cast<std::uint8_t>(most * strength); };
-  const auto less = [&](float most) { return static_cast<std::uint8_t>(255 - most * strength); };
-  return CharacterGlow{vexx + m_from, {part(255), part(130), part(30)}, {255, less(36), less(80)}};
+  // No effect has the key 0, see ParticleWorld::Handle.
+  return Glow{0, vexx + m_from, {{255, 130, 30}, {0, 36, 80}, strength}, true};
 }
 
 } // namespace vexxed

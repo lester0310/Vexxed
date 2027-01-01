@@ -51,8 +51,10 @@ void UseLights(LitKind kind, const LevelLights::Chosen& chosen, const CharacterG
     GXSetChanCtrl(GX_COLOR0, GX_FALSE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_NONE, GX_AF_NONE);
     return;
   }
+  const float part = glow != nullptr ? glow->levelLight : 1;
+  const auto less = [part](std::uint8_t color) { return static_cast<u8>(static_cast<float>(color) * part); };
   const auto ambient = lights.Ambient(kind);
-  GXSetChanAmbColor(GX_COLOR0A0, GXColor{ambient[0], ambient[1], ambient[2], 255});
+  GXSetChanAmbColor(GX_COLOR0A0, GXColor{less(ambient[0]), less(ambient[1]), less(ambient[2]), 255});
   u32 mask = 0;
   for (std::size_t i = 0; i < chosen.count; ++i) {
     const LevelLights::ForChip light = lights.Get(kind, chosen.numbers[i]);
@@ -61,21 +63,25 @@ void UseLights(LitKind kind, const LevelLights::Chosen& chosen, const CharacterG
     GXInitLightPos(&object, position[0], position[1], position[2]);
     GXInitLightDir(&object, 0, -1, 0);
     GXInitLightAttn(&object, 1, 0, 0, light.constant, light.linear, 0);
-    GXInitLightColor(&object, GXColor{light.color[0], light.color[1], light.color[2], 255});
+    GXInitLightColor(&object, GXColor{less(light.color[0]), less(light.color[1]), less(light.color[2]), 255});
     const auto number = static_cast<GXLightID>(GX_LIGHT0 << i);
     GXLoadLightObjImm(&object, number);
     mask |= number;
   }
   if (glow != nullptr) {
-    const Vector position = Transform(toCamera, glow->position);
-    GXLightObj object;
-    GXInitLightPos(&object, position[0], position[1], position[2]);
-    GXInitLightDir(&object, 0, -1, 0);
-    GXInitLightAttn(&object, 1, 0, 0, 1, 0, 0);
-    GXInitLightColor(&object, GXColor{glow->color[0], glow->color[1], glow->color[2], 255});
-    constexpr auto kAfterThose = static_cast<GXLightID>(GX_LIGHT0 << LevelLights::kMost);
-    GXLoadLightObjImm(&object, kAfterThose);
-    mask |= kAfterThose;
+    static_assert(LevelLights::kMost + CharacterGlow::kMost <= 8, "the chip has no more");
+    for (std::size_t i = 0; i < glow->count; ++i) {
+      const auto& [place, color, fade] = glow->lights[i];
+      const Vector position = Transform(toCamera, place);
+      GXLightObj object;
+      GXInitLightPos(&object, position[0], position[1], position[2]);
+      GXInitLightDir(&object, 0, -1, 0);
+      GXInitLightAttn(&object, 1, 0, 0, 1, 0, fade);
+      GXInitLightColor(&object, GXColor{color[0], color[1], color[2], 255});
+      const auto number = static_cast<GXLightID>(GX_LIGHT0 << (LevelLights::kMost + i));
+      GXLoadLightObjImm(&object, number);
+      mask |= number;
+    }
     GXSetChanMatColor(GX_COLOR0A0, GXColor{glow->tint[0], glow->tint[1], glow->tint[2], 255});
   }
   // Without lights, the original also changes the diffuse function. That makes no difference, but Aurora would have to

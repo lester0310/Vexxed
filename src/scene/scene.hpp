@@ -1,6 +1,6 @@
 #pragma once
 
-#include "video/lava_glow.hpp"
+#include "scene/glow_part.hpp"
 #include "animation/face.hpp"
 #include "audio/level_sounds.hpp"
 #include "audio/mixer.hpp"
@@ -317,7 +317,7 @@ struct Scene {
   std::unique_ptr<LevelReactions> reactions; // null: the level has no links
   SkyPart sky;
   SpotsPart spots;
-  LavaGlow lava;
+  GlowPart glow;
   WaterPart water;
   struct Door { // to another level; without a name, this one begins again
     std::string level, entrance;

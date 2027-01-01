@@ -2,18 +2,12 @@
 #pragma once
 
 #include "files/matrix.hpp"
+#include "game/glow_lights.hpp"
 #include "game/level_lights.hpp"
 
 #include <dolphin/mtx.h>
 
 namespace vexxed {
-
-// One more light for a character, which is not of the level
-struct CharacterGlow {
-  Vector position; // in the level
-  std::array<std::uint8_t, 3> color;
-  std::array<std::uint8_t, 3> tint; // all of him takes on this colour: most of its light is red, and he is often as red as he can be
-};
 
 // The lights of all that comes later, until the next call. `camera`: from the level to the camera
 void SetLights(LevelLights lights, const Mtx camera);

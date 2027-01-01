@@ -55,6 +55,7 @@ public:
     };
     std::vector<Item> items; // the others belong to the first
     float radius = 0;
+    std::string file; // its name, or that of its only particle
   };
 
   // `name` as in the files of the game: with .eff an effect, otherwise a single particle. Reads it only the first time.

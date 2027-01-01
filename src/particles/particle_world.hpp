@@ -103,6 +103,19 @@ public:
   void DrawAlong(std::size_t effect, std::span<const Vector> points);
   const std::vector<TrailQuad>& TrailQuads(); // drawn after the others
 
+  struct Shown {
+    Handle handle;
+    std::size_t effect; // in ParticleLibrary::Effects()
+    Vector position;
+  };
+  // All effects that are not hidden and have not been ended, wherever the camera looks. Not those that others emit
+  void FindShown(std::vector<Shown>& out) const {
+    out.clear();
+    for (const std::size_t root : m_roots)
+      if (const Live& live = m_live[root]; live.alive && !live.hidden && !live.ending)
+        out.push_back({MakeHandle(root), live.effect, {live.place[0][3], live.place[1][3], live.place[2][3]}});
+  }
+
   std::size_t Count() const { return m_live.size() - m_free.size(); }
 
   static constexpr float kGravity = -9.81f; // of every level so far
@@ -121,7 +134,7 @@ private:
     bool hidden = false;    // see Show; also for those that it starts
     bool paused = false;    // hidden, too far away or out of view: neither emits nor is drawn
     std::uint32_t version = 0; // to find out that a Handle is old
-    std::size_t kind = 0, emitter = kNone;
+    std::size_t kind = 0, emitter = kNone, effect = kNone; // the last one only of a whole effect
     std::size_t parent = kNone, firstChild = kNone, next = kNone, previous = kNone;
     int depth = 0;
     int number = 0; // among those of the same parent

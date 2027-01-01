@@ -42,6 +42,17 @@ Objects with these kinds (`ACTOR_CODE`). They have no model.
 Vexx, one more light falls on him from there, and he takes on a warm tint (`src/video/lava_glow.cpp`). It looks for such surfaces with lines downwards around
 him, so lava that falls down a wall counts only where it lands.
 
+The same setting lets other things shine on him: his burning claws, his fireballs, lanterns, candles, fires, the lamps of the citadel, the rays of the
+lighthouse, and the balls of fire that others throw.
+
+- All of these are particle effects, so a table with the names of their files says which ones shine, in which colour and how far (`src/game/glow_lights.cpp`). It is
+  made by hand: waterfalls and dust are drawn as brightly as fire.
+- The three strongest at his place count. They come and go within 0.2 seconds. A light shines through walls, so none reaches far.
+- Characters have nearly all the light that the chip can give, everywhere. More light alone could not be seen, so near such a thing the light of the level on him
+  becomes up to 60 % weaker. Lava does not do this; its picture is as before.
+- `src/scene/glow_part.cpp` collects them once a frame. Only Vexx gets these lights so far, not the enemies, the objects or the ground.
+- In the Hall of Heroes nothing can be seen of it, because the player looks through Vexx's eyes there.
+
 ## 3. The values of a level
 
 `CLevelTuning` in the original, `LevelTuning` in the port. Links set them through channels. In many levels an object with a
@@ -80,6 +91,8 @@ Models that are shown alone, without a level, get a lamp to the upper left of th
 `--benchmark`, three runs in turns, all work of a frame in milliseconds, the middle results before and now: `ac1` 0.29 and
 0.31, `daggercrag` 0.29 and 0.26, `fish_pond` 0.13 and 0.14. That is not more than the difference between two runs. There is
 one more drawing call, for the brightness.
+
+The lights of things that shine cost nothing that can be measured: `temple`, with its lanterns, needs 0.14 ms with and without them (January 2027).
 
 ## 6. Not certain, or missing
 

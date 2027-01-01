@@ -3,18 +3,19 @@
 #pragma once
 
 #include "collision/solid_world.hpp"
-#include "video/lights.hpp"
+#include "game/glow_lights.hpp"
 
 #include <optional>
 
 namespace vexxed {
 
-void SetLavaGlow(bool isOn);
+void SetLavaGlow(bool isOn); // and the light of the other things that shine
+bool HasLavaGlow();
 
 class LavaGlow {
 public:
   // Once a frame. `vexx`: the middle of his body. `time`: of the game, in seconds. Nothing if it is off, or no lava is near.
-  std::optional<CharacterGlow> Update(const SolidWorld& world, const Vector& vexx, float time);
+  std::optional<Glow> Update(const SolidWorld& world, const Vector& vexx, float time);
 
 private:
   Vector m_from{}, m_wantedFrom{}; // where the light is, seen from him

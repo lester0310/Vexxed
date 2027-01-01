@@ -66,6 +66,7 @@ ParticleWorld::Handle ParticleWorld::Start(std::size_t effect, const Matrix& pla
       UseFindPoint(m_trails[i], findPoint);
     m_findPoints[root] = std::move(findPoint);
   }
+  m_live[root].effect = effect;
   m_roots.push_back(root);
   return MakeHandle(root);
 }
@@ -267,7 +268,7 @@ std::size_t ParticleWorld::Add(const ParticleLibrary::Effect::Item& item, std::s
 std::size_t ParticleWorld::StartEffect(std::size_t effect, std::size_t parent, int number, double born, const Matrix& place, bool follows, std::size_t owner) {
   if (effect >= m_library->Effects().size() || (parent != kNone && m_live[parent].depth >= kDeepest))
     return kNone;
-  const auto& [items, radius] = m_library->Effects()[effect];
+  const auto& [items, radius, file] = m_library->Effects()[effect];
   std::size_t root = kNone;
   int others = 0;
   for (const auto& item : items) {

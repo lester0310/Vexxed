@@ -99,6 +99,7 @@ std::size_t ParticleLibrary::Load(const std::string& name, const ReadFile& read,
   }
   m_effectNames[file] = kNone;
   Effect effect;
+  effect.file = file;
   if (!isEffect) {
     const std::size_t kind = LoadKind(name, read, error);
     if (kind == kNone)
