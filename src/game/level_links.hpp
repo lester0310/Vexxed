@@ -681,7 +681,7 @@ private:
   void FollowCamera();
   bool HitOnTheWay(std::size_t object, const Vector& before);
   void DropOnVexx(std::size_t fireball);
-  bool HasSpares(const std::string& type) const; // whether there are objects that "SpawnActor" can use for this type
+  bool CanAppear(const std::string& type) const; // whether "SpawnActor" can make one
   std::size_t Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker); // kNone: there is no spare
   void Fly(std::size_t object, float seconds);
   void Collide(std::size_t object, std::size_t other, std::uint32_t types); // tells both. `other`: see Bump::object

@@ -232,6 +232,7 @@ struct LinkedLevel {
   static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
   static constexpr char kClawFire[] = "data\\actors\\devices\\vexxfireball\\vexxfireball.atr"; // Vexx throws it
   static constexpr char kHealth[] = "data\\actors\\pickups\\health\\health.atr"; // what a creature leaves behind
+  static constexpr char kRubble[] = "\\wall_block_pieces\\wall_block_piece1\\"; // part of the file: what stays of a broken block
   static std::string RingFile(const Type& type); // of what the referee of the small game with rings throws; or empty
   static bool IsFire(const Type& type); // of Yabu, or of the monster that he becomes
   static constexpr char kFireball[] = "Bosses: YabuSmallFireball"; // the code of what Yabu lets fall on Vexx
@@ -248,6 +249,7 @@ struct LinkedLevel {
   // The type that a creature becomes by this event, or null: "jcrespawn." with the name of a file
   std::shared_ptr<const Type> NextTypeOf(const LinkEvent& event) const;
   std::vector<Level::Object> Spares() const; // how those that have a model look
+  std::vector<Level::Solid> SolidSpares() const; // those on which Vexx can stand
   std::size_t FindById(std::uint32_t id) const; // kNone if there is no such object
   // Null if there is no such path. Of several, the first counts.
   const LevelPath* FindPath(std::uint32_t id) const;

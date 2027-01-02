@@ -611,6 +611,8 @@ int CountSpares(const std::string& file, int makers) {
       {"\\w4_boulder_lg_broken\\", 10}, // the pieces of a broken boulder: gone after one or two seconds
       {"\\w4_boulder_md_broken\\", 10},
       {"\\catacombs\\window_", 2},
+      {LinkedLevel::kRubble, 36},   // half of each block that Vexx has broken in the Block Puzzle stays in the wall
+      {"\\wall_block_pieces\\", 12}, // the other pieces: gone after half a second
       {"\\screeneffects\\", 1},     // rain, snow and sand before the camera
   };
   for (const Kind& kind : kKinds)
@@ -713,6 +715,14 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
     }
   }
   return spares;
+}
+
+std::vector<Level::Solid> LinkedLevel::SolidSpares() const {
+  std::vector<Level::Solid> solids;
+  for (std::size_t i = 0; i < objects.size(); ++i)
+    if (const Type& type = *objects[i].type; objects[i].isSpare && type.file.find(kRubble) != std::string::npos)
+      solids.push_back({type.model, kNoChange, objects[i].Friction(), 0, i});
+  return solids;
 }
 
 std::string LinkedLevel::RingFile(const Type& type) {

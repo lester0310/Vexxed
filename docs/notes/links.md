@@ -573,8 +573,12 @@ in the game. From then on they bounce. Why the original does so is not known: it
 - **Sliding along a path in all directions** (`SlidesOnPath` without `FreePathY`): only the bouncers have it, and they have no path.
 - **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
 - **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing. Still missing, for example:
-  wall blocks and their pieces (a new block comes later, and what an event makes cannot be solid yet), the balls of the cannon in `world6`, the
+  the rollers in `w4_sundial` (what an event makes is only solid if `SolidSpares` names it), the balls of the cannon in `world6`, the
   bubbles with air (`breathing_sphere`), fragments of spirit stones, and the exploding rock in `world3`.
+- **The blocks of the Block Puzzle** are all there. A blow removes a block and makes four pieces. Three fade, and the first stays in the wall, half as
+  deep and solid. Whoever lands on the button with 6 m/s or more tells the pieces to make new blocks; the port takes the old ones again.
+  The scene `tests/scenes/broken_block` has it from the original. Still different: the port steps onto the low button from the front (about
+  0.45 m), where the original slides along its side and Vexx has to jump.
 - `ComplexRegion` (6), `SpawnActor` with names, hot points and speeds (what works is in [hud](hud.md)), levels on top of others (menus), cameras, health and hits (`JHit`, `Died`),
   and things that are picked up and carried.
 
