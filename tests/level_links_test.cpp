@@ -1094,6 +1094,32 @@ static void TestJoints() {
   CHECK(std::fabs(scene.Get(3).degrees[1] - 30) < 0.6f); // after a second
 }
 
+// A troll holds a jar in a bubble: the bubble goes into his hand, and the jar that was fixed to it in the same moment goes along.
+static void TestJointsInChain() {
+  Scene scene;
+  LinkedLevel::Type troll;
+  troll.hotPoints.push_back({"Hand", "", -1, {0, 2, 0}});
+  scene.Add({LinkOf(Cause("Setup"), {Event("MachConn", {Value("targetid", 2), Words("shp", "hand")})})}, "Actor", troll).position = {10, 0, 0};
+  scene.Add({LinkOf(Cause("Setup"), {Event("MachConn", {Value("targetid", 3)})})}).position = {50, 0, 0};
+  scene.Add({}).position = {50, 1, 0};
+  for (auto& object : scene.level.objects)
+    object.place = PlaceObject(object.position, object.degrees, object.scale);
+  scene.Step(1 / 60.0f, 2);
+  const auto isAt = [&](std::size_t object, const Vector& place) { return vector_math::Length(vector_math::operator-(scene.Get(object).position, place)) < 0.01f; };
+  CHECK(isAt(2, {10, 2, 0}) && isAt(3, {10, 3, 0}));
+}
+
+// An event for the Deity reaches the object that is the Deity of the level, wherever it stands among the others.
+static void TestDeity() {
+  Scene scene;
+  constexpr int kDeity = 4;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Name.", {Value("targetid", 77), Value("es", kDeity), Words("name", "count")})})});
+  scene.Add({LinkOf(Heard("count"), {Event("Play sound")})});
+  scene.Add({LinkOf(Heard("count"), {Event("Play sound")})}, "Deity");
+  scene.Step(1 / 60.0f, 2);
+  CHECK(scene.log.sounds[2] == 0 && scene.log.sounds[3] == 1);
+}
+
 // Covers FindSource (FingerOfObject), FindTarget (DrivingObject/DrivenByObject), ChangeMode (UseP/empty New/SpTa), Hey (K), and Vel. (P=0/2).
 static void TestExtraLinkEvents() {
   Scene scene;
@@ -1317,6 +1343,8 @@ int main() {
   TestAnswerDuringEvent();
   TestCreatureCodeDuringEvent();
   TestJoints();
+  TestJointsInChain();
+  TestDeity();
   TestSaveWish();
   TestFormulas();
   TestCombo();

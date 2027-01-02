@@ -131,7 +131,7 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
     case LinkTarget::Player:
       return m_vexx.object == kNone ? std::vector<std::size_t>() : std::vector{m_vexx.object};
     case LinkTarget::Deity:
-      return {0};
+      return one(m_deity);
     case LinkTarget::DrivingThis:
       return one(m_objects[self].fixed.to);
     case LinkTarget::DrivenByThis:
@@ -399,8 +399,8 @@ void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParame
     }
   }
   from.carried.push_back(target);
-  if (to.fixed.point >= 0 || to.fixed.joint != Vector{})
-    SetPlace(target);
+  // It goes there at the end of this update: others that are fixed to it now measure their way from where it still stands.
+  to.fixed.isNew = to.fixed.point >= 0 || to.fixed.joint != Vector{};
 }
 
 // His angles as those of an object, which looks towards smaller z

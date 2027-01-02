@@ -199,6 +199,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_lights.emplace_back(i, *from.light);
     object.counters.assign(CountersOf(from), 0);
     object.own = from.own;
+    m_deity = SameName(type.code, "Deity") ? i : m_deity; // CDeity::HandleBeingAddedToLevel: the last one counts
     if (from.isSpare) {
       state.isRemoved = true;
       object.gravity = type.creature || SameName(type.code, LinkedLevel::kRing) ? 0 : from.Gravity(); // creatures and rings fall on their own
@@ -530,6 +531,9 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   // Those that are added meanwhile stand at the end, and begin with the next frame.
   for (std::size_t i = 0, count = m_active.size(); i < count; ++i)
     UpdateObject(m_active[i], seconds);
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    if (std::exchange(m_objects[i].fixed.isNew, false)) // CActor::DriveMachineParts
+      SetPlace(i);
   UpdateRods();
   std::erase_if(m_active, [&](std::size_t i) {
     m_objects[i].isWorking = !IsIdle(m_objects[i]);

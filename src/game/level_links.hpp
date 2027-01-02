@@ -423,7 +423,7 @@ private:
   };
   struct Fixed { // this object is fixed to another, and moves with it
     std::size_t to = kNone;
-    bool turns = false;   // with the other
+    bool turns = false, isNew = false; // turns with the other; new: not yet at its place
     Vector offset{};      // in the space of the other
     Matrix turn = kNoChange; // after that of the other
     int point = -1;          // the hot point of the other where they meet
@@ -745,7 +745,7 @@ private:
   bool m_damageableReady = false, m_bounceableReady = false;
   std::vector<Sensor> m_sensors;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
-  std::size_t m_focus = kNone, m_previousFocus = kNone;
+  std::size_t m_deity = kNone, m_focus = kNone, m_previousFocus = kNone;
   std::size_t m_heartChooser = kNone; // the object whose counters hold the world and the heart
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level
   int m_language = 2; // British
