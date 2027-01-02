@@ -14,7 +14,7 @@ def commits = providers.exec {
 }.standardOutput.asText.get().trim()
 
 // The player sees it, and the game compares it with the releases on GitHub.
-def release = System.getenv('VEXXED_VERSION') ?: '0.1.1-beta'
+def shownVersion = System.getenv('VEXXED_VERSION') ?: '0.1.1-beta'
 
 // The key of the public builds, see docs/notes/android.md. Without it, a build has the key for tests of this computer, and Android
 // does not install one over the other.
@@ -35,14 +35,14 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = commits.isInteger() ? commits.toInteger() : 1
-        versionName = release
+        versionName = shownVersion
         ndk {
             abiFilters 'arm64-v8a'
         }
         externalNativeBuild {
             cmake {
                 arguments '-DANDROID_STL=c++_static', "-DVEXXED_JAVA_DIR=${nativeJava}", "-DVEXXED_LICENSE_DIR=${nativeAssets}/licenses",
-                        "-DVEXXED_REQUIRE_FFMPEG=${needsFfmpeg ? 'ON' : 'OFF'}", "-DVEXXED_RELEASE=${release}"
+                        "-DVEXXED_REQUIRE_FFMPEG=${needsFfmpeg ? 'ON' : 'OFF'}", "-DVEXXED_RELEASE=${shownVersion}"
                 targets 'vexxed'
             }
         }

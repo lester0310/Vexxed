@@ -53,7 +53,7 @@ The release also has the [tools](#tools), **Vexxed Level Editor** and **Vexxplor
 - **Linux:** [add Vexxed to your application menu](docs/notes/packaging.md#linux-desktop-integration) if you like.
 
 > [!WARNING]
-> On Android, uninstalling the app deletes its saved games, its mods and the installed game. Install a new version over the old one.
+> On Android, uninstalling the app deletes its saved games, its mods and the installed game. Install a new version over the old one. Vexxed tells you in the main menu when there is one.
 
 ## First start
 
@@ -90,33 +90,46 @@ To use another disc later, choose **Change Disc** in the options. Your saved gam
 | Give Vexx the model of the movies, or his usual one | `J` | |
 | Full screen, or a window | `F10` | |
 
-In a game that was started from the menus, `Esc`, `Enter` or `Start` opens the pause menu, which also leads to the inventory. "Settings" in the options or in the pause menu opens the [graphics settings](docs/notes/graphics-settings.md). `L` and `R` (`Q` and `E`) go from there to the keyboard (or the controller, while one is connected), the cheats and the [mods](#mods).
+`Esc`, `Enter` or `Start` pauses the game. `Esc` also sets the mouse pointer free, and a click into the window catches it again.
 
-The table shows the "Consoles" layout and the keys as they are at first; the page "Keyboard" changes the keys of the actions. With the "Modern" layout on the page "Controller", `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to the start. The same page sets the dead zone of the sticks and the vibration. Only one of the two pages is there: "Controller" while a controller is connected, and else "Keyboard". Each has its own speed and direction of the camera. On a phone, all of this is on one page, "Controls".
-Cheats are off at every start and are never saved.
+### Settings
 
-`Esc` sets the mouse pointer free, and a click into the window catches it again.
+Choose **Settings** in the options or in the pause menu. `L` and `R` (`Q` and `E`) go from page to page:
 
-Attack up to three times in a row for three slashes. Wait a little before the third, and it is a smash; hold the button
-and it is a strong one. Crouch and attack is an uppercut, and attack in the air is a kick upwards. Crouch in the air,
-well after the jump, for a blast. After a long fall, attack is a dive. Blows fill the power of the claws: when it is full,
-light them, and attack throws fire. All enemies fight back: he has a health of six, and bounces off if he lands on a head
-([attacks](docs/notes/attacks.md), [enemies](docs/notes/creatures.md)).
+| Page | What is there |
+|---|---|
+| Graphics | Picture, resolution, frame rate and effects ([all settings](docs/notes/graphics-settings.md)) |
+| Keyboard, or Controller while one is connected | Keys or button layout, camera speed and directions, vibration. On a phone, the page is called "Controls" |
+| Cheats | They are off at every start and are never saved |
+| [Mods](#mods) | Import mods, and switch them on or off |
+| Help | The version, the notice of [new versions](docs/notes/updates.md), and the [logs](docs/notes/logs.md) for a bug report |
 
-At a few places he gets a power for a short time: as stone he runs fast and nothing hurts him, with wings he glides, and in the
-water he can swim like a fish ([notes](docs/notes/powers.md)).
+The table of the controls shows the "Consoles" layout. With the "Modern" layout, `X` attacks, `B` also crouches, `Y` looks around and `Z` goes back to
+the start.
 
-Hold the jump button to jump higher. A second jump right after landing is higher still. While crouching, he jumps
-highest. To jump far, press crouch and jump while running.
-Jump at a steep wall while pushing the stick to it, and he holds on for a moment: jump again to leap off it.
-Some edges are ledges: he grabs them when he falls past. Move left or right along them, jump to pull himself up, or pull
-back and jump to drop.
-Some walls can be climbed: jump at one and he holds on. Move to climb, pull back to slide down, and jump with a direction
-to leap along the wall, or without one to leap off. Under bars he moves hand over hand, and jump lets go. He grabs a pole
-by coming near: climb up or down, turn around it, and jump off ([notes](docs/notes/climbing.md)).
-In water, press swim again and again to move at the surface, and crouch to dive. Under water, hold swim to go where he
-looks; the stick steers him like an airplane, so forward is down and back is up. Jump out at the surface, swim against a
-steep shore to leap onto it, or just walk out. After about a minute without air he drowns ([notes](docs/notes/swimming.md)).
+### Moves
+
+| Move | How |
+|---|---|
+| Three slashes | Attack up to three times in a row |
+| Smash | Wait a little before the third attack. Hold the button for a strong one |
+| Uppercut | Crouch and attack |
+| Kick upwards | Attack in the air |
+| Ground blast | Crouch in the air, well after the jump |
+| Dive | Attack after a long fall |
+| Fireballs | Blows fill the power of the claws. When it is full, light them: now attack throws fire |
+| Higher jumps | Hold jump, or jump again right after landing. Highest of all: jump while crouching |
+| Long jump | Crouch and jump while running |
+| Wall jump | Jump at a steep wall and push the stick to it. He holds on for a moment: jump again |
+| Ledges | He grabs them when he falls past. Move along them, jump to pull himself up, or pull back and jump to drop |
+| Climbing walls | Jump at one. Pull back to slide down, and jump to leap off, or along the wall with a direction |
+| Bars and poles | Under bars he moves hand over hand, and jump lets go. He grabs a pole by coming near, and jump leaps off |
+| Swimming | Press swim again and again at the surface, and crouch to dive. Under water, hold swim and steer like an airplane: forward is down |
+
+Vexx has a health of six, and about a minute of air under water. At a few places he gets a [power](docs/notes/powers.md) for a short time: stone, wings, or
+swimming like a fish.
+
+More about [attacks](docs/notes/attacks.md), [enemies](docs/notes/creatures.md), [climbing](docs/notes/climbing.md) and [swimming](docs/notes/swimming.md).
 
 ## On a phone
 
@@ -189,14 +202,17 @@ Saved games, settings, mods and the installed game are in one folder:
 | macOS | `~/Library/Application Support/Vexxed/Vexxed` |
 | Android | `/sdcard/Android/data/app.vexxed/files` |
 
-`saves` has the saved games, `mods` the mods, `game` the files of the game and `logs` what Vexxed wrote down at its last starts ([notes](docs/notes/logs.md)). Copy `saves` to keep a backup. To remove everything, delete the folder.
+Inside, `saves` has the saved games, `mods` the mods, `game` the files of the game, and `logs` what Vexxed wrote down at its last starts. Copy `saves` to keep
+a backup. To remove everything, delete the folder.
 
 ## Help
 
 - GameCube discs from outside Europe, and the final Xbox disc, should work but were not tested ([which discs work](docs/notes/discs.md)).
 - Sounds, music and movies cannot be replaced by mods.
 - Did something go wrong, or does the game differ from the original? Please [report it](https://github.com/lester0310/Vexxed/issues/new/choose), with
-  your system, your disc and the version of Vexxed. Please attach the logs: *Options > Settings > Help > Save logs*, or the newest file from [`logs`](#your-files).
+  your system, your disc and the version of Vexxed.
+- Please attach the logs: *Options > Settings > Help > Save logs* (*Share logs* on Android). If the game does not start, take the newest file from
+  [`logs`](#your-files).
 
 Never add game files, or anything taken from them, to a report.
 
