@@ -67,4 +67,5 @@ The rounds, points and texts are those of the falling tiles. The numbers below a
 - Rings: the blow of a shadow is one ball in front of it, not one at each claw, and has no sparks. A shadow that lies on the ground does not get up early by striking, as it can in the original.
 - Rings: more than 64 at once are not possible; then the oldest one disappears.
 - Rings: a script lost `tosshard` in the first round (16 points), and won `tosseasy` (22, 34 and 57 points; the first two rounds were only not lost).
+- On 2027-01-01 a first round of all four was played with a script that only walks: countdown, points, tiles, rings and "Round Over" work, and the loser goes back to the right world.
 - Nothing was compared with the running original. A script has won the game with tiles (points 61, 60 and 95), so how hard it is for a person is not known.

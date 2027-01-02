@@ -109,6 +109,7 @@ struct LinkedLevel {
     float updateDistance = -1, updateArea = 0; // CActorUpdateInfo: au_d, au_a
     std::uint32_t updateFlags = 0;      // au_f
     float density = 0;                  // CFloatingPhysics density
+    bool EntersRegions() const;         // whether regions notice it, if its settings do not tell
     std::uint32_t flags = 0; // A_FL: 1 Vexx can carry it, 2 he can use it, 4 he can push it
     float interest = 0;      // so near, Vexx looks at it. 0: never
     std::vector<Mode> modes;
@@ -190,6 +191,7 @@ struct LinkedLevel {
     bool isUpdated = true; // else it stands still until a link sets this
     bool spinsOnOwnAxes = false; // RelRot
     bool crushes = false; // Vexx, if it moves against him and he cannot get out of its way
+    bool entersRegions = true; // the setting 32: regions notice it. Few things have it
     bool bounces = true, harms = true; // the settings 1 and 2: its bouncer and its damager work. A link can change them
     bool isOn = true; // else it waits until something turns it on: a region then tells nobody who is inside
     float opacity = 1;

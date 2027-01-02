@@ -9,7 +9,7 @@ This page checks the result. What is built next comes from [the plan](next-steps
 | ✅ | Taken in the port, from its start to its end | 1 |
 | ⛔ | Cannot be reached: something that it needs is missing | 0 |
 | 🔶 | Very likely cannot be reached: the way needs something that is missing, but nobody looked for a way around it | 0 |
-| ❓ | Must be tried: something on the way is missing, and there may be another way | 3 |
+| ❓ | Must be tried: something on the way is missing, and there may be another way | 2 |
 | ⬜ | Nothing known is missing, but nobody has taken it in the port yet, or it was not written down | the others |
 
 The hub doors open at 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts. The [60-heart rift](hub.md) was tested separately. A full run to the credits is still open.
@@ -22,7 +22,7 @@ The hub doors open at 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts. The [60-heart r
 | 2 | Encounter with a Sumo | `ac1` | ⬜ | The maintainer won all three rounds without assistance. The heart comes down to 4.3 above the ring, as the level says, and a crouch jump takes it (seen with a test program that won the fight). |
 | 3 | Whirling Rocks | `ac1` | ⬜ |  |
 | 4 | Into the Minaret | `minaret` | ⬜ |  |
-| 5 | Three Towers | `ac2_exterior_dry` | ⬜ | All three towers open now. The way inside was not tried |
+| 5 | Three Towers | `ac2_exterior_dry` | ⬜ | All three towers open now. The way inside was not tried. Once all three are done, the heart appears (links played without the game, 2027-01-01) |
 | 6 | Mysterious Soccerball | `ac1` | ⬜ | The ball can be kicked, and a goal shows the heart. The way from its place to the net was not tried |
 | 7 | Sundial World 1 | `sundial1` | ⬜ |  |
 | 8 | Lava Suit Run Timberdale | `ac1` | ⬜ |  |
@@ -35,7 +35,7 @@ The hub doors open at 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts. The [60-heart r
 |---:|---|---|---|---|
 | 11 | Tip of the Claw | `dragonsreach` | ⬜ | Taken by a script from the last signpost on |
 | 12 | Hop and Drop 1 | `w2_minigame_tdropeas` | ⬜ | A script won the game |
-| 13 | 3 wells into the ruins | `ruins` | ⬜ |  |
+| 13 | 3 wells into the ruins | `ruins` | ⬜ | The six red soul jars bring the heart, from each of the three wells (links played without the game) |
 | 14 | Rib City | `ribcity` | ⬜ |  |
 | 15 | Flight to the island | `dragonsreach` | ⬜ | Taken in parts |
 | 16 | Lava Suit Run Dragonreach | `dragonsreach` | ✅ | A script walked the whole way, see [Dragonsreach](dragonsreach.md) |
@@ -48,7 +48,7 @@ The hub doors open at 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts. The [60-heart r
 | Heart | Name in the files | Level | | What is missing, or known |
 |---:|---|---|---|---|
 | 20 | 3 Stone Heads | `ac3` | ⬜ | He can lift, carry and throw the heads now |
-| 21 | Electric Fish | `fish_pond` | ⬜ | The fish chase Vexx, and each one that swims through the ring lifts the platform (seen on 2026-12-27) |
+| 21 | Electric Fish | `fish_pond` | ⬜ | The fish chase Vexx, and each one that swims through the ring lifts the platform (seen on 2026-12-27). The button on it brings the heart (links played without the game) |
 | 22 | Lower Temple | `hiddencity` | ⬜ |  |
 | 23 | Upper Temple | `hiddencity` | ⬜ |  |
 | 24 | Inner Demon | `w4_minigame_tosshard` | ⬜ | Hard game, not won yet |
@@ -76,13 +76,13 @@ The hub doors open at 1, 2, 5, 11, 18, 26, 34, 42 and 50 hearts. The [60-heart r
 | Heart | Name in the files | Level | | What is missing, or known |
 |---:|---|---|---|---|
 | 38 | Panic Room |  | ⬜ |  |
-| 39 | Podling Garden | `podling_garden` | ❓ | A crate can be pushed now; objects that notice each other |
+| 39 | Podling Garden | `podling_garden` | ⬜ | Crates, keystone, flower and the twelve buttons work, and the heart appears (links played without the game, 2027-01-01). Nobody has pushed the crates all the way by hand yet |
 | 40 | H2O Sculpture |  | ⬜ |  |
 | 41 | Return of the Sumo | `sumo_midboss` | ⬜ |  |
 | 42 | High inside Volcano | `inside_volcano` | ⬜ |  |
 | 43 | Chess | `inside_ghost_ship` | ⬜ |  |
 | 44 | Sundial World 4 | `w4_sundial` | ⬜ |  |
-| 45 | Leviathan | `inside_leviathan` | ⬜ |  |
+| 45 | Leviathan | `inside_leviathan` | ⬜ | The chest opens with one of its 64 codes only, and the heart appears (links played without the game) |
 | 46 | The Below Souljars | `lower_island` | ⬜ |  |
 | 47 | 100 shards |  | ⬜ |  |
 

@@ -45,6 +45,7 @@ double ReadNumber(const TextPart& part, const char* name, double other) {
 struct Showing {
   float hiddenFor = 0;
   bool isInvisible = false, isRendered = true, isSolid = true, isOn = true, isUpdated = true, crushes = false, spinsOnOwnAxes = false, bounces = true, harms = true;
+  std::optional<bool> entersRegions;
   float opacity = 1;
   Vector turnSeconds{}; // for one turn around each axis; 0: none
 
@@ -69,6 +70,7 @@ struct Showing {
         crushes = (bits & 2048) != 0 ? part.name == "a_son" : crushes;
         bounces = (bits & 1) != 0 ? part.name == "a_son" : bounces;
         harms = (bits & 2) != 0 ? part.name == "a_son" : harms;
+        entersRegions = (bits & 32) != 0 ? part.name == "a_son" : entersRegions;
       } else if (part.name == "a_alp")
         opacity = Real(part.Number());
     }
@@ -264,6 +266,7 @@ public:
       object.isSolid = type->showing.isSolid;
       object.isUpdated = type->showing.isUpdated;
       object.crushes = type->showing.crushes;
+      object.entersRegions = type->showing.entersRegions.value_or(type->shared->EntersRegions());
       object.bounces = type->showing.bounces, object.harms = type->showing.harms;
       object.spinsOnOwnAxes = type->showing.spinsOnOwnAxes;
       object.spin = type->showing.Spin();
@@ -549,6 +552,7 @@ private:
     object.isSolid = showing.isSolid;
     object.isUpdated = showing.isUpdated;
     object.crushes = showing.crushes;
+    object.entersRegions = showing.entersRegions.value_or(type->shared->EntersRegions());
     object.bounces = showing.bounces, object.harms = showing.harms;
     object.spinsOnOwnAxes = showing.spinsOnOwnAxes;
     object.spin = showing.Spin();
@@ -730,6 +734,7 @@ std::string LinkedLevel::RingFile(const Type& type) {
   return file ? FileName(file->text) : std::string();
 }
 
+bool LinkedLevel::Type::EntersRegions() const { return density > 0 || SameName(code, "Bosses: Mummy") || SameName(code, "Bosses: MummyBall"); }
 bool LinkedLevel::IsFire(const Type& type) { return SameName(type.code, kFireball) || type.file == Creature::kFireballFile; }
 
 std::string LinkedLevel::SpawnedFile(const LinkEvent& event) {

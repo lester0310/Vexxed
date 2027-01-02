@@ -298,7 +298,7 @@ own. **Inferred** here means: from the names, not from the code.
 | `PostWW` | 86 | 2 | 0 | The picture under water: `A` bits 1 start, 2 stop; `C` the colour, red in the lowest byte. `rs` and `ws` change nothing, see [swimming.md](swimming.md) |
 | `Turn on collision` | 79 | 6 | 0 | Solid again |
 | `jcrespawn.` | 0 | 82 | 0 | A creature begins again, as another type if `R` names one: see [creatures.md](creatures.md), "Day and night" |
-| `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start |
+| `Hold` | 72 | 1 | 0 | It does not go to other places for `P1F` seconds, below 0 until `Release`. The setting `Hold` does the same from the start. Until then `ChCh` does not change its place or its angles either (`CActor::SetMovementTowards`, `TurnTo`) |
 | `LtngTrig` | 36 | 26 | 3 | Lightning from the source to the target, hot points `ShpN`, `ThpN`; `pfn` particle of its trail; `TurnOn` 0 ends it |
 | `Release` | 55 | 1 | 0 | It is let go |
 | `jscase` | 49 | 3 | 0 | A special case of the code: number `sc`, `a` to `d`. 10 hides and 11 shows all objects with a depth from `a` to `b`; 13 and 14 let levels wait in memory. 0, 3, 4 and 7 to 9 choose a world and a heart, see [hub.md](hub.md) |
@@ -371,6 +371,8 @@ that does not change his speed, 4 his whole speed. `ramp` makes it stronger with
 
 **Regions and other objects:** `Entered` and `Exited` can ask for an object by its name (`N`), its type (`S`) or its kinds (`Types`). The port watches only the
 objects that a link asks for (`LevelLinks::FindVisits`), and tests the place of the object, as `CActor::CheckRegions` does. Causes that ask for nobody hear only Vexx and the camera.
+Only objects with the setting 32 (`A_SON`, or `Density` above 0, or the Mummy) are noticed (`entersRegions`). The keystone in `podling_garden` has it, its two invisible
+helpers have not: before the port read it, the keystone fell three times as far as it should.
 
 **The football in Timberdale** is a creature of the plain kind with a model (`src/game/kicked_balls.cpp`). Vexx's blows give it their speeds, and it rolls like a snowball.
 Kicks were tried from two sides; the way to the goal was not played, but a ball that was put in front of the net goes in and shows the heart (number 6).
@@ -572,9 +574,10 @@ in the game. From then on they bounce. Why the original does so is not known: it
 - **Objects without a collision ball that links move** go through walls. Those with one (`hitRadius`), such as the schools of fish in the towers, stop at walls and hear of it.
 - **Sliding along a path in all directions** (`SlidesOnPath` without `FreePathY`): only the bouncers have it, and they have no path.
 - **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
-- **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing. Still missing, for example:
-  the rollers in `w4_sundial` (what an event makes is only solid if `SolidSpares` names it), the balls of the cannon in `world6`, the
-  bubbles with air (`breathing_sphere`), fragments of spirit stones, and the exploding rock in `world3`.
+- **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing
+  (what an event makes is only solid if `SolidSpares` names it). All events of the 74 levels were compared with the files on the disc on 2027-01-01: the rollers in
+  `w4_sundial`, the bubbles with air (`breathing_sphere`), the fragments of spirit stones and the exploding rock in `world3` are not on the disc, so the original cannot
+  make them either. On the disc, but not made here: `gloveleft`, `dynamicpoint` (lights), `emitter_nothub`, `monsterleg`, `monsteryabu` and its shadow.
 - **The blocks of the Block Puzzle** are all there. A blow removes a block and makes four pieces. Three fade, and the first stays in the wall, half as
   deep and solid. Whoever lands on the button with 6 m/s or more tells the pieces to make new blocks; the port takes the old ones again.
   The scene `tests/scenes/broken_block` has it from the original. Still different: the port steps onto the low button from the front (about

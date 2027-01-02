@@ -282,6 +282,8 @@ void LevelLinks::FindVisits() {
     if (causes.empty())
       continue;
     for (std::size_t i = 0; i < m_objects.size(); ++i) {
+      if (!m_level.objects[i].entersRegions)
+        continue;
       LinkTrigger trigger = TriggerBy(i, CauseKind::Entered); // UpdateVisits leaves out Vexx
       const auto fits = [&] { return std::any_of(causes.begin(), causes.end(), [&](const LinkCause* cause) { return OtherFits(*cause, trigger); }); };
       const auto names = m_level.objects[i].isSpare ? given.find(m_level.objects[i].type->file) : given.end();
@@ -1770,6 +1772,11 @@ float LevelLinks::GetChannel(std::size_t object, int channel) const {
   return channel == kOpacity ? state.opacity : 0; // also the local places, as in the original
 }
 
+// SetMovementTowards and TurnTo of CActor: what is held keeps its place and its angles, such as a crate that has reached its stop.
+static bool StaysPut(const LevelLinks::State& state, int channel) {
+  return state.heldFor != 0 && ((channel >= kX && channel < kAngleX + 3) || (channel >= kMoveX && channel < kMoveX + 3));
+}
+
 void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
   if (LevelFog::IsChannel(channel))
     return m_fog.Set(channel, value);
@@ -1787,6 +1794,8 @@ void LevelLinks::SetChannel(std::size_t object, int channel, float value) {
     return;
   }
   State& state = m_objects[object].state;
+  if (StaysPut(state, channel))
+    return;
   const auto at = [&](int first) { return static_cast<std::size_t>(channel - first); };
   if (channel >= kX && channel < kX + 3)
     state.position[at(kX)] = value;
@@ -1858,6 +1867,8 @@ void LevelLinks::AddToChannel(std::size_t object, int channel, float value, floa
     return;
   }
   State& state = m_objects[object].state;
+  if (StaysPut(state, channel))
+    return;
   if (channel >= kLocalX && channel < kLocalX + 3) {
     const Vector axis = ColumnOf(state.place, static_cast<std::size_t>(channel - kLocalX));
     state.position = state.position + axis * value;
