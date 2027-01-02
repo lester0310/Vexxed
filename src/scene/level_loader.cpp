@@ -109,7 +109,7 @@ void GiveShapes(vexxed::LevelLinks& links, const std::vector<vexxed::Water>& wat
 
 bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexxed::LevelLinks::SavedValues& saved, Scene& scene, std::string& error) {
   const auto read = [&](const std::string& name, std::string& message) { return files.Read(name, message); };
-  const auto level = vexxed::Level::Load(request.level, read, error, request.entrance);
+  auto level = vexxed::Level::Load(request.level, read, error, request.entrance);
   if (!level)
     return false;
   scene.links = vexxed::LinkedLevel::Load(request.level, read, error);
@@ -161,6 +161,9 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
   const auto spares = scene.links && request.play ? scene.links->Spares() : std::vector<vexxed::Level::Object>();
   for (const auto& object : spares)
     add(object, true);
+  if (!spares.empty())
+    for (auto& solid : scene.links->SolidSpares())
+      level->laterSolids.push_back(std::move(solid));
   std::vector<std::vector<std::size_t>> modelObjects, characterObjects; // the numbers of those in `scene`
   TextureCache cache;
   std::size_t objects = 0, characters = 0;
@@ -201,7 +204,7 @@ bool LoadLevel(vexxed::GameFiles& files, const LevelRequest& request, const vexx
   }
   FindLevelBox(scene);
   const auto solids = LoadSolids(files, *level, [&](const vexxed::Level::Solid& solid) {
-    return scene.links && (solid.isGhost ? vexxed::LevelLinks::FeelsTouch(scene.links->objects[solid.number]) : shownLater[solid.number]);
+    return scene.links && (solid.isGhost ? vexxed::LevelLinks::FeelsTouch(scene.links->objects[solid.number]) : shownLater[solid.number] || scene.links->objects[solid.number].isSpare);
   }, scene.solids);
   for (const auto& [number, settings] : waters)
     scene.water.Add(number, scene.level, scene.solids, settings);

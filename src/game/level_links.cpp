@@ -1159,7 +1159,7 @@ void LevelLinks::Happen(std::size_t self, const LinkEvent& event, std::uint32_t 
     return Damage(self, event, other);
   if (event.kind == EventKind::VexxDamage || event.kind == EventKind::Damage)
     return m_output->Strike(self, event);
-  if (event.kind == EventKind::SpawnActor && !HasSpares(LinkedLevel::SpawnedFile(event)))
+  if (event.kind == EventKind::SpawnActor && !CanAppear(LinkedLevel::SpawnedFile(event)))
     return m_output->Spawn(self, event);
   if (event.kind == EventKind::SpawnActor && event.target == LinkTarget::Camera)
     return SpawnAtCamera(self, event);

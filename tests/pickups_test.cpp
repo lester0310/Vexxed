@@ -338,6 +338,37 @@ static void TestSpares() {
   scene.links->Spawn("data\\nothing.atr", {8, 0, 0}, scene.log); // nothing happens
 }
 
+// The Block Puzzle: what Vexx breaks makes rubble, and a button turns the rubble into a new block at the same place.
+static void TestBlockComesBack() {
+  const std::string block = "data\\block.atr", rubble = "data\\rubble.atr";
+  const auto make = [](const char* file) { return Event("SpawnActor", {Words("actor", file), Words("name", "rubble"), Value("rkind", 3)}); };
+  const auto remove = [] { return Event("Remove", {}); };
+  Scene scene;
+  for (const float x : {5.0f, 7.0f}) // 2 and 3
+    scene.Add({LinkOf(Cause("Name", {Words("name", "hit")}), {make("$\\Data\\Rubble.atr"), remove()}), LinkOf(Cause("Setup"), {Sound()})}, {x, 1, 0}, 257, block);
+  for (int i = 0; i < 2; ++i) // 4 and 5
+    scene.Add({LinkOf(Cause("Name", {Words("name", "reset")}), {make("$\\Data\\Block.atr"), remove()})}, {0, 0, 0}, 257, rubble).isSpare = true;
+  scene.Start();
+  scene.Step();
+  const auto tell = [&](std::size_t object, const char* name) {
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::Name;
+    trigger.name = name;
+    scene.links->Tell(object, trigger, scene.log);
+  };
+  scene.log.sounds.clear();
+  for (int round = 0; round < 2; ++round) { // it can be broken again
+    tell(3, "hit");
+    const std::size_t made = scene.links->Get(4).isRemoved ? 5 : 4;
+    CHECK(scene.links->Get(3).isRemoved && !scene.links->Get(2).isRemoved && !scene.links->Get(made).isRemoved);
+    CHECK(scene.links->Get(made).position == Vector({7, 1, 0}));
+    tell(made, "reset");
+    CHECK(scene.links->Get(made).isRemoved && scene.links->Get(3).IsSolid() && scene.links->Get(3).IsDrawn());
+    CHECK(scene.links->Get(3).position == Vector({7, 1, 0}));
+  }
+  CHECK(scene.log.sounds == std::vector<std::size_t>({3, 3})); // it begins anew each time
+}
+
 // The heart for 100 shards: he leaves it there, and it is there again at his next visit, until he takes it.
 static void TestLeftBehind() {
   std::vector<LevelLinks::LeftBehind> left;
@@ -748,6 +779,7 @@ int main() {
   RUN(TestStayingCollected);
   RUN(TestInstanceValues);
   RUN(TestSpares);
+  RUN(TestBlockComesBack);
   RUN(TestLeftBehind);
   RUN(TestBoulder);
   RUN(TestWideBallOfAPickup);

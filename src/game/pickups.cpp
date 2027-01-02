@@ -112,20 +112,34 @@ void LevelLinks::ForgetLeftBehind() {
 
 // -- Objects that appear ---------------------------------------------------------------------------------------------------
 
-bool LevelLinks::HasSpares(const std::string& type) const {
-  return std::any_of(m_spares.begin(), m_spares.end(), [&](std::size_t i) { return m_level.objects[i].type->file == type; });
+bool LevelLinks::CanAppear(const std::string& type) const {
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    if ((m_level.objects[i].isSpare || m_objects[i].state.isRemoved) && m_level.objects[i].type->file == type)
+      return true;
+  return false;
 }
 
 std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker) {
   const auto isRight = [&](std::size_t i) { return i != maker && m_level.objects[i].type->file == type; };
   auto found = std::find_if(m_spares.begin(), m_spares.end(), [&](std::size_t i) { return isRight(i) && m_objects[i].state.isRemoved; });
   if (found == m_spares.end()) { // the one that has been there longest ends early
-    if ((found = std::find_if(m_spares.begin(), m_spares.end(), isRight)) == m_spares.end())
-      return kNone;
-    Remove(*found);
+    if ((found = std::find_if(m_spares.begin(), m_spares.end(), isRight)) != m_spares.end())
+      Remove(*found);
   }
-  const std::size_t object = *found;
-  std::rotate(found, found + 1, m_spares.end());
+  std::size_t object = kNone;
+  if (found != m_spares.end()) {
+    object = *found;
+    std::rotate(found, found + 1, m_spares.end());
+  } else {
+    // The button of the Block Puzzle makes new blocks where Vexx has broken some. The old ones come back for them: they are as good as
+    // new, and have their shape already.
+    constexpr float kSamePlace = 0.01f;
+    for (std::size_t i = 0; i < m_objects.size() && object == kNone; ++i)
+      if (const auto& gone = m_level.objects[i]; isRight(i) && m_objects[i].state.isRemoved && Length(gone.position - position) < kSamePlace)
+        object = i;
+    if (object == kNone)
+      return kNone;
+  }
 
   const LinkedLevel::Object& from = m_level.objects[object];
   Object& one = m_objects[object];
