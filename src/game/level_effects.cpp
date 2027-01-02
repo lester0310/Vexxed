@@ -528,6 +528,9 @@ private:
       if (settings->Find("au_f"))
         object.updateFlags = static_cast<std::uint32_t>(std::clamp(ReadNumber(*settings, "au_f", 0), 0.0, 4294967295.0));
     }
+    if (SameName(type->shared->code, "Player") && !m_level.ownVexx)
+      if (const TextPart* settings = part.Find("actor_variables"))
+        m_level.ownVexx = *settings;
     if (type->shared->code == "Deity") {
       m_level.fog = type->fog;
       if (const TextPart* settings = part.Find("actor_variables")) {

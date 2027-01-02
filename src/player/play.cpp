@@ -91,6 +91,12 @@ void Play::GoThrough(const Play& before, const Matrix& through, const Vector& mi
   m_carried = {};
 }
 
+void Play::ComeBack(const Play& before, const Vector& position, float yaw) {
+  Restart();
+  Put(position, yaw);
+  m_vexx.health = before.m_vexx.health;
+}
+
 void Play::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {
   const Vexx::Action before = m_vexx.action;
   m_vexx.Hurt(settings, source, damage, thrown);

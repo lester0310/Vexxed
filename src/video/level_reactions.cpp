@@ -358,6 +358,8 @@ void LevelReactions::Feel(const ObjectBlow& strike) {
                                  : !m_scene.solids.TouchObject(solid.solid, strike.from, strike.to - strike.from, strike.radius))
       continue;
     solid.struck = strike.number;
+    constexpr std::uint32_t kDamage = 1, kNoDamage = 2, kNoCreature = 8, kNotBlocked = 32;
+    trigger.bits = (solid.health > 0 ? kDamage : kNoDamage) | kNoCreature | kNotBlocked; // also here, only what has health can be damaged
     m_links.Tell(solid.object, trigger, *this);
     if (solid.health <= 0 || strike.damage <= 0)
       continue;

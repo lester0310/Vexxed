@@ -146,3 +146,9 @@ another heart at door 1.
   heart hides him.
 - Once, one of six programs that were started at the same moment waited for ever for a material (in Aurora, `find_pipeline_impl`). It did not happen
   again.
+
+## The cubes below the pyramid
+
+In `pyramid_below` the ball above the floor has six rifts, one to each room of the cube (`escher_1` to `escher_6`), and a button that turns it to the next. The original
+keeps this hall loaded while Vexx is in a room, so the ball stays as it was. The port does the same: `Hub::IsCubeRoom`, and `GoBack` in `src/app/level_change.cpp`. The
+saved values are given to the hall when he comes back, and its own links then put him beside the ball. After a death it is loaded anew, as in the original.

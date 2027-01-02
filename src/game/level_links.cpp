@@ -839,7 +839,7 @@ bool LevelLinks::IsIdle(const Object& object) const {
   const bool isHeld = state.heldFor < 0;
   return state.hiddenFor == 0 && state.heldFor <= 0 && object.timer <= 0 && object.changes.empty() && object.runner.IsIdle() &&
          object.drives.empty() && (isHeld || object.motions.empty()) &&
-         !object.faces && state.speed == Vector{} && object.gravity == 0 && !object.slidePath && (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
+         !object.faces && state.speed == Vector{} && object.gravity == 0 && !object.slidePath && (!state.isOn || isHeld || state.spin == Vector{}) && (isHeld || !object.follower.IsMoving());
 }
 
 void LevelLinks::UpdateObject(std::size_t object, float seconds) {
@@ -861,7 +861,7 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   AdvancePath(object, seconds);
   if (!one.state.IsActive()) // because of what happens at a point of the path
     return;
-  if (one.state.isOn && one.state.spin != Vector{}) {
+  if (one.state.isOn && one.state.heldFor == 0 && one.state.spin != Vector{}) {
     Spin(object, one.state.spin * seconds);
     SetPlace(object);
   }
@@ -1299,6 +1299,7 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     case EventKind::TurnOff: {
       const bool isOn = event.kind == EventKind::TurnOn;
       object.holdsCounters = !isOn;
+      object.follower.Do(isOn ? PathFollower::kGo : PathFollower::kStop, {});
       if (Sensor* sensor = SensorOf(self); sensor && isOn)
         sensor->listener = target;
       if (Sensor* sensor = SensorOf(target); sensor && !isOn && object.state.isOn && sensor->settings->kind == SensorSettings::Kind::Along)

@@ -186,6 +186,8 @@ std::size_t LevelLinks::FindSource(std::size_t self, const LinkEvent& event, std
 void LevelLinks::StartPath(std::size_t object, const LevelPath& path) {
   Object& one = m_objects[object];
   one.follower.Start(path, one.state.position);
+  if (!one.state.isOn) // CActor::Begin: one that is off stands still, until something turns it on or sends it on its way
+    one.follower.Do(PathFollower::kStop, {});
   PlaceOnPath(object);
   Work(object);
 }
@@ -221,7 +223,7 @@ void LevelLinks::ChangePath(std::size_t object, const LinkParameters& parameters
 
 void LevelLinks::AdvancePath(std::size_t object, float seconds) {
   Object& one = m_objects[object];
-  if (!one.state.isOn || one.state.heldFor != 0 || !one.follower.IsMoving())
+  if (one.state.heldFor != 0 || !one.follower.IsMoving())
     return;
   const LevelPath& path = *one.follower.Path();
   const PathFollower::Reached reached = one.follower.Advance(seconds);

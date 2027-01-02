@@ -136,6 +136,8 @@ public:
   void Put(const Vector& position, float yaw);
   // He came through a rift, as he was in another level before: `through` leads from there to here. See FollowCamera::GoThrough
   void GoThrough(const Play& before, const Matrix& through, const Vector& middle, const Vector& front);
+  // He comes back from another level to this one, which has waited, and stands there.
+  void ComeBack(const Play& before, const Vector& position, float yaw);
   void SetSpeed(const Vector& speed) { m_vexx.velocity = speed; }
   void SetLinkSpeed(const Vector& speed) { m_vexx.SetLinkSpeed(speed); } // what a link has changed, see Vexx::LinkSpeed
 

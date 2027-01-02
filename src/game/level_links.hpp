@@ -237,8 +237,9 @@ public:
   // Bits of the cause "Level.", besides those that Update sends by itself. Vexx is on his way to another level:
   static constexpr std::uint32_t kLeaves = 2048, kLeavesThroughRift = 2048 | 8 | 16 | 32;
   void Leave(std::uint32_t bits, Output& output);
-  // He has come out of a rift. The links hear it with the next Update.
+  // He has come out of a rift, or back to a level that waited for him. The links hear it with the next Update.
   void ComeOutOfRift() { m_comesOutOfRift = true; }
+  void ComeBack() { m_updates = 1; }
   std::optional<float> TakeDay() { return std::exchange(m_newDay, std::nullopt); }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
@@ -796,5 +797,4 @@ std::optional<Vector> PlacePin(const Vector& start, const Vector& pin, float rod
 // Tips Vexx's bones and makes them smaller, as links have set his object (the channels 7, 9 and 16). Mostly nothing
 void LeanAndSize(const LevelLinks::State& vexx, std::vector<Matrix>& bones);
 std::optional<Matrix> TurnAlong(float mass, const Matrix& before, const Matrix& change, float fraction); // see level_vexx_links.cpp
-
 } // namespace vexxed

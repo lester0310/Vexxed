@@ -352,7 +352,8 @@ on and off. The links of `admin` do the same when a scene shows its bars and rem
 
 Vexx's blows are balls that go from one point to another, and reach objects as they reach creatures. An object feels them if it or its type has the cause
 `JHit`, and if it is solid. `Atta` has one bit for each kind of attack, the first for `Slash1` (see `AttackKind`): 111 are all slashes, the uppercut and the
-kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
+kicks, and 128 is the ground blast. `Kind` has bits as well: 1 it can be damaged, 2 it cannot, 8 it is no creature, 32 nothing blocked the blow
+(`PlayerAttack.cpp`). The floor above the catacombs asks for 2. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
 
 A blow that rests, like the ground blast, hits everything that its ball reaches, from any side (`CPlayerAttack::ApplyPlayerAttack`); the port has
 `SolidWorld::Overlaps` for it. Before, it found no object at all, and the crystals around the jars in the six Escher rooms did not break.
@@ -520,6 +521,8 @@ All others are ignored. Rules that were found on the way:
 - **Paths** are in the `.ati` of a level: 446, and 422 objects name theirs with `PathId`. A path has points with a time to get there and a
   time to wait. The curve between them is that of Kochanek and Bartels, with tension, bias and continuity. It goes once, around, or there
   and back. If `StartAtClosestNode` is not 0 the object jumps onto the path, otherwise the path begins where the object stands.
+  An object that is off at the start (`TurnOn` 0) stands still. A `Path` event can send it on its way all the same: whether it is on counts only
+  when it is turned on or off, which starts and stops the path. The lifts of hearts 57 and 65 work so.
 - **A connection** (`CoCh`) reads one or two channels of the source each frame, calculates `A` · first + `B` · second, shapes this, and sets the
   channel of the target or adds to it. So a wheel turns another one, or a clock moves a platform up and down.
 - **Sensors** measure where Vexx is, from 0 to 1: `src/game/sensors.hpp`. They wait until a link turns them on. `ProximityMonitor` (85) says how near he is to its

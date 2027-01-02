@@ -226,6 +226,7 @@ struct LinkedLevel {
   std::vector<LevelPath> paths;
   WayPoints ways;
   LevelFog fog; // at the start
+  std::optional<TextPart> ownVexx; // values of Vexx that are different in this level, see VexxSettings::Read
   float gravity = 1; // CLevelProperties
   Vector wind{};     // CLevelProperties
   // Types that creatures can change into, such as those of the night, by file. See NextTypeOf.

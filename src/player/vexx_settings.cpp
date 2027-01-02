@@ -92,7 +92,7 @@ void ReadRecoil(const TextPart* lists, VexxSettings& settings) {
 
 } // namespace
 
-std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file, std::string& error, bool ps2Prototype) {
+std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file, std::string& error, bool ps2Prototype, const TextPart* own) {
   const TextPart* actor = nullptr;
   for (const TextPart& part : file) {
     if (part.name == "actor")
@@ -227,6 +227,8 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
+    if (const TextPart* const other = own ? own->Find(name) : nullptr; other && other->Number() > 0 && other->Number() < 100000)
+      number = other;
     if (ps2Prototype && !number && std::string_view(name) == "fslash3nocanceltime")
       continue; // The November build omits this timing. Keep the default.
     const double read = number ? number->Number() : 0;

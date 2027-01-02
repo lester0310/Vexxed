@@ -1120,6 +1120,38 @@ static void TestDeity() {
   CHECK(scene.log.sounds[2] == 0 && scene.log.sounds[3] == 1);
 }
 
+// A lift that is off at the start stands still until a link sends it on its way, and it goes although it is still off.
+// What is held does not spin.
+static void TestLiftThatIsOff() {
+  using vexxed::LevelPath;
+  Scene scene;
+  std::vector<LevelPath::Point> points(2);
+  points[1].position = {0, 9, 0};
+  points[1].duration = 1;
+  scene.level.paths.push_back(LevelPath("", 9, LevelPath::Type::Once, true, false, points));
+  constexpr int kGo = 0x10;
+  LinkedLevel::Object& lift = scene.Add({});
+  lift.pathId = 9;
+  lift.isOn = false;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Hold", {Value("targetid", 2), Value("p1f", -1)})})}).spin = {0, 30, 0};
+  scene.Add({LinkOf(Heard("go"), {Event("Path", {Value("targetid", 1), Value("do", kGo)})}), LinkOf(Heard("stop"), {Event("Turn off", {Value("targetid", 1)})})});
+  const auto tell = [&](const char* name) {
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::Name;
+    trigger.name = name;
+    scene.links->Tell(3, trigger, scene.log);
+  };
+  scene.Step(1 / 60.0f, 30);
+  CHECK(scene.Get(1).position[1] == 0 && std::fabs(scene.Get(2).degrees[1]) < 0.01f);
+  tell("go");
+  scene.Step(1 / 60.0f, 30);
+  const float half = scene.Get(1).position[1];
+  CHECK(!scene.Get(1).isOn && half > 3 && half < 6);
+  tell("stop");
+  scene.Step(1 / 60.0f, 30);
+  CHECK(std::fabs(scene.Get(1).position[1] - half) < 0.5f);
+}
+
 // Covers FindSource (FingerOfObject), FindTarget (DrivingObject/DrivenByObject), ChangeMode (UseP/empty New/SpTa), Hey (K), and Vel. (P=0/2).
 static void TestExtraLinkEvents() {
   Scene scene;
@@ -1345,6 +1377,7 @@ int main() {
   TestJoints();
   TestJointsInChain();
   TestDeity();
+  TestLiftThatIsOff();
   TestSaveWish();
   TestFormulas();
   TestCombo();
