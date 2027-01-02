@@ -76,6 +76,8 @@ const std::vector<Hud::Label>& SmallGamePart::Points() const {
   return m_game ? m_game->points : kEmpty;
 }
 
+std::vector<int> SmallGamePart::SoundNumbers() const { return m_game && m_game->effects ? m_game->effects->SoundNumbers() : std::vector<int>{}; }
+
 void SmallGamePart::Load(GameFiles& files, std::map<std::string, Film>& cache, Scene& scene) {
   if (!scene.links || !scene.reactions || !scene.vexx)
     return;
@@ -105,17 +107,20 @@ void SmallGamePart::Load(GameFiles& files, std::map<std::string, Film>& cache, S
   m_game->animators.resize(m_game->Rules().CountShadows());
   m_game->postures.resize(m_game->animators.size());
   m_game->first = scene.levelCharacters.size();
+  std::vector<std::size_t> characters;
   for (std::size_t i = 0; i < m_game->animators.size(); ++i) {
+    characters.push_back(scene.levelCharacters.size());
     scene.levelCharacters.push_back({loaded->character, loaded->character.vertices, loaded->textures, {}});
     scene.movements.push_back({std::nullopt, 1, true, {}, std::nullopt}); // Update does it
   }
+  m_game->effects = ShadowEffects::Load(files, cache, scene, characters);
 }
 
 void SmallGamePart::Update(Scene& scene, float passed) {
   if (!m_game || !scene.vexx || !scene.reactions)
     return;
   constexpr float kDeep = -12;
-  auto& [kind, animators, postures, first, points] = *m_game;
+  auto& [kind, animators, postures, first, points, effects, right] = *m_game;
   auto& vexx = *scene.vexx;
   auto& reactions = *scene.reactions;
   std::visit([&](auto& rules) { UpdateRules(scene, rules, passed); }, kind);
@@ -145,13 +150,18 @@ void SmallGamePart::Update(Scene& scene, float passed) {
   for (std::size_t i = 0; i < animators.size(); ++i) {
     const auto& shadow = game.GetShadow(i);
     auto& placed = scene.levelCharacters[first + i];
-    const auto& pose = animators[i].Update(vexx.animations, vexx.settings, shadow.body, passed);
+    const auto& pose = animators[i].Update(vexx.animations, effects ? effects->Settings() : vexx.settings, shadow.body, passed);
     const Matrix place = PlaceOf(shadow.body);
     postures[i].Update(vexx.settings, shadow.body, animators[i].GetShown().clip, std::nullopt, passed);
     auto bones = postures[i].PoseBones(placed.character, pose, place, scene.solids);
     animators[i].HoldLedge(placed.character, shadow.body, place, bones);
     placed.Move(bones);
-    placed.places = {place};
+    placed.places.clear();
+    if (!effects || effects->Shows(i))
+      placed.places.push_back(place);
+    constexpr float kFallsFor = 1; // the rules let him fall no further
+    if (effects)
+      effects->Update(scene, i, {shadow.body, animators[i], place, std::move(bones), shadow.outFor > kFallsFor}, {vexx.play.Get().position, right}, passed);
   }
 
   // It would show where he falls.
@@ -187,6 +197,7 @@ void SmallGamePart::Update(Scene& scene, float passed) {
 void SmallGamePart::PlacePoints(const Vector& vexxPosition, const Mtx view) {
   if (!m_game)
     return;
+  m_game->right = {view[0][0], view[0][1], view[0][2]};
   auto& points = m_game->points;
   const MiniGame& game = m_game->Rules();
   points.clear();

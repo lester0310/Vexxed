@@ -41,6 +41,7 @@ src/files         vexxed_files: reads the files of the game; uses nothing else
 | `scene/vexx_part` | `LoadVexx`, `MoveVexx`, `RunVexx`, his looks, wings, claws and life | 500 |
 | `scene/vexx_effects` | `LoadVexxEffects`, `VexxEffectHost` | 290 |
 | `scene/small_game_part` | the shadows' games | 145 |
+| `scene/shadow_effects` | `ShadowEffects`: effects and sounds of the shadows | 250 |
 | `scene/sky_part`, `scene/water_part` | the sky, suns and waters | 80 |
 | `scene/stage_part` | bars, texts and cameras of scenes, the HUD | 140 |
 | `scene/reactions_part` | `LoadReactions`, `UpdateReactions` | 215 |

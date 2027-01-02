@@ -84,6 +84,7 @@ struct VexxSound {
   int slot = 0;         // a new sound ends the last one of the same slot, such as his voice, 2. 0: it does not
   bool onGround = false; // it depends on what the ground is made of
   float volume = 1;
+  int ground = 0, groundModifier = 0; // what it takes the ground for, as in SoundPlayer::Options. Only the shadows of the small games have these
 };
 
 struct VexxSettings {
@@ -193,6 +194,8 @@ struct VexxSettings {
 
   // Returns nothing, and a message in `error`, if these are not the settings of Vexx.
   static std::optional<VexxSettings> Read(const std::vector<TextPart>& file, std::string& error, bool ps2Prototype = false);
+  // Another file says what is heard with the same animations: that of the shadows in the small games.
+  void TakeSounds(const std::vector<TextPart>& file);
 };
 
 } // namespace vexxed

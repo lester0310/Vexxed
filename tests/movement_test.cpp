@@ -2376,6 +2376,18 @@ static void TestSettings() {
     CHECK(sounds[0].number == 83 && sounds[0].time == 0.25f && !sounds[0].onGround);
     CHECK(sounds[1].number == 84 && sounds[1].slot == 2 && sounds[1].onGround && sounds[1].volume == 0.5f);
   }
+  // The shadows of the small games have other sounds for the same animations, and these say themselves what the ground is.
+  if (auto shadow = read) {
+    const TextPart others{"links", "Y:\\Data\\Run.anm", {}, {sound(0.5, "S=6138,V=0,2,V=1,1", 1, 0)}};
+    shadow->Get(Clip::Walk).sounds = {{5, 0}};
+    shadow->TakeSounds({{"actor", "", {}, {{"link_lists", "", {}, {others}}}}});
+    const auto& steps = shadow->Get(Clip::Run).sounds;
+    CHECK(shadow->Get(Clip::Walk).sounds.empty() && steps.size() == 1);
+    CHECK(steps.size() == 1 && steps[0].number == 6138 && !steps[0].onGround && steps[0].ground == 2 && steps[0].groundModifier == 1);
+    CHECK(sounds.size() == 2 && sounds[1].ground == 0 && sounds[1].groundModifier == 0); // 0 is any
+    shadow->TakeSounds({});
+    CHECK(shadow->Get(Clip::Run).sounds.empty());
+  }
   // The moment and the speed of the recoil are in the links of the animation.
   const TextPart recoil{"event", "ChCh", {}, {{"tach", "", {19}, {}}, {"v", "", {9}, {}}}};
   auto shoots = actor;
