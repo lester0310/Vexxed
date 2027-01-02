@@ -13,9 +13,9 @@
 ### **[DOWNLOAD](#download) | [FIRST START](#first-start) | [CONTROLS](#controls) | [ANDROID](#on-a-phone) | [MODS](#mods) | [TOOLS](#tools) | [HELP](#help) | [CREDITS](#credits)**
 
 <p align="center">
-  <a href="https://youtu.be/BOLLAWdfNJ8"><img src="docs/images/trailer.jpg" alt="Watch the trailer of Vexxed on YouTube: Vexx stands ready to fight, next to the logo of the game." width="70%"></a>
+  <a href="https://youtu.be/pewyNOZAjnU"><img src="docs/images/trailer.jpg" alt="Watch the launch trailer of Vexxed on YouTube: Vexx crouches, one half of him drawn as glowing lines, next to the logo of the game and the words Native port, out now." width="70%"></a>
   <br>
-  <b><a href="https://youtu.be/BOLLAWdfNJ8">Watch the trailer on YouTube</a></b> (55 seconds, 4K, with quick cuts and flashing lights)
+  <b><a href="https://youtu.be/pewyNOZAjnU">Watch the launch trailer on YouTube</a></b> (4:46 minutes, 4K at 60 frames per second, with quick cuts and flashing lights)
 </p>
 
 **Vexxed** brings **Vexx** (Acclaim Studios Austin, 2003) to today's computers and phones. It is not an emulator: the game runs as a real
