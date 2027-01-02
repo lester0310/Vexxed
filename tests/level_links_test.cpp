@@ -755,6 +755,24 @@ static void TestChannels() {
   CHECK(scene.links->CountActive() == 1); // the one that turns
 }
 
+// SetMovementTowards and TurnTo: a link that moves or turns an object does nothing while it is held. The crates of the Podling Garden
+// stop this way, however long Vexx pushes. Its size may still change, and it moves on after Release.
+static void TestHeldObjectsStay() {
+  Scene scene;
+  const auto change = [](int channel, double value, double time, double delay) {
+    return Event("ChCh", {Value("tach", channel - 1), Value("app", 1), Value("v", value), Value("time", time), Value("ed", delay)});
+  };
+  scene.Add({LinkOf(Cause("Setup"), {change(1, 4, 1, 0), Event("Hold", {Value("p1f", -1), Value("ed", 0.5)}), change(6, 2, 0, 1), change(8, 90, 0, 1),
+                                     change(55, 3, 0, 1), change(16, 1, 0, 1), Event("Release", {Value("ed", 2)}), change(6, 2, 0, 2.5)})});
+  scene.Step(0.25f, 6);
+  const float stopped = scene.Get(1).position[0];
+  CHECK(stopped > 1 && stopped < 3.5f);
+  CHECK(Near(scene.Get(1).position[1], 0) && Near(scene.Get(1).position[2], 0) && Near(scene.Get(1).degrees[1], 0));
+  CHECK(Near(scene.Get(1).scale[0], 2));
+  scene.Step(0.25f, 6);
+  CHECK(Near(scene.Get(1).position[2], 2) && Near(scene.Get(1).position[0], stopped));
+}
+
 // A link that brings the speed of Vexx along one of his own axes to a value in some time begins at the speed that he has. His
 // slash against a wall does this: it takes his speed forward to 0 in 0.2 seconds, slowly at first.
 static void TestOwnSpeedOfVexx() {
@@ -898,6 +916,15 @@ static void TestVisits() {
   CHECK(scene.log.flashes == 0);
   move(2, 5);
   CHECK(scene.log.sounds[1] == 1 && scene.log.flashes == 1);
+  // One that has not the setting 32 goes through without being noticed, like the invisible helpers of the keystone in the Podling Garden
+  Scene other;
+  other.Add({LinkOf(Cause("Entered", {Words("n", "Helper")}), {Sound()})}, "BoxRegion");
+  other.Add({LinkOf(Cause("Setup"), {Event("ChCh", {Value("tach", 0), Value("v", 0)})})}).position = {50, 0, 0};
+  other.level.objects.back().name = "Helper";
+  other.level.objects.back().entersRegions = false;
+  other.Step();
+  other.Step();
+  CHECK(other.log.sounds[1] == 0 && Near(other.Get(2).position[0], 0));
 }
 
 static void TestDoors() {
@@ -1300,6 +1327,7 @@ int main() {
   TestGroundCondition();
   TestComingBack();
   TestChannels();
+  TestHeldObjectsStay();
   TestOwnSpeedOfVexx();
   TestWhatCarriesVexx();
   TestModes();
