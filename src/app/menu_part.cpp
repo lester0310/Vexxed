@@ -1,6 +1,7 @@
 #include "app/menu_part.hpp"
 
 #include "app/disc_change.hpp"
+#include "app/log_export.hpp"
 #include "app/platform.hpp"
 #include "app/settings_keeper.hpp"
 #include "files/sound.hpp"
@@ -13,6 +14,8 @@
 
 #include <SDL3/SDL_dialog.h>
 #include <SDL3/SDL_error.h>
+#include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_misc.h>
 #include <aurora/aurora.h>
 
 #include <algorithm>
@@ -20,6 +23,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -93,9 +97,14 @@ void MenuPart::PauseMovie(bool paused) {
 
 void MenuPart::Update(float seconds, std::uint32_t buttons, const std::optional<MenuFinger>& finger) {
   UpdateMods();
-  if (chosenMod.valid())
+  UpdateHelp();
+  const bool isAsking = chosenMod.valid() || logsFile.valid();
+  if (isAsking)
     buttons = 0; // they are for the other window
-  menus->Update(seconds, {buttons & ~held, held & ~buttons, buttons}, finger && !chosenMod.valid() ? &*finger : nullptr);
+  const bool isOnNotice = finger && !isAsking && !ShownVersion().empty() && notice->IsOn(*finger);
+  if (!isAsking && !ShownVersion().empty() && ((buttons & ~held & MenuButton::kY) != 0 || (isOnNotice && finger->ends && finger->IsStill())))
+    SDL_OpenURL(kDownloadPage);
+  menus->Update(seconds, {buttons & ~held, held & ~buttons, buttons}, finger && !isAsking && !isOnNotice ? &*finger : nullptr);
   held = buttons;
   if (!movie)
     return;
@@ -108,23 +117,100 @@ void MenuPart::Update(float seconds, std::uint32_t buttons, const std::optional<
   }
 }
 
-// The system asks in its own window. Its answer may come from another thread.
-void MenuPart::ChooseMod(bool isFolder) {
-  if (chosenMod.valid())
-    return;
-  static constexpr SDL_DialogFileFilter kFilter{"Mod (.zip)", "zip"};
+namespace {
+// The answer of a window in which the system asks for a file. It may come from another thread. Empty: the player has closed it
+std::future<std::string> AskSystem(const std::function<void(SDL_DialogFileCallback take, void* context)>& show) {
   auto answer = std::make_unique<std::promise<std::string>>();
-  chosenMod = answer->get_future();
-  const SDL_DialogFileCallback take = [](void* context, const char* const* files, int) {
+  auto out = answer->get_future();
+  show([](void* context, const char* const* files, int) {
     std::unique_ptr<std::promise<std::string>> waiting(static_cast<std::promise<std::string>*>(context));
     if (!files)
       std::fprintf(stderr, "WARNING: The system cannot ask for a file: %s\n", SDL_GetError());
     waiting->set_value(files && files[0] ? files[0] : "");
-  };
-  if (isFolder)
-    SDL_ShowOpenFolderDialog(take, answer.release(), aurora_get_window(), nullptr, false);
-  else
-    SDL_ShowOpenFileDialog(take, answer.release(), aurora_get_window(), &kFilter, 1, nullptr, false);
+  }, answer.release());
+  return out;
+}
+
+bool IsReady(const std::future<std::string>& answer) {
+  return answer.valid() && answer.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+}
+} // namespace
+
+void MenuPart::ChooseMod(bool isFolder) {
+  if (chosenMod.valid())
+    return;
+  static constexpr SDL_DialogFileFilter kFilter{"Mod (.zip)", "zip"};
+  chosenMod = AskSystem([&](SDL_DialogFileCallback take, void* context) {
+    if (isFolder)
+      SDL_ShowOpenFolderDialog(take, context, aurora_get_window(), nullptr, false);
+    else
+      SDL_ShowOpenFileDialog(take, context, aurora_get_window(), &kFilter, 1, nullptr, false);
+  });
+}
+
+void MenuPart::OfferHelp(bool& looks, bool isPlayed) {
+  looksForUpdates = &looks;
+  asksGitHub = isPlayed;
+  if (!options.newVersion.empty())
+    versionCheck.Pretend(options.newVersion);
+  notice = UpdateNotice::Load(files);
+  HelpPage::Host host;
+  host.version = VEXXED_VERSION;
+  host.looksForUpdates = &looks;
+  host.newerVersion = [this] { return versionCheck.Newer(); };
+  host.openDownloads = [] { SDL_OpenURL(kDownloadPage); };
+  if (!SaveFolder(options).empty()) {
+    host.saveLogs = [this] { SaveLogs(); };
+    host.saving = [this] { return savingLogs; };
+    host.sharesLogs = kSharesFiles;
+    if (!kSharesFiles)
+      host.openLogs = [folder = LogFolder(options)] { OpenFolder(folder); };
+  }
+  menus->OfferHelp(std::move(host));
+}
+
+static std::string ReadLogs(const Options& options) {
+  std::fflush(stdout);
+  const char* const home = SDL_GetUserFolder(SDL_FOLDER_HOME);
+  return JoinLogs(LogFolder(options), home ? home : "");
+}
+
+void MenuPart::SaveLogs() {
+  if (logsFile.valid())
+    return;
+  savingLogs = HelpPage::Saving::Asking;
+  if (kSharesFiles) {
+    savingLogs = ShareText(NameOfJoinedLogs(), ReadLogs(options)) ? HelpPage::Saving::Done : HelpPage::Saving::Failed;
+    return;
+  }
+  static constexpr SDL_DialogFileFilter kFilter{"Text (.txt)", "txt"};
+  const char* folder = SDL_GetUserFolder(SDL_FOLDER_DESKTOP);
+  if (!folder)
+    folder = SDL_GetUserFolder(SDL_FOLDER_HOME);
+  const std::string suggested = folder ? PathToText(TextToPath(folder) / NameOfJoinedLogs()) : NameOfJoinedLogs();
+  logsFile = AskSystem([&](SDL_DialogFileCallback take, void* context) { SDL_ShowSaveFileDialog(take, context, aurora_get_window(), &kFilter, 1, suggested.c_str()); });
+}
+
+std::string MenuPart::ShownVersion() const { return notice && looksForUpdates && *looksForUpdates && !movie && menus->IsMainMenu() ? versionCheck.Newer() : std::string(); }
+
+void MenuPart::DrawNotice() {
+  if (const std::string version = ShownVersion(); !version.empty())
+    notice->Draw(version, menus->language);
+}
+
+void MenuPart::UpdateHelp() {
+  if (asksGitHub && *looksForUpdates)
+    versionCheck.Ask();
+  if (!IsReady(logsFile))
+    return;
+  std::filesystem::path file = TextToPath(logsFile.get());
+  if (file.empty()) { // the player has closed the window
+    savingLogs = HelpPage::Saving::No;
+    return;
+  }
+  if (!file.has_extension()) // not every system adds it
+    file += ".txt";
+  savingLogs = WriteText(file, ReadLogs(options)) ? HelpPage::Saving::Done : HelpPage::Saving::Failed;
 }
 
 void MenuPart::Drop(const std::string& path) {
@@ -133,10 +219,9 @@ void MenuPart::Drop(const std::string& path) {
 }
 
 void MenuPart::UpdateMods() {
-  using namespace std::chrono_literals;
   if (!mods)
     return;
-  if (chosenMod.valid() && chosenMod.wait_for(0s) == std::future_status::ready)
+  if (IsReady(chosenMod))
     if (const std::string path = chosenMod.get(); !path.empty())
       mods->Import(TextToPath(path), NameOfChosenFile(path));
   mods->Update();

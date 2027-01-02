@@ -19,7 +19,7 @@ on:
     inputs:
       version:
         description: Version that the app shows
-        default: 0.1.0-beta
+        default: 0.1.1-beta
         required: true
 
 permissions:

@@ -14,6 +14,7 @@ struct Settings {
   int language = 0; // see LevelLinks::Language; 0: the player has not chosen one yet
   GraphicsSettings graphics;
   ControlSettings controls;
+  bool looksForUpdates = true; // asks GitHub at the start, see docs/notes/updates.md
 
   // Names that it does not know, and values that make no sense, are left out.
   static Settings Parse(const std::string& text);

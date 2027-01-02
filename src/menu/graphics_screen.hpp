@@ -1,5 +1,5 @@
-// Draws the pages with the graphics settings, the controls, the cheats, the mods and the worlds, and plays their sounds. What they show
-// and do is in graphics_page.hpp, port_pages.hpp, mods_page.hpp and worlds_page.hpp.
+// Draws the pages with the graphics settings, the controls, the cheats, the mods, the worlds and the help, and plays their sounds. What they show
+// and do is in graphics_page.hpp, port_pages.hpp, mods_page.hpp, worlds_page.hpp and help_page.hpp.
 #pragma once
 
 #include "menu/disc_page.hpp"
@@ -9,6 +9,7 @@
 #include "files/game_text.hpp"
 #include "files/texture.hpp"
 #include "menu/graphics_page.hpp"
+#include "menu/help_page.hpp"
 #include "menu/mods_page.hpp"
 #include "menu/page_taps.hpp"
 #include "menu/port_pages.hpp"
@@ -41,6 +42,10 @@ public:
   // Adds the page with the worlds. `starts`: it is the first one to be seen
   using ReadPicture = std::function<std::optional<Texture>(const std::string& level)>; // of a world; nothing: it has none
   void OfferWorlds(WorldsPage::Host host, ReadPicture picture, bool starts, const std::string& focus);
+  void OfferHelp(HelpPage::Host host) {
+    m_help.emplace(std::move(host));
+    m_tabs.push_back(Tab::Help);
+  }
   bool ShowsMods() const { return Now() == Tab::Mods; }
   // On top of what is there: the level, which shows what the settings do, or nothing
   void Draw(float seconds);
@@ -55,7 +60,7 @@ private:
       m_cheats.emplace(*cheats, std::move(levels));
   }
 
-  enum class Tab { Graphics, Controls, Cheats, Mods, Worlds, Disc };
+  enum class Tab { Graphics, Controls, Cheats, Mods, Worlds, Help, Disc };
   int TabCount() const { return static_cast<int>(m_tabs.size()); }
   Tab Now() const { return m_tabs[static_cast<std::size_t>(m_tab)]; }
   std::string TitleOf(Tab tab) const;
@@ -68,6 +73,7 @@ private:
   std::optional<CheatsPage> m_cheats;
   std::optional<ModsPage> m_mods;
   std::optional<WorldsPage> m_worlds;
+  std::optional<HelpPage> m_help;
   ReadPicture m_readPicture;
   std::string m_pictured; // the world that m_picture belongs to
   std::optional<Texture> m_picture;

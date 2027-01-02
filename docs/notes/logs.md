@@ -17,6 +17,17 @@ The newest 5 of each kind stay. A log ends at 4 MB. Pictures, clips, measurement
 The first line names the version, the commit and the system. Each other line begins with the seconds since the start. A log can contain the names of
 folders, and so the name that the player has on the computer.
 
+## Saving them for a bug report
+
+*Options > Settings > Help* has two entries for it:
+
+- **Save logs...** puts all logs into one text file, the crashes first, and asks where to save it. On Android it is called **Share logs...**: the file goes
+  into Downloads, and then the phone asks which app gets it.
+- **Open logs folder** shows the single files. Android has no such entry, because other apps cannot look into the folder of an app.
+
+In the joined file, the folder of the player is replaced by `~`, so that the name of the player on the computer is not in it. The single files still have it.
+Logs are always written; there is nothing to turn on.
+
 ## The report of a crash
 
 It is at the end of the log, after `=== CRASH ===`: the reason, the place, and the calls that led there, the last one first.
@@ -44,4 +55,4 @@ The number is the place in the file of the program, the same on each computer. W
 - A line without an end that was printed just before the crash can be missing.
 - If the system ends the program, or it hangs, there is no report, only the log.
 
-The code is in `src/app/log_file.cpp` and `src/app/crash_report.cpp`. `tests/log_file_test.cpp` starts itself as a program that crashes in four ways.
+The code is in `src/app/log_file.cpp`, `src/app/crash_report.cpp` and `src/app/log_export.cpp`. `tests/log_file_test.cpp` starts itself as a program that crashes in four ways.

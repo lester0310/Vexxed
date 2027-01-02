@@ -115,6 +115,8 @@ bool ReadOptions(int argc, char* argv[], Options& options) {
       options.values.push_back({{"data\\history\\" + text.substr(0, first) + ".hst", std::atoi(text.c_str() + first + 1)}, std::atoi(text.c_str() + last + 1)});
     } else if (name == "--menu")
       options.menu = value;
+    else if (name == "--new-version")
+      options.newVersion = value;
     else if (name == "--sound")
       options.sound = value;
     else

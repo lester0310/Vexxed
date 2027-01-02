@@ -85,6 +85,7 @@ std::string GraphicsScreen::TitleOf(Tab tab) const {
     case Tab::Cheats: return CheatsTitle(m_language);
     case Tab::Mods: return ModsTitle(m_language);
     case Tab::Worlds: return WorldsTitle(m_language);
+    case Tab::Help: return HelpTitle(m_language);
     case Tab::Disc: return DiscName(m_language);
     case Tab::Graphics: break;
   }
@@ -114,6 +115,7 @@ void GraphicsScreen::SetFocus(std::size_t row) {
     case Tab::Cheats: return m_cheats->SetFocus(row);
     case Tab::Mods: return m_mods->SetFocus(row);
     case Tab::Worlds: return m_worlds->SetFocus(row);
+    case Tab::Help: return m_help->SetFocus(row);
     case Tab::Disc: break;
   }
 }
@@ -152,6 +154,9 @@ bool GraphicsScreen::Update(float seconds, const LevelLinks::Buttons& fromButton
       m_changeDisc();
   } else if (Now() == Tab::Worlds) {
     const auto h = m_worlds->Update(seconds, buttons);
+    moved = h.moved; changed = h.changed; closed = h.closed;
+  } else if (Now() == Tab::Help) {
+    const auto h = m_help->Update(seconds, buttons);
     moved = h.moved; changed = h.changed; closed = h.closed;
   } else if (Now() == Tab::Mods) {
     const auto h = m_mods->Update(seconds, buttons);
@@ -372,6 +377,14 @@ void GraphicsScreen::Draw(float) {
                      isLevel || row == CheatsRow::DisableAll ? Tap::Careful : Tap::Value, true, false, isLevel};
     });
     explanation = ExplanationOf(m_cheats->Focus(), m_language, flyKey);
+  } else if (Now() == Tab::Help) {
+    const auto& rows = m_help->Rows();
+    settings(rows.size(), m_help->FocusIndex(), 0, rows.size(), kTop + 8, 38, 22, [&](std::size_t number) {
+      const HelpRow row = rows[number];
+      const bool isSwitch = m_help->CanStep(row);
+      return Setting{m_help->NameOf(row, m_language), m_help->ValueOf(row, m_language), isSwitch, isSwitch, isSwitch ? Tap::Value : Tap::Careful};
+    });
+    explanation = m_help->Explanation(m_language, hasNote);
   } else {
     const auto& rows = m_page.Rows();
     const float step = (kBottom - kTop) / static_cast<float>(rows.size()), height = step * 0.92f;

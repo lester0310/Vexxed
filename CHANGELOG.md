@@ -2,6 +2,9 @@
 
 ## Not released yet
 
+- The main menu tells when there is a new version, and `Y` opens the download page. Nothing is downloaded by itself, and it can be turned off
+  ([more](docs/notes/updates.md))
+- The settings have a page "Help", with the version and the logs: save them as one file, or share them on Android, for a bug report
 - Block Puzzle: half of each block that Vexx breaks stays in the wall, and a jump on the button brings the blocks back
 - The setting "Lava glow" is now called "Glowing lights": burning claws, fireballs, lanterns, candles, fires, lamps and the blue signs of the
   hub shine on Vexx and his enemies too, and fireballs, their explosions and the claws also light the ground and the walls

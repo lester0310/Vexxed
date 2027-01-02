@@ -18,11 +18,13 @@ Settings Settings::Parse(const std::string& text) {
     int value = 0;
     if (in >> name >> value && name == "language" && value >= 0 && value <= 7)
       out.language = value;
+    else if (in && name == "look-for-updates" && (value == 0 || value == 1))
+      out.looksForUpdates = value != 0;
   }
   return out;
 }
 
-std::string Settings::Write() const { return "language " + std::to_string(language) + "\n" + graphics.ToText() + controls.ToText(); }
+std::string Settings::Write() const { return "language " + std::to_string(language) + "\n" + graphics.ToText() + controls.ToText() + "look-for-updates " + (looksForUpdates ? "1" : "0") + "\n"; }
 
 Settings Settings::Load(const std::filesystem::path& file) {
   std::ifstream in(file, std::ios::binary);

@@ -49,6 +49,9 @@ public:
   bool SaveWorld(const LevelLinks::SavedValues& values) { return m_savedGames.SaveWorld(values); }
   // Without this, the options have no "Change Disc". It needs the graphics settings, too.
   void OfferDiscChange(std::function<void()> change) { m_changeDisc = std::move(change); }
+  // Without this, there is no page "Help". It needs the graphics settings, too.
+  void OfferHelp(HelpPage::Host host) { m_help = std::move(host); }
+  bool IsMainMenu() const { return Top() && Top()->Name() == kMainMenu && !m_graphics; } // and nothing is over it
   bool ShowsMods() const { return m_graphics && m_graphics->ShowsMods(); }
 
   // Without this, the enlarged words are made again at each start, see SharpWords.
@@ -149,6 +152,7 @@ private:
   std::optional<Offer> m_offer;
   std::pair<ModLibrary*, ModsPage::Choose> m_mods{};
   std::function<void()> m_changeDisc;
+  std::optional<HelpPage::Host> m_help;
   bool m_hasWorlds = false, m_isPlaying = false; // Vexx is in a level, not behind the main menu
   bool m_showedWorlds = false;                   // the main menu that is open has an entry for them
   std::string m_lastWorld;

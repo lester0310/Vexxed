@@ -23,6 +23,9 @@ namespace vexxed {
 // Where saved games are. Pictures, clips and tests must not change those of the player, so they save nothing unless --saves says where.
 std::filesystem::path SaveFolder(const Options& options);
 
+// Empty if nothing is saved
+std::filesystem::path LogFolder(const Options& options);
+
 // That of the computer, if the game has it: see LevelLinks::Language
 int SystemLanguage();
 
@@ -46,6 +49,7 @@ public:
   int language = 0; // see Menus::chosenLanguage
   GraphicsSettings graphics;
   ControlSettings controls;
+  bool looksForUpdates = true;
   Cheats cheats;
   std::map<std::string, std::vector<LevelLinks::LeftBehind>> leftBehind; // for each level, as long as a game is played
 
