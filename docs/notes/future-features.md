@@ -13,6 +13,7 @@ SpaghettiKart, Ghostship, zelda3, DevilutionX, OpenMW, Perfect Dark, OpenLara an
 | # | Feature | Why | What is there already | Seen in | Size | State |
 |---|---|---|---|---|---|---|
 | 1 | Log file and crash report | Bug reports can say more than "it closed" | [Logs](logs.md) | Ship of Harkinian | Small | Done, not released |
+| 1b | Notice of a new version | Players hear of new versions | [Updates](updates.md) | | Small | Done, not released |
 | 2 | Change each button of a controller | There are only two layouts to choose from | The keys of the keyboard can be changed on the page "Keyboard" | zelda3 | Small | Open |
 | 3 | Autosave | Progress is only saved in the menu after a heart | Saved games are written safely, into a new file first | Ship of Harkinian, zelda3 | Small | Open |
 | 4 | Import saved games of the GameCube | Players can go on with their old game | `SavedGames::ImportOriginalSave` reads them and has a test, but nothing in the game calls it | | Small | Open |

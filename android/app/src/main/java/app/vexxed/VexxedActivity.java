@@ -1,10 +1,15 @@
 package app.vexxed;
 
+import android.content.ClipData;
+import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.view.View;
 import android.view.WindowInsets;
@@ -14,6 +19,13 @@ import dev.encounter.aurora.AuroraSurface;
 
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLSurface;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /** The only screen of the app. SDL runs the game in it. */
 public class VexxedActivity extends SDLActivity {
@@ -105,5 +117,66 @@ public class VexxedActivity extends SDLActivity {
             // Without the name, the import still works.
         }
         return "";
+    }
+
+    /** What is at this address, or nothing. It waits for the answer. Called from src/app/platform.cpp, by a thread of its own. */
+    public byte[] readWebPage(String address) {
+        final int most = 4000000;
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(address).openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(10000);
+            connection.setRequestProperty("User-Agent", "Vexxed");
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                return new byte[0];
+            }
+            ByteArrayOutputStream all = new ByteArrayOutputStream();
+            try (InputStream in = connection.getInputStream()) {
+                byte[] part = new byte[8192];
+                for (int n; (n = in.read(part)) > 0 && all.size() < most;) {
+                    all.write(part, 0, n);
+                }
+            }
+            return all.toByteArray();
+        } catch (IOException | RuntimeException e) {
+            return new byte[0]; // without a connection, nobody is told of a new version
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    /**
+     * Writes a text file into Downloads, where the player finds it again, and asks which app gets it. False if it cannot be written.
+     * Called from src/app/platform.cpp.
+     */
+    public boolean shareText(String name, byte[] text) {
+        ContentValues about = new ContentValues();
+        about.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        about.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+        about.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+        try {
+            Uri file = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, about);
+            if (file == null) {
+                return false;
+            }
+            try (OutputStream out = getContentResolver().openOutputStream(file)) {
+                if (out == null) {
+                    return false;
+                }
+                out.write(text);
+            }
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_STREAM, file);
+            send.setClipData(ClipData.newRawUri(name, file)); // so that the chosen app may read it
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            runOnUiThread(() -> startActivity(Intent.createChooser(send, null)));
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 }

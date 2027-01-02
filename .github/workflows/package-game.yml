@@ -12,7 +12,7 @@ on:
     inputs:
       version:
         description: Version in the file names
-        default: 0.1.0-beta
+        default: 0.1.1-beta
         required: true
 
 permissions:
@@ -68,7 +68,10 @@ jobs:
       - name: Build FFmpeg
         if: runner.os != 'Windows'
         run: tools/build_ffmpeg.sh
-      - run: cmake --preset release -DVEXXED_REQUIRE_FFMPEG=ON
+      - run: cmake --preset release -DVEXXED_REQUIRE_FFMPEG=ON "-DVEXXED_RELEASE=$VERSION"
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
       - name: Build
         shell: bash
         run: |

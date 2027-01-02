@@ -107,6 +107,7 @@ int RunProgram(int argc, char* argv[]) {
                          "  --entrance    start at the object with this name, as if he came from another level\n"
                          "  --path        fly the camera along the points of this file, see src/video/camera_path.hpp\n"
                          "  --menu        open this menu (.atr) instead of the beginning of the game; - opens none, and with none the pause menu still works\n"
+                         "  --new-version  the main menu says that this version is there, without asking GitHub\n"
                          "  --trail       write where Vexx goes to this text file; the level editor shows it\n"
                          "  --trace       write the state of Vexx in each frame to this text file, see src/app/state_trace.hpp\n"
                          "  --trace-objects  write the places of the objects of --watch (names, commas between them) in each frame to this file\n"
@@ -123,8 +124,7 @@ int RunProgram(int argc, char* argv[]) {
   }
 
   // Tests, pictures and measurements write no log, as they write no saved games.
-  const std::filesystem::path saves = options.benchmark ? std::filesystem::path() : SaveFolder(options);
-  const LogFile log(saves.empty() ? saves : saves.parent_path() / "logs");
+  const LogFile log(LogFolder(options));
 
 #if defined(__linux__)
   // Match vexxed.desktop on Wayland and X11, including the first-run window.
@@ -261,6 +261,8 @@ int RunProgram(int argc, char* argv[]) {
   // Not for pictures, recordings and tests: they do not listen to the player.
   const bool isPlayed = (!options.level.empty() || menus) && options.screenshot.empty() && !options.benchmark && !script && !recorder && options.frames == 0;
   vexxed::CameraInput input(isPlayed);
+  if (menus)
+    menuPart->OfferHelp(settings.looksForUpdates, isPlayed);
   if (!kHasWindow)
     input.ShowTouch();
   vexxed::LoadTouchPictures(vexxed::installer::DataFolder() / "touch-icons");
@@ -459,6 +461,7 @@ int RunProgram(int argc, char* argv[]) {
         tuneBrightness = 1.0f;
       }
       menus->Draw(step, levelFrames == 0);
+      menuPart->DrawNotice();
     } else if (options.benchmark)
       tuneBrightness = DrawScene(options, scene, levelFrames, static_cast<float>(frames) * kBenchmarkStep, BenchmarkControls(frames), kBenchmarkStep);
     else

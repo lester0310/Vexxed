@@ -71,6 +71,7 @@ struct Options {
   bool god = false;       // starts with God mode cheat on
   bool fly = false;       // starts with Fly mode cheat unlocked
   std::vector<std::pair<LevelLinks::SavedValues::key_type, int>> values; // of the running game, at the start
+  std::string newVersion; // the main menu says that this version is there, and nobody asks GitHub; for pictures
   std::string menu;       // a menu to open; "-": none; "none": they can be opened, but none is. Without this and the options above, the game starts from its beginning
 
   bool HasSound() const { return !silent && !headless && !benchmark && screenshot.empty(); }

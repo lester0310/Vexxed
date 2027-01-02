@@ -196,7 +196,7 @@ Saved games, settings, mods and the installed game are in one folder:
 - GameCube discs from outside Europe, and the final Xbox disc, should work but were not tested ([which discs work](docs/notes/discs.md)).
 - Sounds, music and movies cannot be replaced by mods.
 - Did something go wrong, or does the game differ from the original? Please [report it](https://github.com/lester0310/Vexxed/issues/new/choose), with
-  your system, your disc and the version of Vexxed. After a crash, please attach the newest file from [`logs`](#your-files).
+  your system, your disc and the version of Vexxed. Please attach the logs: *Options > Settings > Help > Save logs*, or the newest file from [`logs`](#your-files).
 
 Never add game files, or anything taken from them, to a report.
 

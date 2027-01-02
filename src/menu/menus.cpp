@@ -102,6 +102,8 @@ void Menus::OpenGraphics(FirstPage first) {
                                     m_offer->controls, m_offer->cheats, m_mods.first, m_mods.second, first == FirstPage::Mods);
   if (m_graphics && m_hasWorlds && !m_isPlaying) // or a game that is not saved would be lost
     m_graphics->OfferWorlds(ForWorlds(), [this](const std::string& level) { return ReadWorldPicture(m_files, level); }, first == FirstPage::Worlds, m_lastWorld);
+  if (m_graphics && m_help)
+    m_graphics->OfferHelp(*m_help);
 }
 
 void Menus::ComeTo(const std::string& level) {

@@ -9,6 +9,8 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Only to ask GitHub for a new version, see docs/notes/updates.md. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- No backup: the files of the game are far too large for it. -->
     <application

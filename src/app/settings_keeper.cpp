@@ -33,6 +33,11 @@ std::filesystem::path SaveFolder(const Options& options) {
   return folder.empty() ? folder : folder / "saves";
 }
 
+std::filesystem::path LogFolder(const Options& options) {
+  const std::filesystem::path saves = options.benchmark ? std::filesystem::path() : SaveFolder(options);
+  return saves.empty() ? saves : saves.parent_path() / "logs";
+}
+
 SettingsKeeper::SettingsKeeper(const Options& options) {
   if (const std::filesystem::path folder = options.benchmark ? std::filesystem::path(options.saves) : SaveFolder(options); !folder.empty()) // a benchmark uses only settings that it is told to
     m_file = folder.parent_path() / "settings.txt";
@@ -46,6 +51,7 @@ SettingsKeeper::SettingsKeeper(const Options& options) {
   language = m_saved.language;
   graphics = m_saved.graphics;
   controls = m_saved.controls;
+  looksForUpdates = m_saved.looksForUpdates;
   cheats.godMode = options.god;
   cheats.flyMode = options.fly;
   m_forcesWindow = m_forcesWindow || options.window;
@@ -136,7 +142,7 @@ void SettingsKeeper::Update(bool choosing) {
 }
 
 void SettingsKeeper::Save() {
-  Settings settings{language, graphics, controls};
+  Settings settings{language, graphics, controls, looksForUpdates};
   GraphicsSettings& wanted = settings.graphics;
   const GraphicsSettings& before = m_saved.graphics;
   // What only the command line has said does not stay, unless the player has changed it since.

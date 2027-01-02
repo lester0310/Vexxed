@@ -24,6 +24,7 @@ setup for that run: `./build/release/vexxed orig/rom.rvz` ([which discs work](di
 | `--no-mods` | Leaves out all mods |
 | `--god`, `--fly` | Starts with this cheat: enemies, fire and lava do not hurt Vexx, or he may fly |
 | `--silent` | Plays no sound |
+| `--new-version X` | The main menu says that version X is there, without asking GitHub, for pictures ([notes](updates.md)) |
 | `--headless` | Opens no window and plays no sound, for tests while you use the computer. Use it with `--screenshot` or `--frames` |
 | `--no-bars` | Hides the dark bars of scenes, for a video |
 | `--inside` | Looks around the level from where Vexx stands |

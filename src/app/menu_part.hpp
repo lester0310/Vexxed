@@ -1,11 +1,13 @@
 #pragma once
 
 #include "app/options.hpp"
+#include "app/version_check.hpp"
 #include "audio/mixer.hpp"
 #include "files/game_disc.hpp"
 #include "files/game_files.hpp"
 #include "game/level_links.hpp"
 #include "menu/menus.hpp"
+#include "menu/update_notice.hpp"
 #include "mods/mod_library.hpp"
 #include "movies/movie_player.hpp"
 #include "scene/scene.hpp"
@@ -36,15 +38,28 @@ struct MenuPart {
   void PlayMovie(const std::string& name, float volume); // an empty name stops it
   void PauseMovie(bool paused);
   void Update(float seconds, std::uint32_t buttons, const std::optional<MenuFinger>& finger);
+  // The page "Help", and the notice that there is a newer version. `looksForUpdates` must stay where it is. `isPlayed`: a player is there, so the
+  // program may ask GitHub.
+  void OfferHelp(bool& looksForUpdates, bool isPlayed);
+  void DrawNotice(); // after the menus
   void Drop(const std::string& path); // on the window: a mod, while its page is open
 
 private:
   void ChooseMod(bool isFolder);
   void UpdateMods();
+  void SaveLogs();
+  void UpdateHelp();
+  std::string ShownVersion() const; // in the notice; empty: there is none now
 
   std::shared_ptr<GameDisc> disc;
   Options options;
   std::future<std::string> chosenMod; // while a window asks for it. Empty: none
+  std::future<std::string> logsFile; // the same, for the file with the logs
+  HelpPage::Saving savingLogs = HelpPage::Saving::No;
+  VersionCheck versionCheck{VEXXED_VERSION};
+  std::unique_ptr<UpdateNotice> notice;
+  const bool* looksForUpdates = nullptr;
+  bool asksGitHub = false;
   unsigned modsVersion = 0;           // of those that `files` has
 };
 
