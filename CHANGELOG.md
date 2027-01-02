@@ -1,10 +1,5 @@
 # Changelog
 
-## Not released yet
-
-- Vexxplorer and the Level Editor write logs too, with a report after a crash. They are in the folder `logs` of the game, and "Save logs" takes them
-  along ([more](docs/notes/logs.md))
-
 ## 0.1.1-beta
 
 New:
@@ -16,6 +11,8 @@ New:
   Vexx and his enemies too. Fireballs, their explosions and the claws also light the ground and the walls
 - The keyboard with the mouse and the controller have a page each in the settings, with their own camera speed and directions. The page of the
   controller is there while one is connected. Your settings stay as they were
+- Vexxplorer and the Level Editor write logs too, with a report after a crash. They are in the folder `logs` of the game, and "Save logs" takes them
+  along ([more](docs/notes/logs.md))
 
 Fixed and changed:
 
