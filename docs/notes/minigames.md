@@ -19,7 +19,9 @@ Decompiled.
 
 ## Falling tiles
 
-- 8 x 8 tiles, each 2 long. When a player leaves one, he gets a point. The links of the tile do the rest: it hides for 4 seconds, and a copy of it falls.
+- 8 x 8 tiles, each 2 long. When a player leaves one, he gets a point. The links of the tile do the rest: it hides for 4 seconds, and a rotten one
+  (`game2_fallingplatforms.atr`) takes its place. That one crunches after 0.2 seconds, falls with half the gravity after 0.3, and is gone after 3. Players can stand on it without a
+  point, until somebody touches its side: then all go through it (`CTriggeredPlatform`). Until 2027-01-01 the port left it out, and the tiles only vanished.
 - Three shadows play in the first round, two in the second, one in the third. The number of rounds is the saved value 21 of `Multiplayer.hst`.
 - The links of the level count down and say `RoundStart` to the referee, and `nextround` 4 seconds after the end. A round takes 30 seconds.
 - Whoever falls comes back after 3 seconds, above the first tile that is free.

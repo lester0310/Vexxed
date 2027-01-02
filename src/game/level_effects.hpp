@@ -235,6 +235,7 @@ struct LinkedLevel {
   static constexpr char kClawFire[] = "data\\actors\\devices\\vexxfireball\\vexxfireball.atr"; // Vexx throws it
   static constexpr char kHealth[] = "data\\actors\\pickups\\health\\health.atr"; // what a creature leaves behind
   static constexpr char kRubble[] = "\\wall_block_pieces\\wall_block_piece1\\"; // part of the file: what stays of a broken block
+  static constexpr char kRottenTile[] = "\\game2_fallingplatforms\\"; // the same: it takes the place of a tile of the small game, and falls
   static std::string RingFile(const Type& type); // of what the referee of the small game with rings throws; or empty
   static bool IsFire(const Type& type); // of Yabu, or of the monster that he becomes
   static constexpr char kFireball[] = "Bosses: YabuSmallFireball"; // the code of what Yabu lets fall on Vexx

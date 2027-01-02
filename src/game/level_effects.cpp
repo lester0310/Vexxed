@@ -270,7 +270,7 @@ public:
       object.bounces = type->showing.bounces, object.harms = type->showing.harms;
       object.spinsOnOwnAxes = type->showing.spinsOnOwnAxes;
       object.spin = type->showing.Spin();
-      object.showsEffects = type->showing.ShowsEffects();
+      object.showsEffects = type->showing.ShowsEffects(), object.heldFor = type->path.heldFor;
       object.isSpare = true;
       object.spareType = object.type;
     }
@@ -617,6 +617,7 @@ int CountSpares(const std::string& file, int makers) {
       {"\\catacombs\\window_", 2},
       {LinkedLevel::kRubble, 36},   // half of each block that Vexx has broken in the Block Puzzle stays in the wall
       {"\\wall_block_pieces\\", 12}, // the other pieces: gone after half a second
+      {LinkedLevel::kRottenTile, 64}, // one for each tile of the small game: each is there for 3 seconds
       {"\\screeneffects\\", 1},     // rain, snow and sand before the camera
   };
   for (const Kind& kind : kKinds)
@@ -724,7 +725,7 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
 std::vector<Level::Solid> LinkedLevel::SolidSpares() const {
   std::vector<Level::Solid> solids;
   for (std::size_t i = 0; i < objects.size(); ++i)
-    if (const Type& type = *objects[i].type; objects[i].isSpare && type.file.find(kRubble) != std::string::npos)
+    if (const Type& type = *objects[i].type; objects[i].isSpare && (type.file.find(kRubble) != std::string::npos || type.file.find(kRottenTile) != std::string::npos))
       solids.push_back({type.model, kNoChange, objects[i].Friction(), 0, i});
   return solids;
 }

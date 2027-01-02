@@ -864,7 +864,7 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   if (one.slidePath) {
     if (one.state.isOn && one.state.heldFor == 0 && seconds > 0)
       m_level.objects[object].slide.isWire ? SlideOnWire(object, seconds) : SlideAlongPath(object, seconds);
-  } else if ((one.state.speed != Vector{} || one.gravity != 0) && !((m_level.objects[object].type->isBall || !m_level.objects[object].isSpare) && one.state.heldFor != 0))
+  } else if ((one.state.speed != Vector{} || one.gravity != 0) && one.state.heldFor == 0)
     Fly(object, seconds);
   if (!one.state.IsActive())
     return;

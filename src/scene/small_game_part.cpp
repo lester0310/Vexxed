@@ -16,6 +16,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace vexxed {
 namespace {
@@ -28,7 +29,17 @@ void UpdateRules(Scene& scene, TileGame& game, float passed) {
     trigger.kinds = 9; // as Vexx himself
     reactions.Tell(tile, trigger);
   };
-  game.Update(scene.vexx->settings, {scene.solids, [&](std::size_t tile) { return reactions.Links().Get(tile).IsActive(); }, leave}, scene.vexx->play.Get(), passed);
+  const auto rottenTiles = [&] {
+    std::vector<std::pair<std::size_t, Vector>> found;
+    for (std::size_t i = 0; i < scene.links->objects.size(); ++i)
+      if (const auto& state = reactions.Links().Get(i); state.IsSolid() && SameName(scene.links->objects[i].type->code, "MiniGame: TriggeredPlatform"))
+        found.emplace_back(i, state.position);
+    return found;
+  };
+  game.Update(scene.vexx->settings,
+              {scene.solids, [&](std::size_t tile) { return reactions.Links().Get(tile).IsActive(); }, leave, rottenTiles, [&](std::size_t rotten) { reactions.LetThrough(rotten); },
+               [&] { return reactions.GroundOfVexx(); }},
+              scene.vexx->play.Get(), passed);
   const auto returning = game.TakeReturningTiles();
   for (const std::size_t tile : returning)
     reactions.Conceal(tile, false);

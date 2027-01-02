@@ -362,7 +362,7 @@ public:
   // An object of this type appears, if LinkedLevel::Load has kept some of it.
   std::size_t Spawn(const std::string& type, const Vector& position, Output& output, const Vector& speed = {}); // its number, or kNone
   void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
-
+  void LetThrough(std::size_t object, Output& output);            // nobody collides with it any more, until it appears again
   const State& Get(std::size_t object) const { return m_objects[object].state; }
   std::size_t HearsFrom() const { return m_hearsFrom; } // the object where a scene listens, or kNone: where Vexx is
   RegionPush PushAt(const Vector& point) const; // wind and currents for Vexx

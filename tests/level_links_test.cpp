@@ -773,6 +773,25 @@ static void TestHeldObjectsStay() {
   CHECK(Near(scene.Get(1).position[2], 2) && Near(scene.Get(1).position[0], stopped));
 }
 
+// What a link makes can begin held, such as the rotten tile of the small game: it falls once its own link releases it, each time anew.
+static void TestHeldSpares() {
+  Scene scene;
+  LinkedLevel::Type rotten;
+  rotten.file = "data\\rotten.atr";
+  rotten.gravity = 0.5f;
+  const auto make = [](double delay) { return Event("SpawnActor", {Words("actor", "$\\Data\\Rotten.atr"), Value("ed", delay)}); };
+  scene.Add({LinkOf(Cause("Setup"), {make(0), make(2)})});
+  scene.Add({LinkOf(Cause("Setup"), {Event("Release", {Value("ed", 0.3)}), Event("Remove", {Value("ed", 1)})})}, "Actor", rotten).isSpare = true;
+  scene.level.objects.back().heldFor = -1;
+  for (int round = 0; round < 2; ++round) {
+    scene.Step(0.05f, 4);
+    CHECK(scene.Get(2).IsActive() && scene.Get(2).position[1] == 0);
+    scene.Step(0.05f, 10);
+    CHECK(scene.Get(2).position[1] < -0.1f);
+    scene.Step(0.05f, 26);
+  }
+}
+
 // A link that brings the speed of Vexx along one of his own axes to a value in some time begins at the speed that he has. His
 // slash against a wall does this: it takes his speed forward to 0 in 0.2 seconds, slowly at first.
 static void TestOwnSpeedOfVexx() {
@@ -1328,6 +1347,7 @@ int main() {
   TestComingBack();
   TestChannels();
   TestHeldObjectsStay();
+  TestHeldSpares();
   TestOwnSpeedOfVexx();
   TestWhatCarriesVexx();
   TestModes();

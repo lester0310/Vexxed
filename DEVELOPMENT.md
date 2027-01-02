@@ -2,7 +2,7 @@
 
 How Vexxed is built, tested and compared with the original game. Players find everything they need in the [README](README.md).
 
-![Progress](https://img.shields.io/badge/Original%20functions%20covered-5,176%20%2F%205,176-2ea44f?style=flat-square)
+![Progress](https://img.shields.io/badge/Original%20functions%20covered-5,179%20%2F%205,179-2ea44f?style=flat-square)
 ![Language](https://img.shields.io/badge/Language-C%2B%2B20-00599c?style=flat-square&logo=cplusplus&logoColor=white)
 [![Build](https://github.com/lester0310/Vexxed/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/lester0310/Vexxed/actions/workflows/build.yml)
 
@@ -136,8 +136,8 @@ Updated 2026-12-30, from [`tasks.toml`](docs/progress/tasks.toml):
 | 9 | Android version | The game can be installed and played on an Android phone, by touch or with a controller. | 2 / 4 |
 | 10 | Level editor | Players can change the levels of the game and make worlds of their own. | 2 / 2 |
 
-A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,176 functions of the original game that a port needs,
-**5,176 are written or replaced, 0 are partly written, 0 are missing, and 0 were not checked yet**.
+A task counts only when all of it is finished. The [list of functions](docs/FUNCTIONS.md) shows more. Of 5,179 functions of the original game that a port needs,
+**5,179 are written or replaced, 0 are partly written, 0 are missing, and 0 were not checked yet**.
 These figures track implementation. Playing through the game and comparing it with the original are separate checks.
 
 The port also depends on [Vexx Decompiled](https://github.com/lester0310/Vexx-Decompiled). On 2026-12-27, 100% of its code matched the original,

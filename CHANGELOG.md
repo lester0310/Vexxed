@@ -16,6 +16,7 @@ Fixed and changed:
 
 - Block Puzzle: half of each block that Vexx breaks stays in the wall, and a jump on the button brings the blocks back
 - Podling Garden: the crates stop where they belong, and the keystone falls onto them and not through the ground
+- Small game with the tiles: a tile that somebody leaves turns brown, stays for a moment and then falls. Before, it only vanished
 - Small games against the shadows end as in the original: the player with the fewest points falls dead, and nobody moves on after the round. It
   costs Vexx no life
 - The texts of the settings name only the keys, or only the buttons while a controller is connected

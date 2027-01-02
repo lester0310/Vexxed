@@ -115,6 +115,7 @@ public:
 
   // How the ground on which Vexx stands, or what he holds on to, has moved in the last Update, or nothing if it has not
   const std::optional<Matrix>& Carried() const { return m_carried; }
+  std::size_t GroundOfVexx() const { return m_visitor.ground; } // on which object he stands, or kNone
   // The solid that carries him as his ground, in SolidWorld::Objects(); nothing while he holds on to something
   std::optional<std::size_t> CarrierSolid() const;
 
@@ -177,6 +178,7 @@ public:
   }
   std::size_t Spawn(const std::string& type, const Vector& position, const Vector& speed = {}) { return m_links.Spawn(type, position, *this, speed); }
   void Conceal(std::size_t object, bool isHidden) { m_links.Conceal(object, isHidden, *this); }
+  void LetThrough(std::size_t object) { m_links.LetThrough(object, *this); }
   void DamageInRadius(const Vector& center, float radius, float amount, std::size_t source = LevelLinks::kNone) {
     m_links.DamageInRadius(center, radius, amount, *this, source);
   }

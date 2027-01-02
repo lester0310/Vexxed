@@ -171,12 +171,22 @@ void TileGame::Think(Shadow& shadow, const Level& level) {
   }
 }
 
+// A rotten tile may be there instead: it gives no point, and nobody can make it fall a second time. The links of a tile hide it as soon
+// as Vexx stands on another one, which can be while his middle is still above the old one; so his points follow the same ground.
+std::size_t TileGame::FindGround(const Level& level, const Footing& footing, const Vexx& body, bool isVexx) const {
+  if (isVexx && level.groundOfVexx) {
+    const auto found = std::find_if(m_tiles.begin(), m_tiles.end(), [ground = level.groundOfVexx()](const Tile& tile) { return tile.object == ground; });
+    return found == m_tiles.end() ? kNone : static_cast<std::size_t>(found - m_tiles.begin());
+  }
+  return body.onGround && footing.tile != kNone && (isVexx || level.isThere(m_tiles[footing.tile].object)) ? footing.tile : kNone;
+}
+
 // The tile below him, and a point if he has just left one. Returns true if the left tile should fall.
-bool TileGame::Follow(std::size_t playerIndex, Player& player, Footing& footing, const Vexx& body) {
+bool TileGame::Follow(const Level& level, std::size_t playerIndex, Player& player, Footing& footing, const Vexx& body) {
   footing.tile = FindBelow(body.position);
   if (footing.tile != kNone)
     ++m_tiles[footing.tile].users;
-  const std::size_t ground = body.onGround ? footing.tile : kNone;
+  const std::size_t ground = FindGround(level, footing, body, playerIndex == 0);
   // CFallAwayPlatform::HandlePassengerEmbarks: once the returning player lands, clear his reservation.
   if (ground != kNone)
     for (Tile& tile : m_tiles)
@@ -197,10 +207,15 @@ bool TileGame::Follow(std::size_t playerIndex, Player& player, Footing& footing,
 // CFallAwayPlatform::HandleCollisionFromActor: whoever falls past a tile and touches its side takes it with him, without a point.
 void TileGame::TouchSides(const Level& level, Footing& footing, const Vexx& body) const {
   constexpr float kReach = 1 + vexx_body::kRadius + 0.02f, kLevel = 0.3f;
-  const auto touches = [&](const Tile& tile) {
-    const Vector way = body.position - tile.position;
-    return !tile.reservedFor && std::fabs(way[0]) < kReach && std::fabs(way[2]) < kReach && std::fabs(way[1]) < kLevel && level.isThere(tile.object);
+  const auto isBeside = [&](const Vector& tile) {
+    const Vector way = body.position - tile;
+    return std::fabs(way[0]) < kReach && std::fabs(way[2]) < kReach && std::fabs(way[1]) < kLevel;
   };
+  if (level.rottenTiles) // CTriggeredPlatform::HandleCollisionFromActor
+    for (const auto& [rotten, position] : level.rottenTiles())
+      if (isBeside(position))
+        level.letThrough(rotten);
+  const auto touches = [&](const Tile& tile) { return !tile.reservedFor && isBeside(tile.position) && level.isThere(tile.object); };
   const auto found = std::find_if(m_tiles.begin(), m_tiles.end(), touches);
   const std::size_t now = found == m_tiles.end() ? kNone : static_cast<std::size_t>(found - m_tiles.begin());
   if (now != kNone && now != footing.beside)
@@ -226,14 +241,14 @@ std::optional<Vector> TileGame::Return(const Level& level, std::size_t playerInd
 void TileGame::Step(const VexxSettings& settings, const Level& level, const Vexx& vexx) {
   for (Tile& tile : m_tiles)
     tile.users = 0;
-  Follow(0, m_vexx, m_footing, vexx);
+  Follow(level, 0, m_vexx, m_footing, vexx);
   TouchSides(level, m_footing, vexx);
   for (Shadow& shadow : m_shadows)
     TouchSides(level, shadow, shadow.body);
   for (std::size_t i = 0; i < m_shadows.size(); ++i) {
     Shadow& shadow = m_shadows[i];
     const std::size_t before = shadow.ground;
-    if (Follow(i + 1, shadow, shadow, shadow.body))
+    if (Follow(level, i + 1, shadow, shadow, shadow.body))
       level.leave(m_tiles[before].object);
   }
   AdvanceRound();

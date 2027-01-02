@@ -119,6 +119,13 @@ bool LevelLinks::CanAppear(const std::string& type) const {
   return false;
 }
 
+void LevelLinks::LetThrough(std::size_t object, Output& output) {
+  const OutputInUse inUse(*this, output);
+  State next = m_objects[object].state;
+  next.isSolid = false;
+  ChangeState(object, next);
+}
+
 std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, const Vector& degrees, std::size_t maker) {
   const auto isRight = [&](std::size_t i) { return i != maker && m_level.objects[i].type->file == type; };
   auto found = std::find_if(m_spares.begin(), m_spares.end(), [&](std::size_t i) { return isRight(i) && m_objects[i].state.isRemoved; });
@@ -156,6 +163,7 @@ std::size_t LevelLinks::Appear(const std::string& type, const Vector& position, 
   next.hiddenFor = 0;
   next.isRendered = from.isRendered;
   next.isSolid = from.isSolid;
+  next.heldFor = from.heldFor;
   one.state = next;
   SetPlace(object);
   next.place = one.state.place;
