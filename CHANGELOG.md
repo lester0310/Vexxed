@@ -21,6 +21,11 @@ Fixed and changed:
   round explodes
 - Small games against the shadows end as in the original: the player with the fewest points falls dead, and nobody moves on after the round. It
   costs Vexx no life
+- The cannon of the airship shoots again, and its balls break the walls of ice
+- Summit of the Sages: the button into the maze no longer kills Vexx. The camera shows the whole maze at once, with Vexx and the heart in it
+- Air bubbles rise from the ground, and rifts in the levels close behind Vexx and open again
+- While something holds Vexx, his hands glow and a picture shows that the stick must be shaken
+- Small things that were missing: pieces that fall off torches, the signs of the Shrieker, fragments of the spirit stones, and the exploding rock
 - The texts of the settings name only the keys, or only the buttons while a controller is connected
 - The button layout "GameCube" is now called "Consoles", because discs of three consoles work
 - The Cheats page says that cheats are not part of the original game and can cause bugs

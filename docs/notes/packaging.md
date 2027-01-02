@@ -22,9 +22,9 @@ The workflow [**Release**](https://github.com/lester0310/Vexxed/actions/workflow
 them into a draft. Nobody but the owners of the repository sees a draft.
 
 1. Push `main` and wait until **Build** has passed.
-2. Open **Release**, press **Run workflow**, and give the version without a `v`, such as `0.1.0-beta`. A version with a `-` becomes a pre-release.
+2. Open **Release**, press **Run workflow**, and give the version without a `v`, such as `0.1.1-beta`. A version with a `-` becomes a pre-release.
 3. Open the draft on the [releases page](https://github.com/lester0310/Vexxed/releases) and [test its files](next-steps.md#test-the-packages).
-4. Press **Publish release**. GitHub makes the tag `v0.1.0-beta` only then.
+4. Press **Publish release**. GitHub makes the tag `v0.1.1-beta` only then.
 
 If a test fails, delete the draft, repair the fault and start again. The draft holds 11 files: the game, the editor and Vexxplorer for
 Windows, Linux and macOS, the Android app, and the source of the FFmpeg in that app, [as its license asks](ffmpeg.md#releasing-a-build-that-has-it).
@@ -54,14 +54,14 @@ application menu and dock, keep the AppImage where you want it and run the follo
 folder. Substitute the filename of your verified build.
 
 ```bash
-./Vexxed-0.1.0-beta-Linux-x86_64.AppImage --install-desktop
+./Vexxed-0.1.1-beta-Linux-x86_64.AppImage --install-desktop
 ```
 
 Launch **Vexxed** from the application menu. If you move or rename the AppImage, repeat the command at
 its new location. To remove the launcher and icon, run
 
 ```bash
-./Vexxed-0.1.0-beta-Linux-x86_64.AppImage --uninstall-desktop
+./Vexxed-0.1.1-beta-Linux-x86_64.AppImage --uninstall-desktop
 ```
 
 Both commands use Python 3 and apply only to your account. They leave the AppImage, game data, settings,

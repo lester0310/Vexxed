@@ -263,10 +263,12 @@ void Vexx::HangAt(const Vector& place, Grip grip) {
 bool Vexx::Harm(const VexxSettings& settings, const Vector& source, float damage, HarmKind kind, const std::function<float()>& chance) {
   if (IsFlying() || IsDying() || action == Action::Celebrate || health <= 0)
     return false;
-  if (m_isGuarded)
+  // All that hurts him asks first whether a link protects him (CanBeDamaged), also a region into which he falls to his death: the button into
+  // the maze of pyramid_below lets him fall through one. Only what crushes him does not ask (HandleBeingCrushed).
+  if (m_isGuarded || (m_isProtected && kind != HarmKind::Crushed))
     return false;
   const bool isFall = kind == HarmKind::Fall || kind == HarmKind::OtherFall;
-  // Against these, neither the moment after a hit helps, nor the cheat, nor to be made of stone, nor the protection of a link, which ends.
+  // Against these, neither the moment after a hit helps, nor the cheat, nor to be made of stone.
   if (isFall || kind == HarmKind::Squashed || kind == HarmKind::Crushed || kind == HarmKind::Quicksand ||
       (kind == HarmKind::Shock && shockAlwaysHurts))
     m_isProtected = false;

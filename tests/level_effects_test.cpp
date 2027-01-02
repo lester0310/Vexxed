@@ -1,5 +1,6 @@
 // Tests of the effects at the start of a level, with files made here.
 #include "game/level_effects.hpp"
+#include "game/spares.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -371,6 +372,14 @@ static void TestDarbysMessages() {
   CHECK(level.objects.size() == 1 && level.objects[0].type->links.links.All().size() == 2);
 }
 
+// What events of the levels make, compared with the files of the disc on 2027-01-01
+static void TestSpares() {
+  CHECK(CountSpares("data\\actors\\devices\\cannon\\cannonball\\cannonball.atr", 1) > 1);
+  CHECK(CountSpares(LinkedLevel::kHeldGlow, 1) == 2);                       // one for each hand
+  CHECK(CountSpares("data\\actors\\x\\breathing_sphere\\breathing_sphere.atr", 4) == 12); // each place has its own
+  CHECK(CountSpares("data\\actors\\x\\unknown\\unknown.atr", 4) == 0);
+}
+
 int main() {
   TestDarbysMessages();
   TestSensors();
@@ -381,6 +390,7 @@ int main() {
   TestOwnWeightOfAnObject();
   TestPlaces();
   TestBone();
+  TestSpares();
   std::printf(failures == 0 ? "ok\n" : "%d failures\n", failures);
   return failures == 0 ? 0 : 1;
 }

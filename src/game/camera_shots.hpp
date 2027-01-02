@@ -64,6 +64,8 @@ public:
   struct Surroundings {
     Vector followed{};
     const SolidWorld* world = nullptr;
+    bool stands = false;   // the usual camera may not move, so its place does not count beside the points that pull
+    bool hasFocus = true;  // it follows somebody
   };
   // Once a frame, after the links. `usual`: the camera without a scene. Nothing if that is all there is to show
   std::optional<Shot> Update(float seconds, const LevelLinks& links, const Shot& usual, const Surroundings& around);
@@ -108,7 +110,7 @@ private:
   };
 
   // `usual`: what the camera would do without attractors
-  Vector Blend(bool ofTarget, const Vector& usual) const;
+  Vector Blend(bool ofTarget, const Vector& usual, bool countsUsual) const;
   void Switch(Attractor& one, bool isOn, bool& cutsEye, bool& cutsTarget);
   void Circle(Attractor& one, float seconds, const LevelLinks& links, const Shot& usual, const Vector& followed) const;
   static void Slide(Attractor& one, float seconds, const Vector& lookAt);

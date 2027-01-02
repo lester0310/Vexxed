@@ -2616,8 +2616,9 @@ static void TestHeld() {
     return isFree;
   };
   run(30, 0);
-  CHECK(play.TimeScale() == 1);
+  CHECK(play.TimeScale() == 1 && !play.HeldPart(settings));
   play.Hold(true);
+  CHECK(play.HeldPart(settings) == 1.0f); // his links show it
   CHECK(!run(6, 1) && play.TimeScale() == settings.heldTime);
   int turns = 0;
   for (bool isFree = false; !isFree && turns < 30; ++turns) {

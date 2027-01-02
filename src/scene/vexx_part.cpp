@@ -304,9 +304,22 @@ vexxed::TouchHints ButtonHints(const Scene& scene) {
   return out;
 }
 
+// ManageInhibitedState and SumoGrabAdvance: his links show how much still holds him, with a glow at his hands and the stick to shake.
+static void TellHeld(Scene& scene) {
+  constexpr int kHeldPart = 66, kFree = -10;
+  auto& vexx = *scene.vexx;
+  const auto part = vexx.play.HeldPart(vexx.settings);
+  if (!scene.reactions || (!part && !vexx.wasHeld))
+    return;
+  vexx.wasHeld = part.has_value();
+  auto values = scene.reactions->Links().Saved();
+  values[{kGameValues, kHeldPart}] = part ? static_cast<int>(*part * 100) : kFree;
+  scene.reactions->ShareSaved(values);
+}
+
 // `passed`: seconds since the last frame
 void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed) {
-  auto& [settings, animations, animator, posture, face, faceClips, number, play, isSwallowed, looks, look, linksLook, wings, fire, burning] = *scene.vexx;
+  auto& [settings, animations, animator, posture, face, faceClips, number, play, isSwallowed, wasHeld, looks, look, linksLook, wings, fire, burning] = *scene.vexx;
   UpdateLook(scene);
   if (controls.reset)
     play.Restart();
@@ -363,6 +376,7 @@ void MoveVexx(Scene& scene, const vexxed::CameraControls& controls, float passed
                 controls.crouchHeld, controls.attack && !uses, controls.attackHeld && !uses, controls.swim, controls.flyUp, controls.flyFast, controls.flyByAxes},
                 {controls.turnRight, controls.turnUp, controls.degreesRight, controls.degreesUp}, passed);
   }
+  TellHeld(scene);
   const FrameTimes::Timer timer(scene.times, FrameTimes::Part::Animation);
   auto& placed = scene.levelCharacters[number];
   const auto& pose = animator.Update(animations, settings, play.Get(), passed * play.TimeScale());

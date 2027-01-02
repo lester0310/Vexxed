@@ -14,7 +14,7 @@ void Play::Restart() {
   m_vexx = {};
   m_vexx.position = m_start;
   m_vexx.yaw = m_startYaw;
-  m_focus.reset();
+  SetFocus(std::nullopt);
   m_allowed = kEverything;
   m_camera.Stand(false);
   m_camera.Start(m_start, m_startYaw);

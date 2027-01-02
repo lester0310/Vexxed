@@ -3,12 +3,13 @@
 What to do for each public release. The [function list](../FUNCTIONS.md) has no open entries, and the [dashboard](../dashboard.html) tracks the rest.
 The maintainer has tested Vexxed on Windows, Linux, macOS and Android (2026-12-30).
 
-## Before the first public release
+## Before the next release
+
+`0.1.0-beta` is out. The key for Android is made, and its two secrets are on GitHub.
 
 1. The build of `main` on GitHub must pass.
-2. [Make the Android key](android.md#the-key), keep a copy, and add the two secrets on GitHub. A later change of the key costs players their saves.
-3. Turn on GitHub Pages for the folder `docs` of `main`, so that the [website](https://lester0310.github.io/Vexxed/) exists.
-4. Go through the packages below, then [publish them](packaging.md#making-a-release).
+2. Turn on GitHub Pages for the folder `docs` of `main`, so that the [website](https://lester0310.github.io/Vexxed/) exists.
+3. Go through the packages below, then [publish them](packaging.md#making-a-release).
 
 ## Linux test results
 

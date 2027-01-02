@@ -7,7 +7,7 @@ Two things compare the port with the original:
 - **Traces**, described here: the original game runs in Dolphin, the port runs beside it with the same input, and both write down
   what Vexx does in each frame. This covers every rule of the game that shows in his place, speed, angles, health or mode.
 
-**State (31 December 2026): it works.** 28 scenes are recorded from the original in `tests/scenes`, and all are the same in the port
+**State (31 December 2026): it works.** 29 scenes are recorded from the original in `tests/scenes`, and all are the same in the port
 (see [Scenes](#scenes)).
 
 ```bash

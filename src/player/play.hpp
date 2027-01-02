@@ -105,7 +105,8 @@ public:
   bool IsHeld() const { return m_isHeld; }
   bool BreaksFree() const { return m_breaksFree; } // in the last Update
   float TimeScale() const { return m_timeScale; }  // of the last Update
-  float HeldPart(const VexxSettings& settings) const { return m_isHeld ? 1 - m_struggle / settings.breakValue : 0; } // 1 to 0
+  // From 1 to 0, how much still holds him; empty: nothing does
+  std::optional<float> HeldPart(const VexxSettings& settings) const { return m_isHeld || m_isInHands ? std::optional(1 - m_struggle / settings.breakValue) : std::nullopt; }
   // The ground under him, or what he holds on to, has moved like this, and takes him along, and the camera too.
   // What he stands on or holds on to has moved. `world`, for the ground: a wall in the way keeps him back, as it does a passenger of
   // the original (CActor::Move); `carrier` is the object that carries him, which is not in his way.
@@ -120,8 +121,9 @@ public:
   float SteeringYaw() const { return m_steerYaw ? *m_steerYaw : m_sceneYaw.value_or(m_camera.Yaw()); }
   void SteerBy(const std::optional<float>& yaw) { m_steerYaw = yaw; } // only to compare him with the original game, see state_trace.hpp
   // Links let the camera follow something else (0x20 of the event "Camera"), or stay where it looks now (0x40). Nothing: Vexx
-  void SetFocus(const std::optional<Vector>& place) { m_focus = place; }
-  void StopFollowing() { m_focus = m_vexx.CameraTarget(); }
+  void SetFocus(const std::optional<Vector>& place) { m_focus = place, m_followsNobody = false; }
+  void StopFollowing() { m_focus = m_vexx.CameraTarget(), m_followsNobody = true; }
+  bool FollowsNobody() const { return m_followsNobody; }
   FollowCamera& Camera() { return m_camera; } // for the wishes of links
 
   // Links forbid him to do something, and allow it again (the event "jcnstr"). In both, bit 0 stands for everything that the other one does
@@ -166,6 +168,7 @@ private:
   LookAround m_look;
   bool m_turnsBehind = false;
   std::function<RegionPush(const Vector&)> m_pushAt;
+  bool m_followsNobody = false; // `m_focus` is only where he was
   std::optional<Vector> m_focus;
   std::optional<float> m_sceneYaw, m_steerYaw;
   std::vector<Change> m_changes, m_changesBetween; // the second ones: not in an Update

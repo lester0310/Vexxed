@@ -203,6 +203,7 @@ static void TestSwimming() {
   const auto harm = [&](HarmKind kind) { return fast.vexx.Harm(fast.settings, {}, 1, kind, [] { return 0.5f; }); };
   fast.vexx.Protect(true);
   CHECK(!harm(HarmKind::Frozen) && fast.vexx.health == health);
+  CHECK(!harm(HarmKind::Fall) && !harm(HarmKind::Frozen) && fast.vexx.health == health); // nor do regions to fall into, and it goes on
   fast.vexx.Protect(false);
   CHECK(harm(HarmKind::Frozen) && fast.vexx.health == health - 1);
   // Straight up he shoots out of the water, dives back, and still has the power. Usually he stops at the surface.

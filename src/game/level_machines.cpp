@@ -86,6 +86,8 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
     Attach(source, target, event.parameters); // the source to him
   } else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && source != target && !m_level.objects[source].type->creature) {
     Attach(source, target, event.parameters); // he sits on it. What creatures hold or swallow, their own code moves
+  } else if (event.kind == EventKind::MachineConnect && source == m_vexx.object && m_level.objects[target].type->file == LinkedLevel::kHeldGlow) {
+    Attach(source, target, event.parameters); // the scene moves his wings and the fire on his claws
   } else if (m_objects[source].state.isRemoved || (source == m_vexx.object && event.kind == EventKind::MachineConnect) ||
              (target == m_vexx.object && event.kind == EventKind::MachineConnect))
     return true;

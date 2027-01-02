@@ -123,8 +123,10 @@ void PaintingsPart::Find(const LinkedLevel& links, const std::vector<std::vector
     if (!object.type->portal)
       continue;
     const auto number = [&](const char* name) {
-      const TextPart* const part = object.portal ? object.portal->Find(name) : nullptr;
-      return part && std::isfinite(part->Number()) ? static_cast<float>(part->Number()) : 0;
+      for (const auto* settings : {&object.portal, &object.type->portal}) // the table that shows the maze has them only in its type
+        if (const TextPart* const part = *settings ? (*settings)->Find(name) : nullptr; part && std::isfinite(part->Number()))
+          return static_cast<float>(part->Number());
+      return 0.0f;
     };
     if (const float wide = number("xfov"), high = number("yfov"); number("snapshot") != 0 && wide > 0 && high > 0 && wide < 170 && high < 170) {
       for (Film& film : levelCharacters[character].textures)

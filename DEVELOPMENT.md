@@ -24,7 +24,7 @@ a list of button presses. Both games play it, write down where Vexx is and what 
 
 | What | Where | How many |
 |---|---|---|
-| Scenes in levels of the game: moves, attacks, swimming, climbing | `tests/scenes/` | 28 |
+| Scenes in levels of the game: moves, attacks, swimming, climbing | `tests/scenes/` | 29 |
 | Scenes in a test level of our own, with one lane for each kind of ground | `tests/physics/` | 18 |
 
 The test level is built by the level editor's code and loaded by both games. It has flat ground, slopes of 15 to 50 degrees, steps, walls, ledges and

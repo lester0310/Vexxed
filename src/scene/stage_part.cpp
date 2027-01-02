@@ -139,7 +139,7 @@ void UpdateStage(Scene& scene, const vexxed::CameraControls& controls, float pas
   const Vector eye = FlyingCamera::FromView(usual, 1).eye;
   const CameraShots::Shot own{eye, eye + ahead * Length(body.position - eye), 0, static_cast<float>(scene.Graphics().fieldOfView)};
   const Vector followed = scene.cameraFocus ? scene.reactions->Links().Get(*scene.cameraFocus).position : body.position;
-  auto shot = scene.shots->Update(scene.time.ForCameras(), scene.reactions->Links(), own, {followed, &scene.solids});
+  auto shot = scene.shots->Update(scene.time.ForCameras(), scene.reactions->Links(), own, {followed, &scene.solids, scene.vexx->play.Camera().Stands(), !scene.vexx->play.FollowsNobody()});
   if (const auto end = scene.shots->TakeEnd())
     scene.vexx->play.Camera().GoOnFrom(*end);
   PrepareCamera(scene);

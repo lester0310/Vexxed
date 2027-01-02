@@ -574,10 +574,10 @@ in the game. From then on they bounce. Why the original does so is not known: it
 - **Objects without a collision ball that links move** go through walls. Those with one (`hitRadius`), such as the schools of fish in the towers, stop at walls and hear of it.
 - **Sliding along a path in all directions** (`SlidesOnPath` without `FreePathY`): only the bouncers have it, and they have no path.
 - **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
-- **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing
-  (what an event makes is only solid if `SolidSpares` names it). All events of the 74 levels were compared with the files on the disc on 2027-01-01: the rollers in
-  `w4_sundial`, the bubbles with air (`breathing_sphere`), the fragments of spirit stones and the exploding rock in `world3` are not on the disc, so the original cannot
-  make them either. On the disc, but not made here: `gloveleft`, `dynamicpoint` (lights), `emitter_nothub`, `monsterleg`, `monsteryabu` and its shadow.
+- **Things that events should make.** The table in `CountSpares` (`src/game/spares.cpp`) lists what `SpawnActor` can make; for all else it does nothing
+  (what an event makes is only solid if `SolidSpares` names it). All events of the 74 levels were compared with the files on the disc on 2027-01-01, and all
+  of these things are made now, except the rollers in `w4_sundial` and the `box` in `fish_pond`, a region that nothing listens to. Not seen in the running game:
+  `whisperdumb`, `monsterleg`, the shadow of Yabu, `souljarred_pickedup`, `blueglow`, `fake_button` and `cylinder_up_ball`.
 - **The blocks of the Block Puzzle** are all there. A blow removes a block and makes four pieces. Three fade, and the first stays in the wall, half as
   deep and solid. Whoever lands on the button with 6 m/s or more tells the pieces to make new blocks; the port takes the old ones again.
   The scene `tests/scenes/broken_block` has it from the original. Still different: the port steps onto the low button from the front (about

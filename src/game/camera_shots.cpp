@@ -137,8 +137,10 @@ bool CameraShots::IsActive() const {
 }
 
 // GetNextPosition: each point moves the middle of all towards itself. Stronger kinds of points make the others weaker.
-Vector CameraShots::Blend(bool ofTarget, const Vector& usual) const {
-  std::vector<Pull> pulls{{usual, 1, 0}};
+Vector CameraShots::Blend(bool ofTarget, const Vector& usual, bool countsUsual) const {
+  std::vector<Pull> pulls;
+  if (countsUsual)
+    pulls.push_back({usual, 1, 0});
   for (const Attractor& one : m_attractors)
     if (one.pullsTarget == ofTarget && one.strength.Get() > 0) {
       const float strength = one.strength.Get();
@@ -305,10 +307,10 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
       Circle(one, one.isOn && !wasOn ? 0 : seconds, links, usual, around.followed);
     }
     if (one.fromVexx > 0)
-      one.behindVexx = BehindVexx(one, around);
+      one.behindVexx = around.hasFocus ? std::optional(BehindVexx(one, around)) : std::nullopt; // ShouldGenerateSuggestedPosition
   }
   const auto pulls = [&](bool ofTarget) {
-    return std::any_of(m_attractors.begin(), m_attractors.end(), [&](const Attractor& one) { return (one.pullsTarget == ofTarget || (!ofTarget && one.fromVexx > 0)) && one.strength.Get() > 0; });
+    return std::any_of(m_attractors.begin(), m_attractors.end(), [&](const Attractor& one) { return (one.pullsTarget == ofTarget || (!ofTarget && one.behindVexx)) && one.strength.Get() > 0; });
   };
   const bool pullsEye = pulls(false), pullsTarget = pulls(true);
   if (pullsEye && !m_hasEye) {
@@ -322,7 +324,9 @@ std::optional<CameraShots::Shot> CameraShots::Update(float seconds, const LevelL
   m_hasEye = m_hasEye || pullsEye;
   m_hasTarget = m_hasTarget || pullsTarget;
 
-  const Vector eye = Blend(false, usual.eye), target = Blend(true, usual.lookAt);
+  // CFreeFollowCameraBehavior::Update: a camera that stands adds no place of its own. One point alone then has the camera at once, however
+  // slowly its strength grows.
+  const Vector eye = Blend(false, usual.eye, !around.stands), target = Blend(true, usual.lookAt, true);
   // CCameraCircleBehavior::Update: a circle of a scene sets the flag 8 in every frame, and CBlendedCamera then puts the camera
   // where it belongs, without the spring. Other cameras of scenes keep the spring.
   cutsEye = cutsEye || std::any_of(m_attractors.begin(), m_attractors.end(), [](const Attractor& one) { return one.isCircle && one.isCinematic && one.strength.Get() > 0; });

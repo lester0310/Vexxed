@@ -98,6 +98,9 @@ that step; without it his claws were inside the door.
   but then nothing would give it to him in the first level. One object takes it away again half a second after such a text,
   which only makes sense if he had got it.
 - **Inferred:** that a removed object finishes its frame. In the original it seems only to be marked.
+- **A camera that stands** (`Camera` with 16384) gives no place of its own, so one point alone has the camera at once, however slowly its strength grows.
+  And a point to look at only wants a place behind Vexx (`PlayerCameraHorzOffset`) while the camera follows somebody. The maze in `pyramid_below`
+  needs both: Vexx is 200 m away from the table that shows him. Compared with the running original: the camera is over the table 0.6 s after the button.
 - `Camera` with 32 and 64: the camera follows the target, or stays where it looks (`Play::SetFocus`). 1024 and 2048: the stick moves Vexx as this
   target looks, or as usual. The paintings in the Hall of Heroes need all four: he walks in the painting while the camera stays in the hall.
 - `Do` 0x1000 lets the scene listen where the target is, and 0x2000 where Vexx is again. 43 scenes do it: a door that opens far away is heard from near.
