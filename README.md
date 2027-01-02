@@ -213,6 +213,8 @@ Vexxed would also not be possible without:
   a decompilation and Aurora work together.
 - **Acclaim Studios Austin**, who made *Vexx*.
 
+Vexxed was made with the help of AI tools, and so was Vexx Decompiled.
+
 Do you want to build Vexxed yourself, or help with it? See [DEVELOPMENT.md](DEVELOPMENT.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
