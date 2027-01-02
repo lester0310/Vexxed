@@ -1,5 +1,7 @@
 #include "app/log_export.hpp"
 
+#include "app/log_file.hpp"
+
 #include <algorithm>
 #include <ctime>
 #include <fstream>
@@ -27,10 +29,11 @@ std::string JoinLogs(const fs::path& folder, const std::string& home) {
   std::error_code error;
   for (fs::directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
     const std::string name = it->path().filename().string();
-    if (name.ends_with(".txt") && (name.starts_with("crash-") || name.starts_with("vexxed-")))
+    const auto isOf = [&](const LogProgram* program) { return name.starts_with(program->log) || name.starts_with(program->crash); };
+    if (name.ends_with(".txt") && std::any_of(std::begin(kLogPrograms), std::end(kLogPrograms), isOf))
       files.push_back(it->path());
   }
-  const auto isCrash = [](const fs::path& path) { return path.filename().string().starts_with("crash-"); };
+  const auto isCrash = [](const fs::path& path) { return path.filename().string().find("crash-") != std::string::npos; };
   std::sort(files.begin(), files.end(), [&](const fs::path& a, const fs::path& b) { // their names have the date
     return isCrash(a) != isCrash(b) ? isCrash(a) : a.filename() > b.filename();
   });

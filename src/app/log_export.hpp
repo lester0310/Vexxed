@@ -1,4 +1,4 @@
-// Puts the logs of the last starts and crashes into one text, which the player can attach to a bug report. See docs/notes/logs.md.
+// Puts the logs of the last starts and crashes, also those of Vexxplorer and the level editor, into one text, which the player can attach to a bug report. See docs/notes/logs.md.
 #pragma once
 
 #include <filesystem>

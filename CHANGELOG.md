@@ -1,5 +1,10 @@
 # Changelog
 
+## Not released yet
+
+- Vexxplorer and the Level Editor write logs too, with a report after a crash. They are in the folder `logs` of the game, and "Save logs" takes them
+  along ([more](docs/notes/logs.md))
+
 ## 0.1.1-beta
 
 New:

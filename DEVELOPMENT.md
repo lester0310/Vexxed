@@ -89,8 +89,8 @@ After an update, run `git submodule update --init --recursive`. Use `debug` inst
 | `src/video/` | Draws pictures, text, models, levels and effects, follows Vexx with the camera, and saves screenshots |
 | `android/` | The project for Gradle that builds the Android version ([notes](docs/notes/android.md)) |
 | `src/tools/` | `vexxed-files`, the tool for looking at the game's files, `vexxed-compare`, which runs the original code against the port, and `vexxed-physics-level`, which writes the test level |
-| `src/explorer/` | `vexxplorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/vexxplorer.md)) |
-| `src/editor/` | `vexxed-editor`, the level editor ([guide](docs/notes/editor.md)) |
+| `src/explorer/` | `vexxplorer`, the graphical model, animation and level browser and Blender exporter ([guide](docs/notes/vexxplorer.md)). Like the game, it writes [logs](docs/notes/logs.md) |
+| `src/editor/` | `vexxed-editor`, the level editor ([guide](docs/notes/editor.md)). Like the game, it writes [logs](docs/notes/logs.md) |
 | `assets/` | The icons, and the license files of Dawn and nod |
 | `orig/` | Your own disc image (ignored by Git) |
 | `extern/aurora/` | Aurora, as a Git submodule |

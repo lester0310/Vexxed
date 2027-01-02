@@ -22,7 +22,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-constexpr char kLog[] = "vexxed-", kCrash[] = "crash-", kEnding[] = ".txt";
+constexpr char kEnding[] = ".txt";
 
 #if defined(_WIN32)
 constexpr int kOut = 1, kError = 2;
@@ -85,13 +85,15 @@ bool HasCrash(const fs::path& path) {
   return text.find(CrashReport::kMark) != std::string::npos;
 }
 
-// The names hold the date, so their order is that of time.
+// The names hold the date, so their order is that of time. The date must follow at once: "vexxplorer-crash-" is another kind.
 std::vector<fs::path> Find(const fs::path& folder, std::string_view beginning) {
   std::vector<fs::path> out;
   std::error_code error;
-  for (fs::directory_iterator it(folder, error), end; !error && it != end; it.increment(error))
-    if (const std::string name = it->path().filename().string(); name.starts_with(beginning) && name.ends_with(kEnding))
+  for (fs::directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
+    const std::string name = it->path().filename().string();
+    if (name.starts_with(beginning) && name.ends_with(kEnding) && name.size() > beginning.size() && name[beginning.size()] >= '0' && name[beginning.size()] <= '9')
       out.push_back(it->path());
+  }
   std::sort(out.begin(), out.end());
   return out;
 }
@@ -109,6 +111,11 @@ class LogFile::Stream {
 public:
   Stream(LogFile& log, std::FILE* stream, int file) : m_stream(stream), m_file(file) {
     int ends[2];
+#if defined(_WIN32)
+    // A program with a window and no console, as Vexxplorer and the level editor, has no stdout. Then what it prints goes only into the log.
+    if (_fileno(stream) < 0 && std::freopen("NUL", "w", stream))
+      file = m_file = _fileno(stream);
+#endif
     std::fflush(stream);
     if ((m_before = Copy(file)) < 0)
       return;
@@ -163,27 +170,27 @@ private:
   std::thread m_thread;
 };
 
-void LogFile::TidyUp(const fs::path& folder) {
+void LogFile::TidyUp(const fs::path& folder, const LogProgram& program) {
   std::error_code unimportant;
-  for (const fs::path& path : Find(folder, kLog))
+  for (const fs::path& path : Find(folder, program.log))
     if (HasCrash(path))
-      fs::rename(path, folder / (kCrash + path.filename().string().substr(sizeof(kLog) - 1)), unimportant);
-  DeleteOldest(Find(folder, kLog), kKept - 1);
-  DeleteOldest(Find(folder, kCrash), kKept);
+      fs::rename(path, folder / (program.crash + path.filename().string().substr(std::string_view(program.log).size())), unimportant);
+  DeleteOldest(Find(folder, program.log), kKept - 1);
+  DeleteOldest(Find(folder, program.crash), kKept);
 }
 
-LogFile::LogFile(const fs::path& folder) {
+LogFile::LogFile(const fs::path& folder, const LogProgram& program) {
   if (folder.empty())
     return;
   std::error_code unimportant;
   fs::create_directories(folder, unimportant);
-  TidyUp(folder);
+  TidyUp(folder, program);
   const std::tm now = LocalTime(std::time(nullptr));
   char date[32];
   std::strftime(date, sizeof(date), "%Y%m%d-%H%M%S", &now);
   // Two programs may start in the same second.
   for (int i = 1; i < 10 && m_file < 0; ++i) {
-    m_path = folder / (std::string(kLog) + date + (i > 1 ? "-" + std::to_string(i) : "") + kEnding);
+    m_path = folder / (std::string(program.log) + date + (i > 1 ? "-" + std::to_string(i) : "") + kEnding);
     m_file = OpenNew(m_path);
   }
   if (m_file < 0) {
@@ -192,7 +199,7 @@ LogFile::LogFile(const fs::path& folder) {
     return;
   }
   std::strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", &now);
-  WriteAll(m_file, std::string("Vexxed ") + VEXXED_VERSION + ", build " + VEXXED_BUILD + ", " + CrashReport::System() + ", " + date + "\n");
+  WriteAll(m_file, std::string(program.name) + " " + VEXXED_VERSION + ", build " + VEXXED_BUILD + ", " + CrashReport::System() + ", " + date + "\n");
   m_crash.emplace(m_file);
   m_out = std::make_unique<Stream>(*this, stdout, kOut);
   m_error = std::make_unique<Stream>(*this, stderr, kError);

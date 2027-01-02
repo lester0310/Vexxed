@@ -202,7 +202,7 @@ Saved games, settings, mods and the installed game are in one folder:
 | macOS | `~/Library/Application Support/Vexxed/Vexxed` |
 | Android | `/sdcard/Android/data/app.vexxed/files` |
 
-Inside, `saves` has the saved games, `mods` the mods, `game` the files of the game, and `logs` what Vexxed wrote down at its last starts. Copy `saves` to keep
+Inside, `saves` has the saved games, `mods` the mods, `game` the files of the game, and `logs` what Vexxed, Vexxplorer and the Level Editor wrote down at their last starts. Copy `saves` to keep
 a backup. To remove everything, delete the folder.
 
 ## Help
@@ -212,7 +212,8 @@ a backup. To remove everything, delete the folder.
 - Did something go wrong, or does the game differ from the original? Please [report it](https://github.com/lester0310/Vexxed/issues/new/choose), with
   your system, your disc and the version of Vexxed.
 - Please attach the logs: *Options > Settings > Help > Save logs* (*Share logs* on Android). If the game does not start, take the newest file from
-  [`logs`](#your-files).
+  [`logs`](#your-files). Vexxplorer and the Level Editor write theirs into the same folder, as `vexxplorer-...txt` and `editor-...txt`; *Save logs* takes
+  them along.
 
 Never add game files, or anything taken from them, to a report.
 

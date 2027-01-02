@@ -1,6 +1,7 @@
 // Vexxed Level Editor: changes the levels of the player's own copy of the game, and makes mods of them.
 #include "window.hpp"
 
+#include "app/log_file.hpp"
 #include "explorer/style.hpp"
 #include "files/mods.hpp"
 #include "video/app_icon.hpp"
@@ -23,6 +24,14 @@ std::filesystem::path Folder() {
   char* const folder = SDL_GetPrefPath("Vexxed", "Vexxed Editor");
   const auto path = vexxed::TextToPath(folder ? folder : "");
   SDL_free(folder);
+  return path;
+}
+
+// Beside the logs of the game, see vexxed::LogFolder.
+std::filesystem::path LogFolder() {
+  char* const game = SDL_GetPrefPath("Vexxed", "Vexxed");
+  const auto path = game ? vexxed::TextToPath(game) / "logs" : std::filesystem::path();
+  SDL_free(game);
   return path;
 }
 
@@ -86,6 +95,7 @@ void Run(SDL_Window* window, const std::filesystem::path& folder, const char* pa
 } // namespace
 
 int main(int argc, char* argv[]) {
+  const vexxed::LogFile log(LogFolder(), vexxed::kEditorLog);
   const auto folder = Folder();
   const auto settings = vexxed::explorer::ExplorerSettings::Load(folder / "editor.txt");
   AuroraConfig config{};

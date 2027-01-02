@@ -2,6 +2,7 @@
 #include "settings.hpp"
 #include "style.hpp"
 #include "window.hpp"
+#include "app/log_file.hpp"
 #include "video/app_icon.hpp"
 #include "video/draw_budget.hpp"
 
@@ -24,6 +25,14 @@ std::filesystem::path SettingsPath() {
     return {};
   auto path = vexxed::explorer::Utf8Path(folder) / "explorer.txt";
   SDL_free(folder);
+  return path;
+}
+
+// Beside the logs of the game, see vexxed::LogFolder.
+std::filesystem::path LogFolder() {
+  char* const game = SDL_GetPrefPath("Vexxed", "Vexxed");
+  const auto path = game ? vexxed::explorer::Utf8Path(game) / "logs" : std::filesystem::path();
+  SDL_free(game);
   return path;
 }
 
@@ -72,6 +81,7 @@ void Run(SDL_Window* window, const char* path, vexxed::explorer::ExplorerSetting
 } // namespace
 
 int main(int argc, char* argv[]) {
+  const vexxed::LogFile log(LogFolder(), vexxed::kExplorerLog);
   const auto settingsPath = SettingsPath();
   auto settings = settingsPath.empty() ? vexxed::explorer::ExplorerSettings{}
                                        : vexxed::explorer::ExplorerSettings::Load(SettingsToLoad(settingsPath));

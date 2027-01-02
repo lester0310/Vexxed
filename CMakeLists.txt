@@ -167,14 +167,18 @@ target_link_libraries(vexxed_scene PUBLIC vexxed_disc vexxed_mods aurora::core a
 
 # App layer: options, settings, menus, transitions, and main loop
 add_library(vexxed_app STATIC
-  src/app/crash_report.cpp src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/log_file.cpp src/app/menu_part.cpp src/app/options.cpp src/app/platform.cpp src/app/program.cpp src/app/settings_keeper.cpp src/app/walked_way.cpp src/app/state_trace.cpp src/app/version_check.cpp src/app/log_export.cpp
+  src/app/disc_change.cpp src/app/draw_frame.cpp src/app/frame_overlay.cpp src/app/level_change.cpp src/app/menu_part.cpp src/app/options.cpp src/app/platform.cpp src/app/program.cpp src/app/settings_keeper.cpp src/app/walked_way.cpp src/app/state_trace.cpp src/app/version_check.cpp src/app/log_export.cpp
   src/installer/screen.cpp "${setup_art}")
 vexxed_target(vexxed_app)
 # What the player sees, and what is compared with the releases on GitHub. The builds for a release say which one it is.
 set(VEXXED_RELEASE "${PROJECT_VERSION}-beta" CACHE STRING "The version of this build, such as 0.1.1-beta")
-target_compile_definitions(vexxed_app PUBLIC VEXXED_VERSION="${VEXXED_RELEASE}")
 find_package(Threads REQUIRED)
-target_link_libraries(vexxed_app PUBLIC vexxed_scene vexxed_installer PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+# The log and the crash report, which Vexxplorer and the level editor write too
+add_library(vexxed_logs STATIC src/app/crash_report.cpp src/app/log_file.cpp)
+vexxed_target(vexxed_logs)
+target_compile_definitions(vexxed_logs PUBLIC VEXXED_VERSION="${VEXXED_RELEASE}")
+target_link_libraries(vexxed_logs PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+target_link_libraries(vexxed_app PUBLIC vexxed_scene vexxed_installer vexxed_logs PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 # The log names the commit, as several builds have the same version. A new commit runs CMake again.
 set(vexxed_build unknown)
 find_package(Git QUIET)
@@ -262,7 +266,7 @@ add_executable(vexxplorer
   src/explorer/viewport.cpp src/explorer/render.cpp src/explorer/style.cpp src/explorer/icons.cpp
   src/explorer/results.cpp src/explorer/details.cpp src/explorer/import.cpp)
 vexxed_target(vexxplorer)
-target_link_libraries(vexxplorer PRIVATE vexxed_tools vexxed_scene aurora::main imgui Threads::Threads)
+target_link_libraries(vexxplorer PRIVATE vexxed_tools vexxed_scene vexxed_logs aurora::main imgui Threads::Threads)
 if (WIN32)
   target_sources(vexxplorer PRIVATE assets/icons/vexxed.rc)
   set_target_properties(vexxplorer PROPERTIES WIN32_EXECUTABLE ON) # no console window
@@ -275,7 +279,7 @@ add_executable(vexxed-editor
   src/editor/main.cpp src/editor/panels.cpp src/editor/previews.cpp src/editor/session.cpp src/editor/session_own.cpp src/editor/session_ways.cpp src/editor/session_world.cpp src/editor/stage.cpp src/editor/view.cpp src/editor/view_marks.cpp src/editor/view_paint.cpp src/editor/view_path.cpp src/editor/view_spread.cpp src/editor/view_ways.cpp
   src/editor/window.cpp src/editor/build_panel.cpp src/editor/challenge_panel.cpp src/editor/world_panel.cpp src/editor/mechanics_panel.cpp src/editor/links_panel.cpp src/explorer/icons.cpp src/explorer/settings.cpp src/explorer/style.cpp)
 vexxed_target(vexxed-editor)
-target_link_libraries(vexxed-editor PRIVATE vexxed_editing vexxed_scene vexxed_installer aurora::main imgui Threads::Threads)
+target_link_libraries(vexxed-editor PRIVATE vexxed_editing vexxed_scene vexxed_installer vexxed_logs aurora::main imgui Threads::Threads)
 if (WIN32)
   target_sources(vexxed-editor PRIVATE assets/icons/vexxed.rc)
   set_target_properties(vexxed-editor PROPERTIES WIN32_EXECUTABLE ON) # no console window
@@ -327,6 +331,12 @@ add_executable(log_file_test tests/log_file_test.cpp)
 vexxed_target(log_file_test)
 target_link_libraries(log_file_test PRIVATE vexxed_app)
 add_test(NAME log_file COMMAND log_file_test)
+# The same for the logs of the two tools
+add_executable(tool_logs_test tests/tool_logs_test.cpp)
+vexxed_target(tool_logs_test)
+target_link_libraries(tool_logs_test PRIVATE vexxed_app)
+add_test(NAME explorer_logs COMMAND tool_logs_test vexxplorer)
+add_test(NAME editor_logs COMMAND tool_logs_test editor)
 
 add_executable(editor_test tests/editor_test.cpp)
 vexxed_target(editor_test)
@@ -367,7 +377,7 @@ add_test(NAME help COMMAND help_test)
 
 # Windows: put Aurora's DLLs next to the programs
 if (WIN32)
-  set(programs vexxed vexxed-files vexxplorer vexxed-editor installer_test options_test log_file_test help_test glb_mod_test mod_library_test worlds_test editor_test editor_world_test editor_build_test editor_mechanics_test)
+  set(programs vexxed vexxed-files vexxplorer vexxed-editor installer_test options_test log_file_test tool_logs_test help_test glb_mod_test mod_library_test worlds_test editor_test editor_world_test editor_build_test editor_mechanics_test)
   if (VEXXED_GAME_CODE)
     list(APPEND programs vexxed-compare)
   endif ()
