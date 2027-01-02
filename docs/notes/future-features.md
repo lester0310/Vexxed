@@ -33,8 +33,20 @@ SpaghettiKart, Ghostship, zelda3, DevilutionX, OpenMW, Perfect Dark, OpenLara an
 | # | Feature | Why | What is there already | Seen in | Size | State |
 |---|---|---|---|---|---|---|
 | 10 | Timer and splits for speedruns | A reason to play again, and a community | The saved games count the played time | Ship of Harkinian, OpenGOAL | Medium | Open |
+| 10b | Achievements | Goals beside the hearts: bosses, small games, moves and hidden places | The saved games know the hearts and the played time, and the links of a level tell when something happens. Cheats and custom worlds must not count ([a first idea](#achievements)) | | Medium | Open |
 | 11 | Randomizer for the hearts | 81 hearts and the doors that count them seem to fit well. It needs rules, so that each game can be finished | [The hearts](hearts.md), [the hub](hub.md) | Ship of Harkinian, Ghostship | Large | Open |
 | 12 | Scripts in mods (Lua) | New behaviour without a new build | Mods change models, textures, levels and worlds | sm64coopdx, OpenMW | Large | Wait until makers of mods ask: what scripts use must then stay the same |
+
+### Achievements
+
+A first idea, nothing is decided:
+
+- **On the computer only:** no account and no server. They are kept beside the saved games and count for all four slots.
+- **What for:** all hearts of a world, all 81 hearts, each boss, a boss without being hurt, the small games, a long combo, 100 shards in a level,
+  and finishing the game.
+- **How they show:** a short message in the style of the game, which can be switched off, and a page with all of them in the menu.
+- **Fair:** none while a cheat is on, or in a custom world.
+- **First check** that each one can be reached: most [hearts](hearts.md) have no confirmed playthrough yet.
 
 ## Also possible
 
