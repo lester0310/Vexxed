@@ -7,6 +7,7 @@
 #include "game/mini_game.hpp"
 
 #include <functional>
+#include <utility>
 #include <vector>
 
 namespace vexxed {
@@ -18,6 +19,10 @@ public:
     const SolidWorld& solids;
     std::function<bool(std::size_t tile)> isThere;
     std::function<void(std::size_t tile)> leave; // a shadow leaves it, or somebody touches its side
+    // The tiles that rot and fall, and what to do when somebody touches the side of one: then all go through it
+    std::function<std::vector<std::pair<std::size_t, Vector>>()> rottenTiles = {};
+    std::function<void(std::size_t rotten)> letThrough = {};
+    std::function<std::size_t()> groundOfVexx = {}; // the object on which he stands. Without it, his place tells
   };
   struct Footing {
     std::size_t tile = kNone;   // the number of the one below him, in `Tiles`
@@ -57,7 +62,8 @@ private:
   std::size_t FindBelow(const Vector& position) const;
   std::size_t FindNearest(const Vector& position, const Level& level) const;
   std::size_t FindNext(const Shadow& shadow, const Level& level, bool& jumps) const;
-  bool Follow(std::size_t playerIndex, Player& player, Footing& footing, const Vexx& body);
+  std::size_t FindGround(const Level& level, const Footing& footing, const Vexx& body, bool isVexx) const;
+  bool Follow(const Level& level, std::size_t playerIndex, Player& player, Footing& footing, const Vexx& body);
   void TouchSides(const Level& level, Footing& footing, const Vexx& body) const;
   std::optional<Vector> Return(const Level& level, std::size_t playerIndex);
   void Think(Shadow& shadow, const Level& level);

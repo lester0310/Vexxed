@@ -36,8 +36,9 @@ struct Builder {
     const auto first = static_cast<std::uint32_t>(mesh.corners.size());
     mesh.corners.insert(mesh.corners.end(), {a, b, c, d});
     const Vector normal = Direction(Cross(b - a, c - a), {});
-    mesh.faces.push_back({{first, first + 1, first + 2}, normal, kinds << 16});
-    mesh.faces.push_back({{first, first + 2, first + 3}, normal, kinds << 16});
+    const std::uint32_t flags = kinds << 16 | ((kinds & CollisionMesh::Face::kSlippery) != 0 ? 1 : 0); // the first material is ice
+    mesh.faces.push_back({{first, first + 1, first + 2}, normal, flags});
+    mesh.faces.push_back({{first, first + 2, first + 3}, normal, flags});
   }
   // Its top goes from height y0 at x0 to y1 at x1.
   void Floor(float x0, float x1, float z0, float z1, float y0, float y1, std::uint32_t kinds = 0) {
@@ -53,7 +54,11 @@ struct Builder {
     Add({x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, sides);
     Add({x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, sides);
   }
-  SolidWorld Build() {
+  SolidWorld Build(float frictionOfIce = 0) {
+    if (mesh.materials.empty()) {
+      mesh.materials.resize(1);
+      mesh.materials[0].friction = frictionOfIce;
+    }
     CollisionMesh::Node node{{-1000, -1000, -1000}, {1000, 1000, 1000}, {}, 0, static_cast<std::uint32_t>(mesh.faces.size())};
     for (std::uint32_t i = 0; i < mesh.faces.size(); ++i)
       mesh.faceLists.push_back(i);
@@ -1055,6 +1060,19 @@ static void TestMovementRules() {
     });
     CHECK(ice.vexx.position[0] > 20 && skidded && !ran);
     CHECK(ownClip && !otherClip);
+  }
+  // Down a slope gravity pulls him as well, and rough ground holds him back. In the original he had 25 m/s one second after 10 m/s on ice of
+  // 18 degrees, and 13 m/s one second after 5.5 on a rough slope of 26 degrees.
+  for (const float friction : {0.0f, 1.0f}) {
+    Builder level;
+    level.Floor(-200, 200, -100, 100, 65, -65, CollisionMesh::Face::kSlippery);
+    Try ice(level.Build(friction), {-190, 62, 0});
+    ice.settings.slideMostSpeed = 30;
+    ice.Run(0.2f, kStand);
+    ice.vexx.velocity = {9.5f, -3.1f, 0};
+    ice.Run(1, kStand);
+    const float speed = vector_math::Length(ice.vexx.velocity);
+    CHECK(ice.vexx.action == Action::Slide && (friction == 0 ? speed > 19 && speed < 26 : speed > 8 && speed < 11));
   }
   // Who falls off a slide lands in the slide again, without a hard landing.
   {
@@ -2369,12 +2387,28 @@ static void TestSettings() {
   const auto read = VexxSettings::Read({actor}, error);
   CHECK(read && read->jumpSpeed == 7 && read->gravity == 7 && read->Get(Clip::Slide).file == "data\\slope_slide.anm");
   CHECK(read && read->model.ends_with("data\\vexx.atf"));
+  // A level can say some of it itself. What makes no sense there does not count.
+  const TextPart own{"actor_variables", "", {}, {{"fmaxspeed", "", {30}, {}}, {"fgravity", "", {0}, {}}}};
+  const auto faster = VexxSettings::Read({actor}, error, false, &own);
+  CHECK(read && faster && faster->slideMostSpeed == 30 && faster->gravity == 7 && read->slideMostSpeed == 7);
   CHECK(read && read->Get(Clip::Startle).file == "data\\idle_twitch2.anm" && read->Get(Clip::Scout).file == "data\\idle_twitch_world30.anm");
   const auto& sounds = read ? read->Get(Clip::Run).sounds : std::vector<VexxSound>{};
   CHECK(sounds.size() == 2 && read->Get(Clip::Walk).sounds.empty());
   if (sounds.size() == 2) {
     CHECK(sounds[0].number == 83 && sounds[0].time == 0.25f && !sounds[0].onGround);
     CHECK(sounds[1].number == 84 && sounds[1].slot == 2 && sounds[1].onGround && sounds[1].volume == 0.5f);
+  }
+  // The shadows of the small games have other sounds for the same animations, and these say themselves what the ground is.
+  if (auto shadow = read) {
+    const TextPart others{"links", "Y:\\Data\\Run.anm", {}, {sound(0.5, "S=6138,V=0,2,V=1,1", 1, 0)}};
+    shadow->Get(Clip::Walk).sounds = {{5, 0}};
+    shadow->TakeSounds({{"actor", "", {}, {{"link_lists", "", {}, {others}}}}});
+    const auto& steps = shadow->Get(Clip::Run).sounds;
+    CHECK(shadow->Get(Clip::Walk).sounds.empty() && steps.size() == 1);
+    CHECK(steps.size() == 1 && steps[0].number == 6138 && !steps[0].onGround && steps[0].ground == 2 && steps[0].groundModifier == 1);
+    CHECK(sounds.size() == 2 && sounds[1].ground == 0 && sounds[1].groundModifier == 0); // 0 is any
+    shadow->TakeSounds({});
+    CHECK(shadow->Get(Clip::Run).sounds.empty());
   }
   // The moment and the speed of the recoil are in the links of the animation.
   const TextPart recoil{"event", "ChCh", {}, {{"tach", "", {19}, {}}, {"v", "", {9}, {}}}};
@@ -2604,8 +2638,9 @@ static void TestHeld() {
     return isFree;
   };
   run(30, 0);
-  CHECK(play.TimeScale() == 1);
+  CHECK(play.TimeScale() == 1 && !play.HeldPart(settings));
   play.Hold(true);
+  CHECK(play.HeldPart(settings) == 1.0f); // his links show it
   CHECK(!run(6, 1) && play.TimeScale() == settings.heldTime);
   int turns = 0;
   for (bool isFree = false; !isFree && turns < 30; ++turns) {

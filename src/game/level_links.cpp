@@ -199,6 +199,7 @@ LevelLinks::LevelLinks(const LinkedLevel& level, std::uint32_t seed, SavedValues
       m_lights.emplace_back(i, *from.light);
     object.counters.assign(CountersOf(from), 0);
     object.own = from.own;
+    m_deity = SameName(type.code, "Deity") ? i : m_deity; // CDeity::HandleBeingAddedToLevel: the last one counts
     if (from.isSpare) {
       state.isRemoved = true;
       object.gravity = type.creature || SameName(type.code, LinkedLevel::kRing) ? 0 : from.Gravity(); // creatures and rings fall on their own
@@ -530,6 +531,9 @@ void LevelLinks::Update(float seconds, const Visitor* vexx, float day, Output& o
   // Those that are added meanwhile stand at the end, and begin with the next frame.
   for (std::size_t i = 0, count = m_active.size(); i < count; ++i)
     UpdateObject(m_active[i], seconds);
+  for (std::size_t i = 0; i < m_objects.size(); ++i)
+    if (std::exchange(m_objects[i].fixed.isNew, false)) // CActor::DriveMachineParts
+      SetPlace(i);
   UpdateRods();
   std::erase_if(m_active, [&](std::size_t i) {
     m_objects[i].isWorking = !IsIdle(m_objects[i]);
@@ -835,7 +839,7 @@ bool LevelLinks::IsIdle(const Object& object) const {
   const bool isHeld = state.heldFor < 0;
   return state.hiddenFor == 0 && state.heldFor <= 0 && object.timer <= 0 && object.changes.empty() && object.runner.IsIdle() &&
          object.drives.empty() && (isHeld || object.motions.empty()) &&
-         !object.faces && state.speed == Vector{} && object.gravity == 0 && !object.slidePath && (!state.isOn || (state.spin == Vector{} && (isHeld || !object.follower.IsMoving())));
+         !object.faces && state.speed == Vector{} && object.gravity == 0 && !object.slidePath && (!state.isOn || isHeld || state.spin == Vector{}) && (isHeld || !object.follower.IsMoving());
 }
 
 void LevelLinks::UpdateObject(std::size_t object, float seconds) {
@@ -857,14 +861,14 @@ void LevelLinks::UpdateObject(std::size_t object, float seconds) {
   AdvancePath(object, seconds);
   if (!one.state.IsActive()) // because of what happens at a point of the path
     return;
-  if (one.state.isOn && one.state.spin != Vector{}) {
+  if (one.state.isOn && one.state.heldFor == 0 && one.state.spin != Vector{}) {
     Spin(object, one.state.spin * seconds);
     SetPlace(object);
   }
   if (one.slidePath) {
     if (one.state.isOn && one.state.heldFor == 0 && seconds > 0)
       m_level.objects[object].slide.isWire ? SlideOnWire(object, seconds) : SlideAlongPath(object, seconds);
-  } else if ((one.state.speed != Vector{} || one.gravity != 0) && !((m_level.objects[object].type->isBall || !m_level.objects[object].isSpare) && one.state.heldFor != 0))
+  } else if ((one.state.speed != Vector{} || one.gravity != 0) && one.state.heldFor == 0)
     Fly(object, seconds);
   if (!one.state.IsActive())
     return;
@@ -1295,6 +1299,7 @@ void LevelLinks::Apply(std::size_t self, const LinkEvent& event, std::size_t tar
     case EventKind::TurnOff: {
       const bool isOn = event.kind == EventKind::TurnOn;
       object.holdsCounters = !isOn;
+      object.follower.Do(isOn ? PathFollower::kGo : PathFollower::kStop, {});
       if (Sensor* sensor = SensorOf(self); sensor && isOn)
         sensor->listener = target;
       if (Sensor* sensor = SensorOf(target); sensor && !isOn && object.state.isOn && sensor->settings->kind == SensorSettings::Kind::Along)

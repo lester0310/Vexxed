@@ -42,7 +42,7 @@ ported	480	MiniGame::CFallAwayGameReferee::Update	Update__Q38MiniGame20CFallAway
 generated	40	__sinit_FallAwayGameReferee_cpp	__sinit_FallAwayGameReferee_cpp	
 ported	40	MiniGame::CFallAwayGameReferee::Make	Make__Q28MiniGame20CFallAwayGameRefereeFPCcPCcPCc	src/game/tile_game.cpp
 ported	72	MiniGame::CFallAwayGameReferee::Make	Make__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFPCcPCcPCc	src/game/tile_game.cpp
-unneeded	72	MiniGame::CTriggeredPlatform::Make	Make__Q28MiniGame18CTriggeredPlatformFPCcPCcPCc	its type game2_fallingplatforms.atr is in no level
+ported	72	MiniGame::CTriggeredPlatform::Make	Make__Q28MiniGame18CTriggeredPlatformFPCcPCcPCc	src/game/level_effects.cpp CountSpares; the links of each tile make it
 ported	128	MiniGame::CFallAwayGameReferee::CFallAwayGameReferee	__ct__Q28MiniGame20CFallAwayGameRefereeFv	src/game/tile_game.cpp
 generated	100	MiniGame::CFallAwayGameReferee::~CFallAwayGameReferee	__dt__Q28MiniGame20CFallAwayGameRefereeFv	
 replaced	104	MiniGame::CFallAwayGameReferee::ParseProperty	ParseProperty__Q28MiniGame20CFallAwayGameRefereeFR15CTextFileParser	it has no settings of its own
@@ -55,9 +55,9 @@ generated	48	MiniGame::CFallAwayGameReferee::~CFallAwayGameReferee	__dt__Q38Mini
 ported	184	MiniGame::CFallAwayGameReferee::HandleCollisionFromActor	HandleCollisionFromActor__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFR6CActorRC10CCollision	src/game/tile_game.cpp: TouchSides
 ported	184	MiniGame::CFallAwayGameReferee::HandlePassengerDisembarks	HandlePassengerDisembarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	src/game/tile_game.cpp Follow; a tile reserved for a returning player does not fall or score
 ported	60	MiniGame::CFallAwayGameReferee::HandlePassengerEmbarks	HandlePassengerEmbarks__Q38MiniGame20CFallAwayGameReferee17CFallAwayPlatformFP6CActor	src/game/tile_game.cpp Follow; clears the tile reservation when the returning player lands
-unneeded	60	MiniGame::CTriggeredPlatform::CTriggeredPlatform	__ct__Q28MiniGame18CTriggeredPlatformFPCcPCcPCc	its type game2_fallingplatforms.atr is in no level
+ported	60	MiniGame::CTriggeredPlatform::CTriggeredPlatform	__ct__Q28MiniGame18CTriggeredPlatformFPCcPCcPCc	src/game/level_effects.cpp CountSpares; the links of each tile make it
 generated	48	MiniGame::CTriggeredPlatform::~CTriggeredPlatform	__dt__Q28MiniGame18CTriggeredPlatformFv	
-unneeded	120	MiniGame::CTriggeredPlatform::HandleCollisionFromActor	HandleCollisionFromActor__Q28MiniGame18CTriggeredPlatformFR6CActorRC10CCollision	its type game2_fallingplatforms.atr is in no level
+ported	120	MiniGame::CTriggeredPlatform::HandleCollisionFromActor	HandleCollisionFromActor__Q28MiniGame18CTriggeredPlatformFR6CActorRC10CCollision	src/game/tile_game.cpp: TouchSides
 generated	44	_GLOBAL__I_FallAwayGameReferee_cpp	_GLOBAL__I_FallAwayGameReferee_cpp	
 # JinxedMiniGameAI.cpp
 ported	252	MiniGame::CJinxedMiniGameAI::GetUpFromStun	GetUpFromStun__Q28MiniGame17CJinxedMiniGameAIFv	src/game/ring_game.cpp: Step; player/vexx_hurts.cpp: KickOutOfBlow
@@ -155,7 +155,7 @@ generated	144	MiniGame::CRingsGameReferee::~CRingsGameReferee	__dt__Q28MiniGame1
 ported	104	MiniGame::CRingsGameReferee::ParseProperty	ParseProperty__Q28MiniGame17CRingsGameRefereeFR15CTextFileParser	ring_game.cpp Find; TimerBasedSpawn is used by no file, so MaxRingCount and SpawnInterval have no effect
 ported	156	MiniGame::CRingsGameReferee::HasActorFallenOutOfArena	HasActorFallenOutOfArena__Q28MiniGame17CRingsGameRefereeCFP6CActor	src/game/ring_game.cpp
 ported	112	MiniGame::CRingsGameReferee::NotifyOfPlayerCollision	NotifyOfPlayerCollision__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectP6CActor	src/game/ring_game.cpp
-ported	176	MiniGame::CRingsGameReferee::HandleRingCollision	HandleRingCollision__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectP6CActor	src/game/ring_game.cpp; nothing reads the saved values 30 to 33, so they are not written
+ported	176	MiniGame::CRingsGameReferee::HandleRingCollision	HandleRingCollision__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectP6CActor	src/game/ring_game.cpp and src/scene/small_game_part.cpp; writes player scores to multiplayer.hst values 30 to 33
 ported	192	MiniGame::CRingsGameReferee::ScatterPlayerRings	ScatterPlayerRings__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjectf	src/game/ring_game.cpp
 ported	172	MiniGame::CRingsGameReferee::PlayerLosesRings	PlayerLosesRings__Q28MiniGame17CRingsGameRefereeFP13CPlayerObjecti	src/game/ring_game.cpp and src/scene/small_game_part.cpp; writes player scores to multiplayer.hst values 30 to 33
 ported	48	MiniGame::CRingsGameReferee::GetRingClosestToPlayer	GetRingClosestToPlayer__Q28MiniGame17CRingsGameRefereeFP13CPlayerObject	src/game/ring_game.cpp

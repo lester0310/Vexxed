@@ -86,6 +86,8 @@ bool LevelLinks::Handles(std::size_t self, const LinkEvent& event, std::size_t t
     Attach(source, target, event.parameters); // the source to him
   } else if (event.kind == EventKind::MachineConnect && target == m_vexx.object && source != target && !m_level.objects[source].type->creature) {
     Attach(source, target, event.parameters); // he sits on it. What creatures hold or swallow, their own code moves
+  } else if (event.kind == EventKind::MachineConnect && source == m_vexx.object && m_level.objects[target].type->file == LinkedLevel::kHeldGlow) {
+    Attach(source, target, event.parameters); // the scene moves his wings and the fire on his claws
   } else if (m_objects[source].state.isRemoved || (source == m_vexx.object && event.kind == EventKind::MachineConnect) ||
              (target == m_vexx.object && event.kind == EventKind::MachineConnect))
     return true;
@@ -129,7 +131,7 @@ std::vector<std::size_t> LevelLinks::FindTargets(LinkTarget target, std::uint32_
     case LinkTarget::Player:
       return m_vexx.object == kNone ? std::vector<std::size_t>() : std::vector{m_vexx.object};
     case LinkTarget::Deity:
-      return {0};
+      return one(m_deity);
     case LinkTarget::DrivingThis:
       return one(m_objects[self].fixed.to);
     case LinkTarget::DrivenByThis:
@@ -184,6 +186,8 @@ std::size_t LevelLinks::FindSource(std::size_t self, const LinkEvent& event, std
 void LevelLinks::StartPath(std::size_t object, const LevelPath& path) {
   Object& one = m_objects[object];
   one.follower.Start(path, one.state.position);
+  if (!one.state.isOn) // CActor::Begin: one that is off stands still, until something turns it on or sends it on its way
+    one.follower.Do(PathFollower::kStop, {});
   PlaceOnPath(object);
   Work(object);
 }
@@ -219,7 +223,7 @@ void LevelLinks::ChangePath(std::size_t object, const LinkParameters& parameters
 
 void LevelLinks::AdvancePath(std::size_t object, float seconds) {
   Object& one = m_objects[object];
-  if (!one.state.isOn || one.state.heldFor != 0 || !one.follower.IsMoving())
+  if (one.state.heldFor != 0 || !one.follower.IsMoving())
     return;
   const LevelPath& path = *one.follower.Path();
   const PathFollower::Reached reached = one.follower.Advance(seconds);
@@ -397,8 +401,8 @@ void LevelLinks::Attach(std::size_t source, std::size_t target, const LinkParame
     }
   }
   from.carried.push_back(target);
-  if (to.fixed.point >= 0 || to.fixed.joint != Vector{})
-    SetPlace(target);
+  // It goes there at the end of this update: others that are fixed to it now measure their way from where it still stands.
+  to.fixed.isNew = to.fixed.point >= 0 || to.fixed.joint != Vector{};
 }
 
 // His angles as those of an object, which looks towards smaller z

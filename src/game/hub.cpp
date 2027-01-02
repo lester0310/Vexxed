@@ -80,13 +80,15 @@ bool Hub::Update(LevelLinks& links, const std::function<void(const LevelLinks::S
   return false;
 }
 
-std::string Hub::LevelAfterDeath(const std::string& level) {
-  // The six levels that turn: all six can be reached from the hall below the pyramid.
+bool Hub::IsCubeRoom(const std::string& level) {
   static constexpr std::string_view kBefore = "\\escher_", kAfter = ".atr";
   const std::string name = CleanFileName(level);
   const std::size_t at = name.rfind(kBefore), number = at + kBefore.size();
-  const bool isOne = at != std::string::npos && name.size() == number + 1 + kAfter.size() && name.ends_with(kAfter) && name[number] >= '1' && name[number] <= '6';
-  return isOne ? "data\\levels\\world5\\final\\level3\\pyramid_below\\pyramid_below.atr" : "";
+  return at != std::string::npos && name.size() == number + 1 + kAfter.size() && name.ends_with(kAfter) && name[number] >= '1' && name[number] <= '6';
+}
+
+std::string Hub::LevelAfterDeath(const std::string& level) {
+  return IsCubeRoom(level) ? "data\\levels\\world5\\final\\level3\\pyramid_below\\pyramid_below.atr" : "";
 }
 
 } // namespace vexxed

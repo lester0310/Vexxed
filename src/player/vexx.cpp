@@ -780,6 +780,12 @@ void Vexx::Slide(const VexxSettings& settings) {
   if (brakes)
     velocity = velocity * settings.braking;
   velocity = velocity + down * settings.slideSlopeForce;
+  // BounceBack of CBasicPhysics: gravity pulls him along the slope, and the friction of the ground holds him back.
+  constexpr float kFriction = 0.2f * 2.2f; // of this mode, and he touches the ground two or three times in a step of the original
+  const float gravity = kGravity * settings.gravity * kStep;
+  velocity[1] -= gravity;
+  if (const float along = Length(velocity - m_ground * Dot(velocity, m_ground)), drop = kFriction * m_friction * gravity * m_ground[1]; along > 0)
+    velocity = velocity * std::max(1 - drop / along, 0.0f);
   // It leaves the surface only where the surface ends.
   velocity = velocity - m_ground * Dot(velocity, m_ground);
   const float now = Length(velocity);

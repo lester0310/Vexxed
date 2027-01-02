@@ -14,7 +14,7 @@ void Play::Restart() {
   m_vexx = {};
   m_vexx.position = m_start;
   m_vexx.yaw = m_startYaw;
-  m_focus.reset();
+  SetFocus(std::nullopt);
   m_allowed = kEverything;
   m_camera.Stand(false);
   m_camera.Start(m_start, m_startYaw);
@@ -89,6 +89,12 @@ void Play::GoThrough(const Play& before, const Matrix& through, const Vector& mi
   m_last = Now();
   m_waiting = 0;
   m_carried = {};
+}
+
+void Play::ComeBack(const Play& before, const Vector& position, float yaw) {
+  Restart();
+  Put(position, yaw);
+  m_vexx.health = before.m_vexx.health;
 }
 
 void Play::Hurt(const VexxSettings& settings, const Vector& source, float damage, const std::optional<Vector>& thrown) {

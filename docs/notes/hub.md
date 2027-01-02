@@ -86,7 +86,8 @@ of its model, which the original draws only into the depth of the picture. The t
 
 **The paintings in the Hall of Heroes** are portals too, with `snapshot`: the original draws another place of the same level into their texture, as seen
 from the object to which they point (`Finger`), `xfov` and `yfov` degrees wide. The port does the same in `src/video/live_picture.cpp`, only up to
-60 m away. Cameras look along their own -z, and Vexx along +z.
+60 m away from the camera. The table with the maze in `pyramid_below` is such a picture too, with the settings in its type. Its brightness was not
+compared with the original. Cameras look along their own -z, and Vexx along +z.
 
 After he has gone through, the camera needs 0.9 s to come to a place 0.8 m in front of the rift and 0.7 m beside its middle, and then follows him as usual.
 
@@ -145,3 +146,9 @@ another heart at door 1.
   heart hides him.
 - Once, one of six programs that were started at the same moment waited for ever for a material (in Aurora, `find_pipeline_impl`). It did not happen
   again.
+
+## The cubes below the pyramid
+
+In `pyramid_below` the ball above the floor has six rifts, one to each room of the cube (`escher_1` to `escher_6`), and a button that turns it to the next. The original
+keeps this hall loaded while Vexx is in a room, so the ball stays as it was. The port does the same: `Hub::IsCubeRoom`, and `GoBack` in `src/app/level_change.cpp`. The
+saved values are given to the hall when he comes back, and its own links then put him beside the ball. After a death it is loaded anew, as in the original.

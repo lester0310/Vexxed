@@ -34,7 +34,7 @@ read a second time, and all were right. That is a small sample, so expect some w
 ## Overview
 
 <!-- functions:start -->
-The [dashboard](dashboard.html) tracks **5,176** functions outside Libraries and memory. **4,018** are ported and **1,158** are replaced. The **other** column groups unneeded, compiler-generated and small functions.
+The [dashboard](dashboard.html) tracks **5,179** functions outside Libraries and memory. **4,021** are ported and **1,158** are replaced. The **other** column groups unneeded, compiler-generated and small functions.
 
 | Area | ported | replaced | partly | missing | not checked | other |
 |---|---:|---:|---:|---:|---:|---:|
@@ -43,7 +43,7 @@ The [dashboard](dashboard.html) tracks **5,176** functions outside Libraries and
 | [Cameras](progress/functions/cameras.tsv) | 189 | 42 |  |  |  | 106 |
 | [Bosses](progress/functions/bosses.tsv) | 389 | 6 |  |  |  | 341 |
 | [Creatures](progress/functions/creatures.tsv) | 491 | 98 |  |  |  | 473 |
-| [Small games](progress/functions/small-games.tsv) | 98 | 1 |  |  |  | 63 |
+| [Small games](progress/functions/small-games.tsv) | 101 | 1 |  |  |  | 60 |
 | [Links: what reacts to what](progress/functions/links.tsv) | 510 | 21 |  |  |  | 163 |
 | [Collision](progress/functions/collision.tsv) | 66 | 61 |  |  |  | 46 |
 | [Animation and faces](progress/functions/animation.tsv) | 46 | 25 |  |  |  | 42 |
@@ -54,7 +54,7 @@ The [dashboard](dashboard.html) tracks **5,176** functions outside Libraries and
 | [Reading the game's files](progress/functions/files.tsv) |  | 139 |  |  |  | 45 |
 | [Drawing](progress/functions/drawing.tsv) | 267 | 241 |  |  |  | 399 |
 | [Levels, objects and machines](progress/functions/levels.tsv) | 710 | 212 |  |  |  | 471 |
-| **All 10,715 functions** | 4018 | 3175 |  |  |  | 3522 |
+| **All 10,715 functions** | 4021 | 3175 |  |  |  | 3519 |
 
 ### Vexx
 

@@ -212,6 +212,33 @@ static void TestSide() {
   CHECK(field.left == 1 && field.away[63] > 0 && game->Points().points == 0);
 }
 
+// What takes the place of a tile that somebody has left: it gives no point, and who touches its side goes through it.
+static void TestRottenTile() {
+  Field field;
+  auto game = TileGame::Find(field.level, 0);
+  game->Hear("RoundStart");
+  std::size_t ground = 27, through = 0;
+  Vector rotten{6, -0.5f, 6};
+  const auto step = [&](std::size_t next, const Vector& position) {
+    ground = next;
+    field.vexx.position = position;
+    game->Update(field.settings, {field.solids, [](std::size_t) { return true; }, [](std::size_t) {}, [&] { return std::vector<std::pair<std::size_t, Vector>>{{500, rotten}}; },
+                                  [&](std::size_t object) { through = object; }, [&] { return ground; }}, field.vexx, Vexx::kStep);
+  };
+  step(27, {6, Vexx::kSole, 6});
+  CHECK(game->Points().points == 0);
+  step(28, {6, Vexx::kSole, 6.9f}); // he stands on the next one, although his middle is still above the first
+  CHECK(game->Points().points == 1);
+  step(500, {6, Vexx::kSole, 6}); // back on the first one, which rots now
+  step(500, {6, Vexx::kSole, 6});
+  CHECK(game->Points().points == 2 && through == 0);
+  step(28, {6, Vexx::kSole, 6.9f});
+  CHECK(game->Points().points == 2);
+  rotten = {6, field.vexx.position[1], 8};
+  step(28, field.vexx.position);
+  CHECK(through == 500);
+}
+
 // A tile reserved for a returning player does not fall or score until that player lands on it,
 // and living players separate on contact while fallen players do not collide.
 static void TestReservedTileAndCollision() {
@@ -343,6 +370,7 @@ static void TestThreeRoundsToHeart() {
 int main() {
   TestReservedTileAndCollision();
   TestSide();
+  TestRottenTile();
   TestBlow();
   for (const float nudge : {0.0f, 0.0001f, 0.0003f, 0.001f})
     TestShadows(nudge);

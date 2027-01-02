@@ -497,7 +497,7 @@ int RunProgram(int argc, char* argv[]) {
     ++levelFrames;
     if (scene.left)
       framesAlone = 0;
-    else if (++framesAlone > kFramesInFlight)
+    else if (++framesAlone > kFramesInFlight && !vexxed::Hub::IsCubeRoom(options.level)) // see GoBack
       levelBefore.reset();
     if (recorder) {
       if (frames > 2) // the first frame has not been cleared yet
@@ -558,7 +558,9 @@ int RunProgram(int argc, char* argv[]) {
         menus->LeaveWorldFor(door.level);
       } else if (menus && !door.isDeath && LeavesWorld(options.level, door.level)) {
         menus->WarpTo(std::move(door.level), std::move(door.entrance));
-      } else if (auto next = GoThroughRift(door, options, scene)) {
+      } else if (auto next = GoBack(door, options, scene, levelBefore)) {
+        enter(std::move(next));
+      } else if ((next = GoThroughRift(door, options, scene))) {
         enter(std::move(next));
       } else if ((next = waitFor(menus ? menus->language : scene.language, [&] { return GoThrough(door, options, scene, error); }))) {
         enter(std::move(next));

@@ -29,6 +29,9 @@ public:
   static Warp Asked(const LevelLinks& links);
   static bool AskWithHeart(LevelLinks& links); // only if he carries a new heart; returns whether he does
 
+  // One of the six rooms of the cube below the pyramid. The hall with the cube waits as it was while Vexx is in one.
+  static bool IsCubeRoom(const std::string& level);
+
   // Where Vexx wakes up when he dies in this level; empty: at its start. CPlayerObject::DeathAdvance
   static std::string LevelAfterDeath(const std::string& level);
 

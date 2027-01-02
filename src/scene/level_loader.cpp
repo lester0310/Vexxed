@@ -373,6 +373,8 @@ bool LoadSounds(vexxed::GameFiles& files, std::shared_ptr<vexxed::GameDisc> disc
   if (scene.vexx) {
     for (const int number : vexxed::VexxSounds::Numbers(scene.vexx->settings))
       sounds->player.Load(number);
+    for (const int number : scene.smallGame.SoundNumbers())
+      sounds->player.Load(number);
   }
   if (scene.reactions && sound.empty()) {
     for (const int number : scene.reactions->SoundNumbers()) {

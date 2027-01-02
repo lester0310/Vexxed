@@ -1,4 +1,5 @@
 #include "level_effects.hpp"
+#include "spares.hpp"
 
 #include "animation/pose.hpp"
 #include "creatures/creature.hpp"
@@ -270,7 +271,7 @@ public:
       object.bounces = type->showing.bounces, object.harms = type->showing.harms;
       object.spinsOnOwnAxes = type->showing.spinsOnOwnAxes;
       object.spin = type->showing.Spin();
-      object.showsEffects = type->showing.ShowsEffects();
+      object.showsEffects = type->showing.ShowsEffects(), object.heldFor = type->path.heldFor;
       object.isSpare = true;
       object.spareType = object.type;
     }
@@ -527,6 +528,9 @@ private:
       if (settings->Find("au_f"))
         object.updateFlags = static_cast<std::uint32_t>(std::clamp(ReadNumber(*settings, "au_f", 0), 0.0, 4294967295.0));
     }
+    if (SameName(type->shared->code, "Player") && !m_level.ownVexx)
+      if (const TextPart* settings = part.Find("actor_variables"))
+        m_level.ownVexx = *settings;
     if (type->shared->code == "Deity") {
       m_level.fog = type->fog;
       if (const TextPart* settings = part.Find("actor_variables")) {
@@ -575,57 +579,6 @@ private:
   std::map<std::string, Type> m_types;
   std::map<std::string, std::optional<std::vector<TextPart>>> m_lists;
 };
-
-// Creatures, tools and lights that events make are not supported yet: only what is in this table, and what Vexx can take.
-// `makers`: how many objects of the level can make one
-int CountSpares(const std::string& file, int makers) {
-  struct Kind {
-    const char* folder;
-    int count;
-  };
-  static constexpr Kind kKinds[] = { // the first that fits
-      {"\\shard_picked\\", 12},      // each is there for a second
-      {"\\pickups\\health\\", 6},
-      {"\\level3\\sumo\\", 2},      // the rocks of the Sumo: each flies for 3 seconds
-      {"\\shadowwraith\\", 14},     // Yabu makes ten more when fewer than four are left
-      {"\\shadowwraith2\\", 20},
-      {"\\goobeast\\", 12},          // see Creatures::kMostExtra
-      {"\\climbingobstacle\\", 4},  // boulders that fall down a climbing wall: one each 3 seconds, gone after one or two
-      {"\\bigfireballs\\big1\\", 2},
-      {"\\monsteryabubigfireball\\", 3}, // each flies for a moment
-      {"\\mummyball\\", 1},
-      {"\\mummycursor\\", 1},
-      {"\\smfireball\\", 8},
-      {"\\crosshair\\", 8},
-      {"\\firedamage\\", 8},
-      {"\\warpfireball\\", 1},      // carries him along a path; it has no model, only links and effects
-      {"\\vexxfireball\\", 12},     // each flies for up to 4 seconds
-      {"\\gauntletcharged\\", 2},   // the fire on both claws
-      {"\\jinx\\powerups\\", 1},    // the rock that closes around him, and his wings
-      {"\\heartcameraposition\\", 1}, // the camera that goes around Vexx when he takes a heart,
-      {"\\devices\\dummyactor\\", 1}, // and what turns it
-      {"\\cinema_actors\\", 1},   // the Vexx of the scene in the hub, who throws the power of the first heart
-      {"\\pickups\\power\\", 8},    // one for each blow; each is there for a moment
-      {"\\multiplayer_ring\\", 64}, // some lie there when the next 20 come, and blows shake more out of the players
-      {"\\tracking_fireball\\", 4}, // balls of fire or ice that follow Vexx for up to 8 seconds
-      {"\\deathicecube\\", 1},      // the ice around Vexx after such a ball
-      {"\\ghost_ship\\cannon_ball\\", 24}, // 9 each 17 seconds, and they roll on until they hit something
-      {"\\smashedasteroid\\", 24},  // 8 of each asteroid, for 7 seconds
-      {"\\asteroid_smashing\\", 7},
-      {"\\w4_boulder_lg_broken\\", 10}, // the pieces of a broken boulder: gone after one or two seconds
-      {"\\w4_boulder_md_broken\\", 10},
-      {"\\catacombs\\window_", 2},
-      {LinkedLevel::kRubble, 36},   // half of each block that Vexx has broken in the Block Puzzle stays in the wall
-      {"\\wall_block_pieces\\", 12}, // the other pieces: gone after half a second
-      {"\\screeneffects\\", 1},     // rain, snow and sand before the camera
-  };
-  for (const Kind& kind : kKinds)
-    if (file.find(kind.folder) != std::string::npos)
-      return kind.count;
-  const auto isIn = [&](const char* folder) { return file.find(folder) != std::string::npos; };
-  constexpr int kMost = 128; // the first level makes 100 shards at once
-  return isIn("\\pickups\\") || isIn("\\shardheartget\\") || isIn("\\shards_newdefaults\\") ? std::clamp(makers, 1, kMost) : 0;
-}
 
 // What the event "SpawnActor" needs while the game runs
 void AddSpares(LinkedLevel& level, Loader& loader) {
@@ -724,7 +677,7 @@ std::vector<Level::Object> LinkedLevel::Spares() const {
 std::vector<Level::Solid> LinkedLevel::SolidSpares() const {
   std::vector<Level::Solid> solids;
   for (std::size_t i = 0; i < objects.size(); ++i)
-    if (const Type& type = *objects[i].type; objects[i].isSpare && type.file.find(kRubble) != std::string::npos)
+    if (const Type& type = *objects[i].type; objects[i].isSpare && (type.file.find(kRubble) != std::string::npos || type.file.find(kRottenTile) != std::string::npos))
       solids.push_back({type.model, kNoChange, objects[i].Friction(), 0, i});
   return solids;
 }

@@ -2,7 +2,7 @@
 
 How **Vexxed** compares with common features added by mature GameCube and N64 decompilation/recompilation PC ports (*Ship of Harkinian*, *2Ship2Harkinian*, *Metaforce*, *Zelda64Recomp*, *sm64ex*).
 
-> **Last updated:** 2026-12-30
+> **Last updated:** 2027-01-01
 
 What could come next is in the [list of possible features](future-features.md).
 
@@ -19,6 +19,7 @@ What could come next is in the [list of possible features](future-features.md).
 | **Graphics** | FOV, brightness, motion blur, shake | Yes | Done | Editable live from Pause → Graphics |
 | **Graphics** | FPS / frame-time overlay | Yes | Done | `Show frame rate`: Off, On, Details |
 | **Graphics** | **Bloom post-process** | Common | Done | Optional GX TEV additive highlight bloom (Off, Low, High) |
+| **Graphics** | **Glowing lights** | Rare | Done | Lava, fire, lamps, claws and fireballs shine on characters, and some on the ground; can be turned off |
 | **Graphics** | True 10-bit / FP16 HDR output | Select ports (RT64/Vulkan) | Blocked by Aurora | Aurora hardcodes `RGBA8Unorm` EFB & `RGBA8Unorm`/`BGRA8Unorm` swapchain; see [graphics-settings.md](graphics-settings.md#4-not-certain-or-missing) |
 | **Graphics** | Ambient occlusion / Ray tracing | Select ports | Future | Needs modern deferred/ray pipeline beyond GX fixed-function |
 | **Input** | Plug-and-play SDL3 gamepads | Yes | Done | Via Aurora `PAD` (Xbox, PlayStation, Switch Pro, GameCube adapter) |
@@ -48,4 +49,6 @@ What could come next is in the [list of possible features](future-features.md).
 | **Platform** | Native Windows / Linux / macOS | Yes | Partial | Gameplay was comparable on Ubuntu 26.10 (AppImage) and macOS (Apple Silicon). Windows passed the automated startup check. Gameplay testing on Windows is pending. |
 | **Platform** | Native Android | Some | Partial | An [early version](android.md) runs on one phone. No PlayStation 2 and Xbox movies |
 | **Platform** | Logs and crash reports | Yes | Done | In the folder `logs`, beside the saved games ([notes](logs.md)). Not compiled or tried on Windows and Linux yet |
+| **Platform** | Help page with the logs | Common | Done | Saves the logs as one file, or shares them on Android |
+| **Platform** | Notice of a new version | Common | Done | In the main menu; can be turned off ([notes](updates.md)) |
 | **Platform** | First-run disc picker | Yes | Done | Copies the files from a [supported disc](discs.md). Change Disc in Options reopens setup. |

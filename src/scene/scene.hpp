@@ -194,6 +194,7 @@ struct Scene {
     std::size_t number; // in `levelCharacters`
     Play play;
     bool isSwallowed = false; // by Rex, so that nobody sees him while he dies
+    bool wasHeld = false;     // in the last frame
     // How he can look, by file: as links or the player want it, see vexx_looks.hpp
     struct Look {
       Character character;

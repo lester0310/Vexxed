@@ -252,6 +252,7 @@ static void TestAfterDeath() {
   CHECK(Hub::LevelAfterDeath("data\\levels\\world5\\final\\level3\\escher_6\\escher_6.atr").ends_with("\\pyramid_below.atr"));
   CHECK(Hub::LevelAfterDeath("data\\levels\\world5\\final\\level3\\escher_7\\escher_7.atr").empty());
   CHECK(Hub::LevelAfterDeath(Hub::kLevel).empty());
+  CHECK(Hub::IsCubeRoom("data/levels/world5/final/level3/escher_1/escher_1.atr") && !Hub::IsCubeRoom("data\\levels\\world5\\final\\level3\\pyramid_below\\pyramid_below.atr"));
 }
 
 static void TestPortalExtras() {

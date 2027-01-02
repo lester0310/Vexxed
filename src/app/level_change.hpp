@@ -26,5 +26,8 @@ std::unique_ptr<LoadingScreen> ReadLoadingScreen(const Options& options, MenuPar
 void OpenRift(Scene& scene, const Options& options, bool waits);
 // Goes through the rift without a break. Returns nothing if it must be done like a door.
 std::unique_ptr<Scene> GoThroughRift(const Scene::Door& door, Options& options, Scene& before);
+// Goes back to the level that waited while Vexx was in a room of the cube, see Hub::IsCubeRoom. Returns nothing, and leaves `waiting` alone,
+// if the door leads somewhere else.
+std::unique_ptr<Scene> GoBack(const Scene::Door& door, Options& options, Scene& before, std::unique_ptr<Scene>& waiting);
 
 } // namespace vexxed

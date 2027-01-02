@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <string_view>
 #include <system_error>
 
 namespace vexxed {
@@ -19,7 +20,7 @@ std::string FileName(const std::string& name) {
 
 // The sounds that the settings link to moments of an animation. CSoundLinkEvent in link_events_front.cpp has the members
 // of an event: a what it does, 1 plays; soundfile such as S=84,V=0,0; sc slot; f 4 if the ground decides; vt 1 if vv is
-// the volume.
+// the volume. The first V gives the ground, the second one what lies on it; 0 is any.
 std::vector<VexxSound> ReadSounds(const TextPart* lists, const std::string& animation) {
   std::vector<VexxSound> sounds;
   const auto number = [](const TextPart& part, const char* name) {
@@ -45,6 +46,13 @@ std::vector<VexxSound> ReadSounds(const TextPart* lists, const std::string& anim
         const char* const end = file->text.data() + file->text.size();
         if (std::from_chars(file->text.data() + 2, end, sound.number).ec != std::errc() || sound.number <= 0)
           continue;
+        const auto condition = [&](std::string_view name) {
+          int value = 0;
+          if (const std::size_t at = file->text.find(name); at != std::string::npos)
+            std::from_chars(file->text.data() + at + name.size(), end, value);
+          return value;
+        };
+        sound.ground = condition("V=0,"), sound.groundModifier = condition("V=1,");
         sound.time = std::max(number(*cause, "time"), 0.0f);
         sound.slot = static_cast<int>(number(event, "sc"));
         sound.onGround = (static_cast<int>(number(event, "f")) & 4) != 0;
@@ -84,7 +92,7 @@ void ReadRecoil(const TextPart* lists, VexxSettings& settings) {
 
 } // namespace
 
-std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file, std::string& error, bool ps2Prototype) {
+std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file, std::string& error, bool ps2Prototype, const TextPart* own) {
   const TextPart* actor = nullptr;
   for (const TextPart& part : file) {
     if (part.name == "actor")
@@ -219,6 +227,8 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
   };
   for (const auto& [name, value] : kNumbers) {
     const TextPart* number = numbers->Find(name);
+    if (const TextPart* const other = own ? own->Find(name) : nullptr; other && other->Number() > 0 && other->Number() < 100000)
+      number = other;
     if (ps2Prototype && !number && std::string_view(name) == "fslash3nocanceltime")
       continue; // The November build omits this timing. Keep the default.
     const double read = number ? number->Number() : 0;
@@ -366,6 +376,13 @@ std::optional<VexxSettings> VexxSettings::Read(const std::vector<TextPart>& file
   ReadRecoil(actor->Find("link_lists"), settings);
   settings.Get(Clip::Run).speed = 1.15f; // from the code: UpdateWalkAnimPair in player_claw_spin.cpp
   return settings;
+}
+
+void VexxSettings::TakeSounds(const std::vector<TextPart>& file) {
+  const auto actor = std::find_if(file.begin(), file.end(), [](const TextPart& part) { return part.name == "actor"; });
+  const TextPart* const lists = actor == file.end() ? nullptr : actor->Find("link_lists");
+  for (Animation& clip : clips)
+    clip.sounds = ReadSounds(lists, clip.file);
 }
 
 } // namespace vexxed

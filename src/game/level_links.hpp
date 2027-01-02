@@ -237,8 +237,9 @@ public:
   // Bits of the cause "Level.", besides those that Update sends by itself. Vexx is on his way to another level:
   static constexpr std::uint32_t kLeaves = 2048, kLeavesThroughRift = 2048 | 8 | 16 | 32;
   void Leave(std::uint32_t bits, Output& output);
-  // He has come out of a rift. The links hear it with the next Update.
+  // He has come out of a rift, or back to a level that waited for him. The links hear it with the next Update.
   void ComeOutOfRift() { m_comesOutOfRift = true; }
+  void ComeBack() { m_updates = 1; }
   std::optional<float> TakeDay() { return std::exchange(m_newDay, std::nullopt); }
   // Tells all objects, for example that a movie has ended (VideoStream)
   void TellAll(const LinkTrigger& trigger, Output& output);
@@ -362,7 +363,7 @@ public:
   // An object of this type appears, if LinkedLevel::Load has kept some of it.
   std::size_t Spawn(const std::string& type, const Vector& position, Output& output, const Vector& speed = {}); // its number, or kNone
   void Conceal(std::size_t object, bool isHidden, Output& output); // the events "Hide" and "Unhide"
-
+  void LetThrough(std::size_t object, Output& output);            // nobody collides with it any more, until it appears again
   const State& Get(std::size_t object) const { return m_objects[object].state; }
   std::size_t HearsFrom() const { return m_hearsFrom; } // the object where a scene listens, or kNone: where Vexx is
   RegionPush PushAt(const Vector& point) const; // wind and currents for Vexx
@@ -423,7 +424,7 @@ private:
   };
   struct Fixed { // this object is fixed to another, and moves with it
     std::size_t to = kNone;
-    bool turns = false;   // with the other
+    bool turns = false, isNew = false; // turns with the other; new: not yet at its place
     Vector offset{};      // in the space of the other
     Matrix turn = kNoChange; // after that of the other
     int point = -1;          // the hot point of the other where they meet
@@ -745,7 +746,7 @@ private:
   bool m_damageableReady = false, m_bounceableReady = false;
   std::vector<Sensor> m_sensors;
   float m_fallSpeed = 0; // Vexx's speed upwards in the frame before
-  std::size_t m_focus = kNone, m_previousFocus = kNone;
+  std::size_t m_deity = kNone, m_focus = kNone, m_previousFocus = kNone;
   std::size_t m_heartChooser = kNone; // the object whose counters hold the world and the heart
   std::array<std::size_t, 5> m_fingers{kNone, kNone, kNone, kNone, kNone}; // of the level
   int m_language = 2; // British
@@ -796,5 +797,4 @@ std::optional<Vector> PlacePin(const Vector& start, const Vector& pin, float rod
 // Tips Vexx's bones and makes them smaller, as links have set his object (the channels 7, 9 and 16). Mostly nothing
 void LeanAndSize(const LevelLinks::State& vexx, std::vector<Matrix>& bones);
 std::optional<Matrix> TurnAlong(float mass, const Matrix& before, const Matrix& change, float fraction); // see level_vexx_links.cpp
-
 } // namespace vexxed

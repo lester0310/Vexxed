@@ -225,4 +225,37 @@ std::unique_ptr<Scene> GoThroughRift(const Scene::Door& door, Options& options, 
   return next;
 }
 
+std::unique_ptr<Scene> GoBack(const Scene::Door& door, Options& options, Scene& before, std::unique_ptr<Scene>& waiting) {
+  using namespace vexxed;
+  if (door.isDeath || door.isFresh || !Hub::IsCubeRoom(options.level) || !waiting || !waiting->vexxEffects || !waiting->vexx || !waiting->reactions || !before.reactions || !before.vexx ||
+      CleanFileName(waiting->levelFile) != CleanFileName(door.level))
+    return nullptr;
+  auto next = std::move(waiting);
+  options.level = door.level;
+  options.entrance = door.entrance;
+  options.from.reset();
+  before.reactions->Leave(LevelLinks::kLeaves);
+  auto values = before.reactions->Links().Saved();
+  next->hub.Prepare(options.level, values);
+  next->reactions->ShareSaved(values); // its links hear what he has done in the meantime
+  next->reactions->Links().ComeBack();
+  next->opening.reset();
+  next->behind.reset();
+  next->left.reset();
+  next->cameFrom.reset();
+  next->cut = {};
+  next->vexxRuns.reset();
+  next->door.reset();
+  const LinkedLevel::Object& start = next->links->objects[next->vexxEffects->object];
+  constexpr float kRadians = 3.14159265f / 180;
+  next->vexx->play.ComeBack(before.vexx->play, start.position, start.degrees[1] * kRadians);
+  next->hud = std::move(before.hud);
+  next->flashes.Start({{}, 1, 0, 0, 1}); // as in GoThrough
+  std::printf("Vexx goes back to %s\n", options.level.c_str());
+  std::fflush(stdout);
+  next->showsTimes = before.showsTimes;
+  next->wallsStopCamera = before.wallsStopCamera;
+  return next;
+}
+
 } // namespace vexxed

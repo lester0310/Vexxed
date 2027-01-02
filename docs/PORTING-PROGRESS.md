@@ -340,6 +340,7 @@ Found by playing the port.
 | 2026-12-30 | Xbox disc: no music in Timberdale after its first scene | ✔ The Xbox version starts it with a link to `admin`, see [sound](notes/sound.md) |
 | 2026-12-27 | Darby's messages and voice were missing in all levels, such as at the start of Timberdale: their links are in `AutoSpawnAdministrator` | ✔ `LinkedLevel::AddDarbysMessages` |
 | 2026-12-27 | Crash on Windows (`TestTrackingFire`): what hits something can remove itself while its movements are being gone through | ✔ |
+| 2027-01-01 | Found while checking all events that make things: no cannon balls, air bubbles, rift effects and glow at his hands, and the button into the maze of `pyramid_below` killed Vexx | ✔ See [links](notes/links.md) and [scenes](notes/scenes.md) |
 
 ## How to keep this up to date
 

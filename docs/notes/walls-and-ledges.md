@@ -397,6 +397,11 @@ Rules that the port had differently until the audit of 2026-12-30 (`plans/audit-
   slope of the surface he got stuck at each joint of the tail in Dragonsreach, because it led him down into the dip.
 - **Slippery ground** makes him slide however flat it is (`SlidesOnSurface`). Up to 5 degrees nothing pulls him: he goes on where he
   went, not slower than `fMinSpeed`.
+- **Speed of a slide.** Besides the two forces of his settings, gravity (2.85 × 9.8) pulls him along the slope. The friction of the ground holds him back
+  (`BounceBack` in `BasicPhysics.cpp`): 0.2 × friction × the pressure on the ground, each time he touches it. Ice has no friction. On other ground the original touches
+  it two or three times in a step; the port counts 2.2, which fits the scene `pole_rising_arena`. `fMaxSpeed` is the limit. 37 levels change some of the values
+  in their own object Jinx (`VexxSettings::Read`, `own`): on the Ice Slide the limit is 30 and not 15 m/s. Compared with the original in Dolphin on 2027-01-01:
+  on the Ice Slide the places are within 0.3 m for 2 seconds, and in `down_the_drain` within about 1 m for 4 seconds, both at the same speeds.
 - **End of a slide.** A moment after the slippery ground ends: above 2 m/s he skids low without control (mode 89, `SKID_LEFT_FACING`),
   else he stands. The port uses the crouched skid for mode 89, which shares its rules (`SkidAdvance`) but not its animation.
 - **Falling off a slide** (mode 32): he lands in the slide again, with no hard landing and no harm from the fall.

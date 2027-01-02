@@ -773,6 +773,25 @@ static void TestHeldObjectsStay() {
   CHECK(Near(scene.Get(1).position[2], 2) && Near(scene.Get(1).position[0], stopped));
 }
 
+// What a link makes can begin held, such as the rotten tile of the small game: it falls once its own link releases it, each time anew.
+static void TestHeldSpares() {
+  Scene scene;
+  LinkedLevel::Type rotten;
+  rotten.file = "data\\rotten.atr";
+  rotten.gravity = 0.5f;
+  const auto make = [](double delay) { return Event("SpawnActor", {Words("actor", "$\\Data\\Rotten.atr"), Value("ed", delay)}); };
+  scene.Add({LinkOf(Cause("Setup"), {make(0), make(2)})});
+  scene.Add({LinkOf(Cause("Setup"), {Event("Release", {Value("ed", 0.3)}), Event("Remove", {Value("ed", 1)})})}, "Actor", rotten).isSpare = true;
+  scene.level.objects.back().heldFor = -1;
+  for (int round = 0; round < 2; ++round) {
+    scene.Step(0.05f, 4);
+    CHECK(scene.Get(2).IsActive() && scene.Get(2).position[1] == 0);
+    scene.Step(0.05f, 10);
+    CHECK(scene.Get(2).position[1] < -0.1f);
+    scene.Step(0.05f, 26);
+  }
+}
+
 // A link that brings the speed of Vexx along one of his own axes to a value in some time begins at the speed that he has. His
 // slash against a wall does this: it takes his speed forward to 0 in 0.2 seconds, slowly at first.
 static void TestOwnSpeedOfVexx() {
@@ -1075,6 +1094,64 @@ static void TestJoints() {
   CHECK(std::fabs(scene.Get(3).degrees[1] - 30) < 0.6f); // after a second
 }
 
+// A troll holds a jar in a bubble: the bubble goes into his hand, and the jar that was fixed to it in the same moment goes along.
+static void TestJointsInChain() {
+  Scene scene;
+  LinkedLevel::Type troll;
+  troll.hotPoints.push_back({"Hand", "", -1, {0, 2, 0}});
+  scene.Add({LinkOf(Cause("Setup"), {Event("MachConn", {Value("targetid", 2), Words("shp", "hand")})})}, "Actor", troll).position = {10, 0, 0};
+  scene.Add({LinkOf(Cause("Setup"), {Event("MachConn", {Value("targetid", 3)})})}).position = {50, 0, 0};
+  scene.Add({}).position = {50, 1, 0};
+  for (auto& object : scene.level.objects)
+    object.place = PlaceObject(object.position, object.degrees, object.scale);
+  scene.Step(1 / 60.0f, 2);
+  const auto isAt = [&](std::size_t object, const Vector& place) { return vector_math::Length(vector_math::operator-(scene.Get(object).position, place)) < 0.01f; };
+  CHECK(isAt(2, {10, 2, 0}) && isAt(3, {10, 3, 0}));
+}
+
+// An event for the Deity reaches the object that is the Deity of the level, wherever it stands among the others.
+static void TestDeity() {
+  Scene scene;
+  constexpr int kDeity = 4;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Name.", {Value("targetid", 77), Value("es", kDeity), Words("name", "count")})})});
+  scene.Add({LinkOf(Heard("count"), {Event("Play sound")})});
+  scene.Add({LinkOf(Heard("count"), {Event("Play sound")})}, "Deity");
+  scene.Step(1 / 60.0f, 2);
+  CHECK(scene.log.sounds[2] == 0 && scene.log.sounds[3] == 1);
+}
+
+// A lift that is off at the start stands still until a link sends it on its way, and it goes although it is still off.
+// What is held does not spin.
+static void TestLiftThatIsOff() {
+  using vexxed::LevelPath;
+  Scene scene;
+  std::vector<LevelPath::Point> points(2);
+  points[1].position = {0, 9, 0};
+  points[1].duration = 1;
+  scene.level.paths.push_back(LevelPath("", 9, LevelPath::Type::Once, true, false, points));
+  constexpr int kGo = 0x10;
+  LinkedLevel::Object& lift = scene.Add({});
+  lift.pathId = 9;
+  lift.isOn = false;
+  scene.Add({LinkOf(Cause("Setup"), {Event("Hold", {Value("targetid", 2), Value("p1f", -1)})})}).spin = {0, 30, 0};
+  scene.Add({LinkOf(Heard("go"), {Event("Path", {Value("targetid", 1), Value("do", kGo)})}), LinkOf(Heard("stop"), {Event("Turn off", {Value("targetid", 1)})})});
+  const auto tell = [&](const char* name) {
+    LinkTrigger trigger;
+    trigger.kind = CauseKind::Name;
+    trigger.name = name;
+    scene.links->Tell(3, trigger, scene.log);
+  };
+  scene.Step(1 / 60.0f, 30);
+  CHECK(scene.Get(1).position[1] == 0 && std::fabs(scene.Get(2).degrees[1]) < 0.01f);
+  tell("go");
+  scene.Step(1 / 60.0f, 30);
+  const float half = scene.Get(1).position[1];
+  CHECK(!scene.Get(1).isOn && half > 3 && half < 6);
+  tell("stop");
+  scene.Step(1 / 60.0f, 30);
+  CHECK(std::fabs(scene.Get(1).position[1] - half) < 0.5f);
+}
+
 // Covers FindSource (FingerOfObject), FindTarget (DrivingObject/DrivenByObject), ChangeMode (UseP/empty New/SpTa), Hey (K), and Vel. (P=0/2).
 static void TestExtraLinkEvents() {
   Scene scene;
@@ -1298,6 +1375,9 @@ int main() {
   TestAnswerDuringEvent();
   TestCreatureCodeDuringEvent();
   TestJoints();
+  TestJointsInChain();
+  TestDeity();
+  TestLiftThatIsOff();
   TestSaveWish();
   TestFormulas();
   TestCombo();
@@ -1328,6 +1408,7 @@ int main() {
   TestComingBack();
   TestChannels();
   TestHeldObjectsStay();
+  TestHeldSpares();
   TestOwnSpeedOfVexx();
   TestWhatCarriesVexx();
   TestModes();

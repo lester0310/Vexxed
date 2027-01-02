@@ -19,7 +19,9 @@ Decompiled.
 
 ## Falling tiles
 
-- 8 x 8 tiles, each 2 long. When a player leaves one, he gets a point. The links of the tile do the rest: it hides for 4 seconds, and a copy of it falls.
+- 8 x 8 tiles, each 2 long. When a player leaves one, he gets a point. The links of the tile do the rest: it hides for 4 seconds, and a rotten one
+  (`game2_fallingplatforms.atr`) takes its place. That one crunches after 0.2 seconds, falls with half the gravity after 0.3, and is gone after 3. Players can stand on it without a
+  point, until somebody touches its side: then all go through it (`CTriggeredPlatform`). Until 2027-01-01 the port left it out, and the tiles only vanished.
 - Three shadows play in the first round, two in the second, one in the third. The number of rounds is the saved value 21 of `Multiplayer.hst`.
 - The links of the level count down and say `RoundStart` to the referee, and `nextround` 4 seconds after the end. A round takes 30 seconds.
 - Whoever falls comes back after 3 seconds, above the first tile that is free.
@@ -61,10 +63,13 @@ The rounds, points and texts are those of the falling tiles. The numbers below a
   always on, and win over it. So the port does not have it.
 - After the last round Vexx can move again as soon as he stands on the ground, as in the original (`IsFinished`).
 - Shadows and Vexx push each other apart (`MiniGame::SeparatePlayers`); nobody collides with a dead player. Vexx can throw a shadow off the tiles with his claws, but with the tiles the shadows never strike. A tile that somebody touches only from the side does not fall because of a shadow.
-- The shadows throw no shadow, and make no sound.
+- **What is seen and heard of the shadows** comes from their own file, `minigameshadowvexx.atr`: the light behind their claws, dust, steps, jumps (`ShadowEffects` in
+  `src/scene/shadow_effects.cpp`). Their sounds are quieter the farther they are from Vexx. A shadow that loses lies dead for 3 seconds, then it explodes and vanishes.
+  Not used are links for what shadows never do here: powers, swimming, faces.
+- The shadows throw no shadow on the ground. In the original only the first player does (`ShadowManager.cpp`).
 - Rings: in the original, a shadow looks at itself by mistake when it asks whether another one wants a ring, and the third slash throws along x only. Here both do what was meant.
 - Rings: `KnockupStrong` is 40, but Vexx can move no faster than 30 (`fMaxSpeed`), so a throw is cut to 30. That is *inferred*. Who is struck flies about 16 high, and often off the arena.
-- Rings: the blow of a shadow is one ball in front of it, not one at each claw, and has no sparks. A shadow that lies on the ground does not get up early by striking, as it can in the original.
+- Rings: the blow of a shadow is one ball in front of it, not one at each claw, and has no sparks. The original has none either: the links for a blow ask for a creature or a wall, and a player is neither (`CPlayerAttack::ApplyPlayerAttack`). A shadow that lies on the ground does not get up early by striking, as it can in the original.
 - Rings: more than 64 at once are not possible; then the oldest one disappears.
 - Rings: a script lost `tosshard` in the first round (16 points), and won `tosseasy` (22, 34 and 57 points; the first two rounds were only not lost).
 - On 2027-01-01 a first round of all four was played with a script that only walks: countdown, points, tiles, rings and "Round Over" work, and the loser goes back to the right world.

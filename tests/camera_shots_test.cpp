@@ -26,6 +26,7 @@ struct Film : LevelLinks::Output {
   CameraShots::Shot usual{{0, 0, 0}, {0, 0, 4}};
   Vector followed{0, 0, 4};
   const SolidWorld* world = nullptr;
+  bool stands = false, hasFocus = true;
   LevelLinks::Visitor vexx;
 
   void Direct(std::size_t, const LinkEvent& event) override {
@@ -58,7 +59,7 @@ struct Film : LevelLinks::Output {
     }
     for (int i = 0; i < std::lround(seconds * 60); ++i) {
       links->Update(1 / 60.0f, &vexx, 0.5f, *this);
-      shot = shots->Update(1 / 60.0f, *links, usual, {followed, world});
+      shot = shots->Update(1 / 60.0f, *links, usual, {followed, world, stands, hasFocus});
     }
   }
 };
@@ -91,6 +92,23 @@ static void TestCuts() {
   CHECK(Near(Transform(view, {10, 1, 5}), {1, 0, -5})); // it leans: what is above comes to the right
   film.Run(1);
   CHECK(!film.shot && !film.shots->IsActive()); // back at once
+}
+
+// As over the maze in pyramid_below: the usual camera stands and follows nobody, so the points have the camera alone.
+static void TestUsualStands() {
+  for (const bool stands : {false, true}) {
+    Film film;
+    film.vexx.object = 1;
+    film.Add();
+    film.followed = {-150, 0, 0};
+    film.stands = stands;
+    film.hasFocus = !stands;
+    film.AddAttractor({0, 10, 0}, {Value("timetoreachmaxstrength", 10), Value("cinematicpriority", 1)});
+    film.AddAttractor({0, -5, 0}, {Value("affectstarget", 1), Value("playercamerahorzoffset", 5), Value("playercameravertoffset", 5)});
+    film.Add({LinkOf(Cause("Setup"), {To("Turn on", 2, 0), To("Turn on", 3, 0)})});
+    film.Run(2);
+    CHECK(film.shot && Near(film.shot->eye, {0, 10, 0}, 0.1f) == stands);
+  }
 }
 
 // Two cameras at once: each takes from the usual camera, and the smallest rest counts (CBlendedCamera), not that of the last one.
@@ -426,6 +444,7 @@ int main() {
   TestCuts();
   TestSlowly();
   TestTwoAtOnce();
+  TestUsualStands();
   TestController();
   TestHiddenBySet();
   TestSlides();

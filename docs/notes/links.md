@@ -352,7 +352,8 @@ on and off. The links of `admin` do the same when a scene shows its bars and rem
 
 Vexx's blows are balls that go from one point to another, and reach objects as they reach creatures. An object feels them if it or its type has the cause
 `JHit`, and if it is solid. `Atta` has one bit for each kind of attack, the first for `Slash1` (see `AttackKind`): 111 are all slashes, the uppercut and the
-kicks, and 128 is the ground blast. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
+kicks, and 128 is the ground blast. `Kind` has bits as well: 1 it can be damaged, 2 it cannot, 8 it is no creature, 32 nothing blocked the blow
+(`PlayerAttack.cpp`). The floor above the catacombs asks for 2. Each attack counts once for each object. Shatterspheres, lids, windows and buttons work this way.
 
 A blow that rests, like the ground blast, hits everything that its ball reaches, from any side (`CPlayerAttack::ApplyPlayerAttack`); the port has
 `SolidWorld::Overlaps` for it. Before, it found no object at all, and the crystals around the jars in the six Escher rooms did not break.
@@ -520,6 +521,8 @@ All others are ignored. Rules that were found on the way:
 - **Paths** are in the `.ati` of a level: 446, and 422 objects name theirs with `PathId`. A path has points with a time to get there and a
   time to wait. The curve between them is that of Kochanek and Bartels, with tension, bias and continuity. It goes once, around, or there
   and back. If `StartAtClosestNode` is not 0 the object jumps onto the path, otherwise the path begins where the object stands.
+  An object that is off at the start (`TurnOn` 0) stands still. A `Path` event can send it on its way all the same: whether it is on counts only
+  when it is turned on or off, which starts and stops the path. The lifts of hearts 57 and 65 work so.
 - **A connection** (`CoCh`) reads one or two channels of the source each frame, calculates `A` · first + `B` · second, shapes this, and sets the
   channel of the target or adds to it. So a wheel turns another one, or a clock moves a platform up and down.
 - **Sensors** measure where Vexx is, from 0 to 1: `src/game/sensors.hpp`. They wait until a link turns them on. `ProximityMonitor` (85) says how near he is to its
@@ -574,10 +577,10 @@ in the game. From then on they bounce. Why the original does so is not known: it
 - **Objects without a collision ball that links move** go through walls. Those with one (`hitRadius`), such as the schools of fish in the towers, stop at walls and hear of it.
 - **Sliding along a path in all directions** (`SlidesOnPath` without `FreePathY`): only the bouncers have it, and they have no path.
 - **Objects other than Vexx** that make a platform sink or tilt, or are pushed by `Force impulse`.
-- **Things that events should make.** The table in `CountSpares` (`level_effects.cpp`) lists what `SpawnActor` can make; for all else it does nothing
-  (what an event makes is only solid if `SolidSpares` names it). All events of the 74 levels were compared with the files on the disc on 2027-01-01: the rollers in
-  `w4_sundial`, the bubbles with air (`breathing_sphere`), the fragments of spirit stones and the exploding rock in `world3` are not on the disc, so the original cannot
-  make them either. On the disc, but not made here: `gloveleft`, `dynamicpoint` (lights), `emitter_nothub`, `monsterleg`, `monsteryabu` and its shadow.
+- **Things that events should make.** The table in `CountSpares` (`src/game/spares.cpp`) lists what `SpawnActor` can make; for all else it does nothing
+  (what an event makes is only solid if `SolidSpares` names it). All events of the 74 levels were compared with the files on the disc on 2027-01-01, and all
+  of these things are made now, except the rollers in `w4_sundial` and the `box` in `fish_pond`, a region that nothing listens to. Not seen in the running game:
+  `whisperdumb`, `monsterleg`, the shadow of Yabu, `souljarred_pickedup`, `blueglow`, `fake_button` and `cylinder_up_ball`.
 - **The blocks of the Block Puzzle** are all there. A blow removes a block and makes four pieces. Three fade, and the first stays in the wall, half as
   deep and solid. Whoever lands on the button with 6 m/s or more tells the pieces to make new blocks; the port takes the old ones again.
   The scene `tests/scenes/broken_block` has it from the original. Still different: the port steps onto the low button from the front (about
